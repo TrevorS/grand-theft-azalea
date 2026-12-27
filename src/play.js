@@ -460,10 +460,14 @@ export function play({
           ? find(S.q, P.x, -P.z)
           : [
               ['Oglethorpe Mall'],
-              ['Sandfly'],
-              ['Isle of Hope'],
-              ['Savannah Mall'],
+              ['Jalapeños'],
+              ['Isle of Hope Marina'],
+              ['Bluff Drive overlook'],
+              ['Lake Mayer Community Park'],
               ['Armstrong Campus'],
+              ['H. V. Jenkins High School'],
+              ['Sandfly'],
+              ['Savannah Mall'],
               ['Grayson Stadium'],
               ['Forsyth Park fountain'],
               ['City Hall'],

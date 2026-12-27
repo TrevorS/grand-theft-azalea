@@ -927,8 +927,13 @@ function paddler(bM, wM) {
     [4.75, 5.8, 16, -1.5],
     [7.8, 4.2, 9.5, 1],
   ].forEach(([y, hx, hz, z], i) => {
-    B.bx(0, y, z, hx - 1.4, 2.8, hz - 1.6, Wt);
-    B.bx(0, y + 2.8, z, hx + 0.3, 0.22, hz + 1, i === 2 ? Rd : [0.8, 0.78, 0.72]);
+    B.bx(0, y, z, hx - 1.4, 2.8, hz - 1.6, [0.9, 0.8, 0.56]);
+    B.bx(0, y + 2.8, z, hx + 0.3, 0.22, hz + 1, Wt);
+    B.bx(0, y + 2.62, z, hx + 0.34, 0.17, hz + 1.04, Rd);
+    // strings of bulbs along every deck
+    for (const e of [-1, 1])
+      for (let q = -hz; q <= hz; q += 0.7)
+        w.bx(e * (hx + 0.36), y + 2.5 - 0.14 * abs(sin(q * 1.31)), z + q, 0.045, 0.09, 0.045, [1, 0.86, 0.55]);
     for (const e of [-1, 1]) {
       for (let q = -hz; q <= hz; q += 2.4) B.bx(e * hx, y, z + q, 0.07, 2.8, 0.07, Wt);
       for (const h of [0.55, 1.05]) B.bx(e * hx, y + h, z, 0.03, 0.05, hz, Wt);
@@ -946,6 +951,12 @@ function paddler(bM, wM) {
         10 + sin(k * 0.6283) * (y > 17.4 ? 0.95 : 0.5),
       ]);
     B.loft([R(7.8), R(17.2), R(18.2)], [0.05, 0.05, 0.055]);
+    // the crowns on the stacks
+    for (let k = 0; k < 10; k++) {
+      const a = k * 0.6283;
+      B.bx(e * 3.4 + cos(a) * 0.98, 18.1, 10 + sin(a) * 0.98, 0.1, 0.95, 0.1, [0.06, 0.06, 0.065]);
+      B.bx(e * 3.4 + cos(a) * 1.08, 18.85, 10 + sin(a) * 1.08, 0.14, 0.28, 0.14, [0.06, 0.06, 0.065]);
+    }
   }
   const pw = new THREE.Group(),
     P = new Solid();
@@ -1850,7 +1861,7 @@ export function places(D) {
     [153, 1150],
     14,
     'Factors Walk',
-    'Factors were the brokers who sold other people’s cotton, most of it grown by enslaved people. Their offices opened onto iron footbridges from the bluff, with warehouses stacked below them down to the water. The footbridges here are where the street map puts them.',
+    'Factors were the brokers who sold other people’s cotton, most of it grown by enslaved people. Their offices opened onto iron footbridges from the bluff, with warehouses stacked below them down to the water.',
     'SAH Archipedia; Wikipedia; OpenStreetMap',
   );
   L(

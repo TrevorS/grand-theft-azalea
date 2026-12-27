@@ -51,6 +51,7 @@ export const U = {
   uInA: u(new THREE.Vector3(1e6, 0, 0)),
   uInZ: u(new THREE.Vector3(-1e6, 0, 0)),
   uInL: u(new THREE.Vector3()),
+  uHall: u(-1e6),
   uInR: u(new THREE.Vector4(0, 0, 1, 0)),
   tMo: u(null),
   uMoH: u(1),
@@ -102,6 +103,7 @@ if(uNight>.01){IncidentLight L;L.visible=true;for(int k=0;k<2;k++){vec4 lp=lampA
 if(uHeadOn>.01){IncidentLight L;L.visible=true;for(int k=0;k<2;k++){vec3 d=uHead[k]-rtP;float l=length(d);d/=l;float c=dot(-d,uHeadD);if(c>.7&&l<90.){L.direction=normalize((viewMatrix*vec4(d,0.)).xyz);L.color=vec3(1.,.94,.84)*(smoothstep(.8,.985,c)*.9+smoothstep(.965,.996,c)*2.2)*1100./(l*l+14.)*uHeadOn*(1.-smoothstep(55.,90.,l))*.4;RE_Direct(L,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}}}`;
 const AMB = (r) => `#if defined(RE_IndirectDiffuse)
 irradiance=PI*gi(rtP,rtN);if(all(greaterThan(inq(rtP),uInA))&&all(lessThan(inq(rtP),uInZ)))irradiance=PI*uInL*(.62+.38*rtN.y);
+if(hallIn(rtP))irradiance=PI*vec3(.5,.47,.42)*(.78+.22*rtN.y);
 #endif
 #if defined(RE_IndirectSpecular)
 {vec3 V=normalize(rtP-cameraPosition),D=reflect(V,rtN);float rr=material.roughness;${r ? 'if(rr<.52)radiance=mix(rtRefl(rtP+rtN*.03,D,rr,gl_FragCoord.xy),gi(rtP,D),smoothstep(.36,.52,rr));else' : 'if(rr<.4)radiance=mix(mix(rtSky(D,rr*6.),gi(rtP,D),.45),gi(rtP,D),rr*2.);else'} radiance=gi(rtP,D);iblIrradiance=irradiance;irradiance=vec3(0.);}
@@ -119,7 +121,7 @@ export function patch(m, fn) {
           '#include <common>',
           (rx ? '#define RT_LAMP\n' : '') +
             (m.userData.ch ? '#define RT_CHEAP\n#define CONTACT true\n' : '#define CONTACT false\n') +
-            '#include <common>\n#include <packing>\nuniform float uNight,uHeadOn,uShR,uShK;uniform vec3 uHead[2],uHeadD,uInA,uInZ,uInL;uniform vec4 uInR;vec3 inq(vec3 p){vec2 d=p.xz-uInR.xy;return vec3(uInR.x+d.x*uInR.z+d.y*uInR.w,p.y,uInR.y-d.x*uInR.w+d.y*uInR.z);}' +
+            '#include <common>\n#include <packing>\nuniform float uNight,uHeadOn,uShR,uShK;uniform vec3 uHead[2],uHeadD,uInA,uInZ,uInL;uniform float uHall;uniform vec4 uInR;bool hallIn(vec3 p){if(uHall<-1e5||p.y<uHall-1.||p.y>uHall+9.6)return false;vec2 d=p.xz-vec2(194.,7818.),q=vec2(dot(d,vec2(.677,-.736)),dot(d,vec2(-.736,-.677)));return (abs(q.y)<17.&&q.x>-141.&&q.x<93.)||(abs(q.x)<17.&&q.y>-151.&&q.y<67.)||(q.x>-126.&&q.x<-72.&&q.y>-91.&&q.y<-5.);}vec3 inq(vec3 p){vec2 d=p.xz-uInR.xy;return vec3(uInR.x+d.x*uInR.z+d.y*uInR.w,p.y,uInR.y-d.x*uInR.w+d.y*uInR.z);}' +
             LIBA +
             (rx ? LIBB : '') +
             '//LIB',
@@ -1152,11 +1154,11 @@ export function foliage(T, D, gy, full, SP) {
       if(vS.x>5.5){float f=smoothstep(2.2,3.,uMonth)*(1.-smoothstep(4.4,5.3,uMonth));vec3 fc=vS.x>6.5?mix(vec3(.62,.58,.52),vec3(.86,.83,.8),tn):mix(vec3(.5,.045,.2),mix(vec3(.82,.13,.42),vec3(.9,.42,.62),vS.y),tn);c=mix(c,fc,fl*step(.0,f-.02)*smoothstep(0.,.1,f-fract(vS.y*17.+floor(tn*5.)*.2)*.9));}
       else if(vS.x>.5&&vS.x<1.5){float f=smoothstep(5.4,6.6,uMonth)*(1.-smoothstep(8.6,9.8,uMonth));c=mix(c,mix(vec3(.55,.06,.24),vec3(.84,.42,.58),vS.y)*(.45+.65*tn),fl*f);}
       else if(fl>.5&&vS.x>2.5)c=mix(c,vec3(.8,.77,.68)*(.6+.45*tn),smoothstep(4.4,5.2,uMonth)*(1.-smoothstep(6.6,7.6,uMonth)));
-      gAo=mix(.5,1.,k.b)*mix(.66,1.,smoothstep(.05,.9,vIn));c*=1.-.25*uWet;gGl*=1.+1.6*uWet;diffuseColor=vec4(diffuseColor.rgb*c*(vS.x>5.5?1.2:1.95),tx.a);`,
+      gAo=mix(.5,1.,k.b)*mix(.66,1.,smoothstep(.05,.9,vIn));c*=1.-.25*uWet;gGl*=1.+1.6*uWet;diffuseColor=vec4(diffuseColor.rgb*c*(vS.x>5.5?1.2:vS.x<.5?1.6:1.85),tx.a);`,
         )
         .replace(
           '#include <lights_fragment_end>',
-          `#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS>0\n{vec3 Ls=directionalLights[0].direction,Vs=normalize(vViewPosition);float nl=dot(normal,Ls),bk=pow(max(0.,dot(-Vs,Ls)),2.5),tr=max(0.,-nl)*.75+max(0.,.35-abs(nl))*.5;reflectedLight.directDiffuse*=mix(.45,1.,gAo);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.25,1.15,.28)*directLight.color*gTh*gAo*(tr*.36+bk*.36);vec3 Hs=normalize(Ls+Vs);float nh=max(0.,dot(normal,Hs));reflectedLight.directDiffuse+=directLight.color*vec3(.9,1.,.85)*pow(nh,38.)*gGl*gAo*.16*step(0.,nl);float fr=pow(1.-abs(dot(normal,Vs)),4.);reflectedLight.indirectDiffuse*=gAo;reflectedLight.indirectDiffuse+=gi(rtP,(vec4(reflect(-Vs,normal),0.)*viewMatrix).xyz)*fr*gGl*gAo*.12;}\n#endif`,
+          `#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS>0\n{vec3 Ls=directionalLights[0].direction,Vs=normalize(vViewPosition);float nl=dot(normal,Ls),bk=pow(max(0.,dot(-Vs,Ls)),2.5),tr=max(0.,-nl)*.75+max(0.,.35-abs(nl))*.5;reflectedLight.directDiffuse*=mix(.45,1.,gAo);reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.02,1.06,.36)*directLight.color*gTh*gAo*(tr*.36+bk*.36);vec3 Hs=normalize(Ls+Vs);float nh=max(0.,dot(normal,Hs));reflectedLight.directDiffuse+=directLight.color*vec3(.9,1.,.85)*pow(nh,38.)*gGl*gAo*.16*step(0.,nl);float fr=pow(1.-abs(dot(normal,Vs)),4.);reflectedLight.indirectDiffuse*=gAo;reflectedLight.indirectDiffuse+=gi(rtP,(vec4(reflect(-Vs,normal),0.)*viewMatrix).xyz)*fr*gGl*gAo*.12;}\n#endif`,
         );
     },
   );
@@ -1814,7 +1816,17 @@ export function surroundings(D, gy) {
     add(A < 0 ? [...r].reverse() : r, y, h);
     s = (s * 16807) % 2147483647;
     const p = s / 2147483647,
-      c = p < 0.3 ? [0.27, 0.1, 0.07] : p < 0.6 ? [0.6, 0.52, 0.42] : p < 0.8 ? [0.5, 0.42, 0.34] : [0.62, 0.6, 0.55];
+      // long low sheds on the docks have no windows; the shader knows them by their even gray
+      c =
+        Math.abs(A) / 2 > 5000 && h < 16
+          ? [0.46, 0.46, 0.43]
+          : p < 0.3
+            ? [0.27, 0.1, 0.07]
+            : p < 0.6
+              ? [0.6, 0.52, 0.42]
+              : p < 0.8
+                ? [0.5, 0.42, 0.34]
+                : [0.62, 0.6, 0.55];
     for (let i = q; i < P.length; i += 3) K.push(...c);
   }
   const g = new THREE.BufferGeometry();
@@ -1834,7 +1846,7 @@ export function surroundings(D, gy) {
         )
         .replace(
           '#include <color_fragment>',
-          '#include <color_fragment>\ngE=vec3(0.);if(abs(vN2.y)<.5){vec2 q=vec2(dot(vW.xz,vec2(vN2.z,-vN2.x)),vW.y)/vec2(2.6,3.5),f=fract(q);vec2 aw=fwidth(q)*.8+.002;float w=smoothstep(.33-aw.x,.33+aw.x,f.x)*smoothstep(.67+aw.x,.67-aw.x,f.x)*smoothstep(.27-aw.y,.27+aw.y,f.y)*smoothstep(.77+aw.y,.77-aw.y,f.y),fr=smoothstep(.29-aw.x,.29+aw.x,f.x)*smoothstep(.71+aw.x,.71-aw.x,f.x)*smoothstep(.235-aw.y,.235+aw.y,f.y)*smoothstep(.815+aw.y,.815-aw.y,f.y);float near=1.-smoothstep(.03,.12,aw.x),wn=h21(floor(q)+3.);vec3 wall=diffuseColor.rgb;if(wall.r>wall.g*1.8){vec2 b=vec2(q.x*2.6/.21,q.y*3.5/.068);b.x+=.5*mod(floor(b.y),2.);vec2 bf=fract(b);float mo=step(.05,bf.x)*step(.14,bf.y);wall*=mix(1.,mix(1.5,.86+.3*h21(floor(b)),mo),1.-smoothstep(.1,.5,fwidth(b.y)));}else wall*=mix(1.,.86+.14*smoothstep(0.,.16,fract(q.y*3.5/.19)),near);wall*=.82+.3*fb(vW.xz*.4+vW.y*.5);wall=mix(wall,vec3(.62,.6,.55),fr*.9);vec3 gl=mix(vec3(.035,.045,.055),vec3(.2,.26,.32),smoothstep(.25,.8,f.y+wn*.35-.1));float mu=max(step(abs(f.x-.5),.012+aw.x*.5),step(abs(f.y-.52),.011+aw.y*.5));gl=mix(gl,vec3(.6,.58,.54),mu*near);if(wn>.6)gl=mix(gl,vec3(.3,.28,.24),step(.52+.2*fract(wn*9.),f.y)*.8);diffuseColor.rgb=mix(wall,gl,w);gE=vec3(1.,.62,.28)*w*step(1.-uNight*.4,h21(floor(q)));}else diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.49,.47),.8);',
+          '#include <color_fragment>\ngE=vec3(0.);if(abs(vN2.y)<.5&&abs(vColor.r-vColor.g)<.003)diffuseColor.rgb*=.9+.12*step(.5,fract(dot(vW.xz,vec2(vN2.z,-vN2.x))/7.5))-.25*step(vW.y,-7.)*step(.35,fract(dot(vW.xz,vec2(vN2.z,-vN2.x))/7.5));else if(abs(vN2.y)<.5){vec2 q=vec2(dot(vW.xz,vec2(vN2.z,-vN2.x)),vW.y)/vec2(2.6,3.5),f=fract(q);vec2 aw=fwidth(q)*.8+.002;float w=smoothstep(.33-aw.x,.33+aw.x,f.x)*smoothstep(.67+aw.x,.67-aw.x,f.x)*smoothstep(.27-aw.y,.27+aw.y,f.y)*smoothstep(.77+aw.y,.77-aw.y,f.y),fr=smoothstep(.29-aw.x,.29+aw.x,f.x)*smoothstep(.71+aw.x,.71-aw.x,f.x)*smoothstep(.235-aw.y,.235+aw.y,f.y)*smoothstep(.815+aw.y,.815-aw.y,f.y);float near=1.-smoothstep(.03,.12,aw.x),wn=h21(floor(q)+3.);vec3 wall=diffuseColor.rgb;if(wall.r>wall.g*1.8){vec2 b=vec2(q.x*2.6/.21,q.y*3.5/.068);b.x+=.5*mod(floor(b.y),2.);vec2 bf=fract(b);float mo=step(.05,bf.x)*step(.14,bf.y);wall*=mix(1.,mix(1.5,.86+.3*h21(floor(b)),mo),1.-smoothstep(.1,.5,fwidth(b.y)));}else wall*=mix(1.,.86+.14*smoothstep(0.,.16,fract(q.y*3.5/.19)),near);wall*=.82+.3*fb(vW.xz*.4+vW.y*.5);wall=mix(wall,vec3(.62,.6,.55),fr*.9);vec3 gl=mix(vec3(.035,.045,.055),vec3(.2,.26,.32),smoothstep(.25,.8,f.y+wn*.35-.1));float mu=max(step(abs(f.x-.5),.012+aw.x*.5),step(abs(f.y-.52),.011+aw.y*.5));gl=mix(gl,vec3(.6,.58,.54),mu*near);if(wn>.6)gl=mix(gl,vec3(.3,.28,.24),step(.52+.2*fract(wn*9.),f.y)*.8);diffuseColor.rgb=mix(wall,gl,w);gE=vec3(1.,.62,.28)*w*step(1.-uNight*.4,h21(floor(q)));}else diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.49,.47),.8);',
         )
         .replace(
           '#include <emissivemap_fragment>',

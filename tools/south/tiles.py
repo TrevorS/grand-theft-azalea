@@ -1,5 +1,3 @@
-"""Writes one JSON and one JPEG per 1,024 m tile."""
-
 from frame import *
 import pickle, json, base64, shapely, cv2, os, collections, duckdb, re, sys
 from shapely.geometry import Polygon, LineString, Point, box
@@ -95,7 +93,7 @@ nr = cv2.dilate(((wat > 0) | (marsh > 0)).astype('u1'), cv2.getStructuringElemen
 mud = (g4 < 1.35) & (wat == 0) & (BM == 0) & (nr > 0) & (nd < 0.42)
 mud = cv2.morphologyEx(mud.astype('u1'), cv2.MORPH_OPEN, np.ones((3, 3), 'u1'))
 marsh = ((marsh > 0) | (mud > 0)).astype('u1')
-veg = np.round(np.clip((cv2.GaussianBlur(nd, (0, 0), 0.8) + 0.02) * 2.6, 0, 1) * 11) * 23
+veg = np.round(np.clip((cv2.GaussianBlur(nd, (0, 0), 0.8) + 0.09) * 3.5, 0, 1) * 11) * 23
 print('water', wat.mean(), 'marsh', marsh.mean())
 np.savez('mask.npz', w=wat, m=marsh)
 TK = shapely.union_all(
@@ -249,11 +247,16 @@ for x, y, nm, ch in SG:
     i = int(min(c_)[1])
     if nm not in SB[i]:
         SB[i].append(nm)
+SB[49129] = ['Jalapeños'] + [x for x in SB.get(49129, []) if x != 'Restaurant']
 print('signs on', len(SB), 'buildings', [SB[i] for i in list(SB)[:14]])
+pickle.dump(dict(B=B, K=K, FR=FR, NR=NR, SB=dict(SB)), open('bk.pkl', 'wb'))
 # ---- write
 bi = collections.defaultdict(list)
 for i, o in enumerate(B):
     bi[int((o['x'] - U0) // TS), int((V1 - o['y']) // TS)].append(i)
+if os.path.exists('treefix.npz'):
+    F_ = np.load('treefix.npz')
+    T = dict(p=F_['p'], r=T['r'][F_['k']], z=T['z'][F_['k']], col=T['col'][F_['k']], sp=T['sp'][F_['k']])
 ti = ((T['p'][:, 0] - U0) // TS).astype(int)
 tj = ((V1 - T['p'][:, 1]) // TS).astype(int)
 g16 = cv2.copyMakeBorder(G, 4, 4, 4, 4, cv2.BORDER_REPLICATE)
@@ -298,7 +301,7 @@ for i in range(NX):
             if o['poly'] is not None:
                 po.append([n, [round(float(q) * 10) for q in o['poly'].ravel()]])
             if k in SB:
-                sg.append([n, SB[k][:3]])
+                sg.append([n, SB[k][:14]])
         m = np.where((ti == i) & (tj == j))[0]
         if len(m) > 5200:
             f = len(m) / 5200

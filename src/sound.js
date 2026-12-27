@@ -1,5 +1,7 @@
-// Every sound is made here: insects, engine, tyres, bells, rain and three small radio stations.
-export const STATIONS = ['Radio off', 'Live Oak 94', 'Low Tide 88.1', 'The Porch 101'];
+// Every sound is made here: insects, engine, tyres, bells and rain. The music is in music.js.
+import { band, STATIONS, SETS } from './music.js';
+export { STATIONS };
+const PLACE = { jazz: ['bop', 'river'], shout: ['ring'], cumbia: ['cumbia', 'vals'], mall: ['mall'] };
 let MU = false;
 export function sound() {
   let A = null,
@@ -8,8 +10,6 @@ export function sound() {
     N = {},
     st = 1,
     inCar = 0,
-    next = 0,
-    step = 0,
     seed = 1;
   const t = () => A.currentTime,
     rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
@@ -238,90 +238,27 @@ export function sound() {
     for (let i = 0; i < 3; i++) rnd();
     return a[Math.floor(rnd() * a.length)];
   };
+  // the car radio, and a second band for wherever music is playing nearby
+  let RB = null,
+    SB = null,
+    on1 = 0,
+    on2 = null;
   function music() {
-    const R = N.radio,
-      r = st;
-    if (!r || !inCar) {
-      next = 0;
-      return;
+    if (st && inCar) {
+      RB = RB || band(A, N.radio);
+      if (on1 !== st) RB.tune(SETS[(on1 = st)]);
+      RB.run(t() + 0.35);
+    } else if (on1) {
+      RB.stop();
+      on1 = 0;
     }
-    if (!next) {
-      next = t() + 0.06;
-      step = 0;
+    const w = PLACE[sK] ? sK : null;
+    if (w !== on2) {
+      on2 = w;
+      if (w) (SB = SB || band(A, N.scene)).tune(PLACE[w]);
+      else SB?.stop();
     }
-    while (next < t() + 0.22) {
-      const s16 = step % 16,
-        bar = Math.floor(step / 16),
-        at = next;
-      let d16;
-      if (r === 1) {
-        d16 = 60 / 104 / 4;
-        const pr = [
-            [45, [0, 3, 7, 10]],
-            [41, [0, 4, 7, 11]],
-            [48, [0, 4, 7, 11]],
-            [43, [0, 4, 7, 9]],
-          ][bar % 4],
-          [b, c] = pr,
-          full = bar % 16 > 3;
-        if (s16 === 0) for (const n of c) pad(mtof(b + 12 + n), at, d16 * 15.5, 0.02, R);
-        if (full) {
-          if (s16 % 4 === 0) kick(at, 0.5, R);
-          if (s16 % 8 === 4) snare(at, 0.17, R);
-          hat(at, s16 % 4 === 2 ? 0.07 : 0.028, R, s16 % 4 === 2 ? 0.09 : 0.03);
-        }
-        const bs = [0, 0, 12, 0, 0, 7, 12, 0, 0, 0, 12, 10, 0, 7, 12, 3][s16];
-        if (s16 !== 1 && s16 !== 8) {
-          const o = A.createOscillator(),
-            F = A.createBiquadFilter(),
-            g = A.createGain();
-          o.type = 'sawtooth';
-          o.frequency.value = mtof(b - 12 + (bs === 3 ? c[1] : bs));
-          F.type = 'lowpass';
-          F.Q.value = 6;
-          F.frequency.setValueAtTime(900, at);
-          F.frequency.exponentialRampToValueAtTime(140, at + 0.16);
-          env(g.gain, at, 0.004, 0.17, 0.2);
-          o.connect(F).connect(g).connect(R);
-          o.start(at);
-          o.stop(at + 0.3);
-        }
-        if (bar % 8 > 1 && (s16 % 4 === 2 || s16 % 8 === 0) && mel((step % 64) + (bar >> 3) * 100, [0, 1, 1]) === 1)
-          tone(mtof(69 + mel((step % 32) + 5, [0, 3, 5, 7, 10, 12, 15])), at, 0.3, 0.035, 'square', N.send, 0.004);
-      } else if (r === 2) {
-        d16 = (60 / 78 / 4) * (step % 2 ? 0.82 : 1.18);
-        const [b, c] = [
-          [50, [3, 7, 10, 14]],
-          [43, [4, 10, 14, 16]],
-          [48, [4, 7, 11, 14]],
-          [45, [4, 10, 13, 19]],
-        ][bar % 4];
-        if (s16 === 0 || s16 === 6 || s16 === 11) c.forEach((n, i) => ep(mtof(b + n), at + i * 0.012, s16 ? 0.7 : 1.6, 0.045, R));
-        if ([0, 6, 10].includes(s16)) tone(mtof(b - 12 + (s16 === 10 ? 7 : 0)), at, 0.42, 0.26, 'triangle', R, 0.01);
-        if (s16 === 0 || s16 === 7 || s16 === 10) kick(at, 0.3, R);
-        if (s16 % 8 === 4) {
-          hit(at, 0.05, 0.14, 1100, 'bandpass', R, 3);
-          hit(at, 0.1, 0.05, 3000, 'highpass', R);
-        }
-        if (s16 % 2 === 0) hat(at, 0.02 + 0.02 * (s16 % 4 === 2), R);
-        if (bar % 4 > 1 && s16 % 2 === 0 && mel(step % 128, [0, 0, 1]) === 1)
-          ep(mtof(74 + mel((step % 64) + 9, [0, 3, 5, 7, 10, 12])), at, 0.8, 0.05, R);
-        if (Math.random() < 0.12) hit(at + Math.random() * 0.1, 0.004, 0.03, 3000, 'highpass', R);
-      } else {
-        d16 = (60 / 92 / 4) * (step % 4 < 2 ? 1.12 : 0.88);
-        const g = [0, 0, 0, 0, 5, 5, 0, 0, 7, 5, 0, 7][bar % 12],
-          b = 40 + g;
-        if (s16 % 4 === 0) pluck(mtof(b + (s16 % 8 ? 7 : 0)), at, 0.3, R, 1100, 0.9);
-        if (s16 % 4 === 3) pluck(mtof(b + (s16 % 8 === 7 ? 12 : 10)), at, 0.13, R, 1500, 0.6);
-        if (s16 === 8 || s16 === 2) [12, 16, 19, 22].forEach((n, i) => pluck(mtof(b + n), at + i * 0.014, 0.1, R, 2200, 1.1));
-        if (bar % 2 && s16 % 2 === 0 && mel((step % 192) + 3, [0, 1, 1]) === 1)
-          pluck(mtof(64 + mel((step % 96) + 1, [0, 3, 5, 6, 7, 10, 12])), at, 0.22, R, 3200, 1.2);
-        if (s16 % 8 === 4) hit(at, 0.07, 0.11, 420, 'lowpass', R);
-        if (s16 % 4 === 0) hit(at, 0.025, 0.025, 5000, 'highpass', R);
-      }
-      next += d16;
-      step++;
-    }
+    if (on2) SB.run(t() + 0.35);
   }
   // street music: small loops for whatever is happening nearby
   let sK = null,
@@ -397,7 +334,7 @@ export function sound() {
     };
   function street() {
     const R = N.scene;
-    if (!sK || !R) {
+    if (!sK || !R || PLACE[sK]) {
       sN = 0;
       return;
     }
@@ -507,6 +444,38 @@ export function sound() {
     inside(v) {
       if (A) S(out.gain, v ? 0.22 : 0.8, 0.12);
     },
+    // four small motors that never quite agree
+    drone(v, load) {
+      if (!A) return;
+      if (!N.dr && v) {
+        N.dr = A.createGain();
+        N.dr.gain.value = 0;
+        const f = A.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.value = 900;
+        f.Q.value = 0.6;
+        f.connect(N.dr).connect(out);
+        N.drO = [1, 1.013, 0.988, 1.027].map((k) => {
+          const o = A.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.value = 190 * k;
+          o.connect(f);
+          o.start();
+          return [o, k];
+        });
+        N.drA = loop(N.w, 2300, 'bandpass', 0.8, 0);
+      }
+      if (!N.dr) return;
+      S(N.dr.gain, v * 0.014 * (1 + load), 0.08);
+      S(N.drA.g, v * 0.012 * (1 + load), 0.08);
+      for (const [o, k] of N.drO) S(o.frequency, (185 + 120 * load) * k, 0.07);
+    },
+    // a copy of the sound for the video recorder
+    tap() {
+      if (!A) return null;
+      if (!N.tap) out.connect((N.tap = A.createMediaStreamDestination()));
+      return N.tap.stream.getAudioTracks()[0].clone();
+    },
     shutter() {
       if (!A) return;
       hit(t(), 0.025, 0.2, 3200, 'bandpass', out, 1);
@@ -534,7 +503,6 @@ export function sound() {
     },
     station(d) {
       st = (st + d + STATIONS.length) % STATIONS.length;
-      next = 0;
       if (A && inCar) hit(t(), 0.18, 0.06, 2200, 'bandpass', out);
       return st;
     },
@@ -604,13 +572,13 @@ export function sound() {
       music();
       street();
       const day = 1 - q.night,
-        warm = q.month > 3 && q.month < 11 ? 1 : 0.15,
+        warm = (q.month > 3 && q.month < 11 ? 1 : 0.15) * (q.hall ? 0 : 1),
         dry = 1 - q.rain;
       S(N.cicOut.gain, (day * 0.0035 + q.dusk * 0.007) * warm * dry * (q.car ? 0.35 : 1) * q.green, 0.6);
-      S(N.rain.g, q.rain * 0.13, 0.5);
+      S(N.rain.g, q.rain * (q.hall ? 0.018 : 0.13), 0.5);
       S(N.leaf.g, 0.004 + q.wind * 0.01, 0.5);
       S(N.hum.g, 0.06, 0.5);
-      if (!q.car && dry > 0.5) {
+      if (!q.car && !q.hall && dry > 0.5) {
         if (day > 0.3 && (birdT -= dt) < 0) {
           birdT = 0.5 + Math.random() * 3.2;
           const f = 2200 + Math.random() * 2400,

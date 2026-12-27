@@ -1,5 +1,3 @@
-"""Names for the GPS search, and the far-view photo."""
-
 # names you can search for in the car, and the low-res ground photo for the far view
 from frame import *
 import json, pickle, cv2, collections
@@ -38,7 +36,7 @@ for w, (n, t) in ns2['W'].items():
         if U0 < p[0] < U1 and V0 < p[1] < V1 and not seen[t['name']]:
             seen[t['name']] += 1
             o.append([t['name'], round(float(p[0])), round(float(p[1])), 1 if t.get('place') else 2])
-json.dump(o, open(OUT + '/places.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+json.dump(o, open('../nb/out/so/places.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 print(len(o), [x for x in o if len(x) > 3][:90])
 ph = np.zeros((TS * NY // 4, TS * NX // 4, 3), 'u1')
 for i in range(NX):
@@ -49,4 +47,4 @@ for i in range(NX):
 m = np.load('mask.npz')
 w = m['w'][::-1] > 0
 ph[w] = (ph[w] * 0.35 + np.array([46, 52, 40]) * 0.65).astype('u1')
-cv2.imwrite(OUT + '/far.jpg', cv2.resize(ph, (3328, 3072)), [1, 74])
+cv2.imwrite('../nb/out/so/far.jpg', cv2.resize(ph, (3328, 3072)), [1, 74])

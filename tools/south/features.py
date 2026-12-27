@@ -1,5 +1,4 @@
-"""Adds docks, rails, power lines, tanks, pools, fences and bleachers to the tiles."""
-
+# docks, rails, power lines, tanks, pools, fences and bleachers from OpenStreetMap, sorted into tiles
 from frame import *
 import pickle, json, collections, shapely, cv2, os
 import shapely.ops
@@ -110,7 +109,7 @@ for q, t in NT.items():
         put('u', *p, rel([p], *p))
 print(cnt)
 for (i, j), d in X.items():
-    f = f'{OUT}/{i}_{j}.json'
+    f = f'../nb/out/so/{i}_{j}.json'
     J = json.load(open(f))
     J['x'] = d
     s = json.dumps(J, separators=(',', ':'), ensure_ascii=False)

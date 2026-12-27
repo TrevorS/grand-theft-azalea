@@ -222,9 +222,15 @@ export function turns(D, R) {
       k = 'm';
       w = 'Merge' + on;
     } else if (abs(d) < 24) {
-      if (n0 !== n1 && n1 && many && !link(e0) && same(n0) !== same(n1)) {
+      if (n0 !== n1 && n1 && many && !link(e0) && same(n0) !== same(n1) && short(n0 || '') !== short(n1)) {
         k = 's';
         w = 'Continue onto ' + short(n1);
+      }
+    } else if (n1 && n0 && (same(n0) === same(n1) || short(n0) === short(n1)) && !link(e0) && !link(e1)) {
+      // the road itself bends: only worth saying at a real corner
+      if (many && abs(d) > 62) {
+        k = d > 0 ? 'l' : 'r';
+        w = `Turn ${side} to stay on ${short(n1)}`;
       }
     } else if (many || (abs(d) > 55 && same(n0) !== same(n1))) {
       k = abs(d) < 48 ? (d > 0 ? 'sl' : 'sr') : d > 0 ? 'l' : 'r';
@@ -429,6 +435,14 @@ export function gps({ D, P, st, PLAY, snd, hh }) {
 }
 
 // ---------------------------------------------------------------- finding somewhere to go
+// lower case, no accents or apostrophes, so "jalapenos" finds Jalapeños and "laroche" finds La Roche
+const plain = (t) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f'’.]/g, '')
+    .toLowerCase()
+    .replace(/\blaroche\b/, 'la roche')
+    .replace(/skid ?away/, 'skidaway');
 export function finder(D, POI) {
   const seen = new Set(),
     L = POI.map((p) => [p[3], p[0], p[1], 0]);
@@ -436,22 +450,22 @@ export function finder(D, POI) {
   for (const p of D.J2 || [])
     if (!seen.has(p[0].toLowerCase())) {
       seen.add(p[0].toLowerCase());
-      L.push([p[0], p[1], p[2], p[3] === 1 ? 1 : p[3] === 2 ? 2 : 3]);
+      L.push([p[0], p[1], p[2], [3, 1, 2, 3, 4, 0][p[3] || 0]]);
     }
   const by = new Map();
   for (const e of (D.all || D.net).e) {
-    if (!e.n || (e.s && !e.k)) continue;
+    if (!e.n || (e.s && !e.k) || /^\d+ /.test(e.n)) continue;
     const q = by.get(e.n);
     if (!q || e.len > q.len) by.set(e.n, e);
   }
   for (const [n, e] of by) if (!seen.has(n.toLowerCase())) L.push([short(n), ...D.along(e, e.len / 2).slice(0, 2), 4]);
   const KIND = ['Place', 'Neighborhood', 'Park or campus', 'Shop or church', 'Street'];
   return (q, x, v) => {
-    q = q.trim().toLowerCase();
+    q = plain(q.trim());
     const w = q.split(/\s+/),
       o = [];
     for (const p of L) {
-      const n = p[0].toLowerCase();
+      const n = plain(p[0]);
       let s = 0;
       for (const a of w) {
         const i = n.indexOf(a);

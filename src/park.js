@@ -1775,7 +1775,7 @@ export function park(D, S, gy, boxes, duo) {
       T[1],
       8,
       'Taylor Square',
-      'For more than 170 years this was Calhoun Square, named for a defender of slavery. In 2023 the city chose a new name to honor Susie King Taylor: born enslaved, she taught freedpeople to read, served as a nurse and teacher with Black Union troops, and wrote a memoir of it. The dedication in February 2024 included a performance by the Geechee Gullah Ring Shouters. A burial ground for enslaved people lay here before the square did, so please treat it with care.',
+      'For more than 170 years this was Calhoun Square, named for a defender of slavery. In 2023 the city chose a new name to honor Susie King Taylor: born enslaved, she taught freedpeople to read, served as a nurse and teacher with Black Union troops, and wrote a memoir of it. The dedication in February 2024 included a performance by the Geechee Gullah Ring Shouters. A burial ground for enslaved people lay here before the square did.',
       'The Current GA, City of Savannah',
       'black',
     ]);

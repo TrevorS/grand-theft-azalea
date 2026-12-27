@@ -6,6 +6,8 @@ import { signals } from './signals.js';
 import { loadCast } from './cast.js';
 import { DOORS, open as openRoom, doorNear, churchDoors, matArray } from './inside.js';
 import { sound, STATIONS } from './sound.js';
+import { inside as inMall } from './mall.js';
+import { drone } from './drone.js';
 import { birds, motion, CL } from './actors.js';
 import { post } from './post.js';
 import { RTU, rays, worldField, lampField } from './rt.js';
@@ -99,6 +101,9 @@ const st = {
 let SO,
   MAPS,
   NAV,
+  DR,
+  AWAY,
+  DRG = [0, 0],
   E,
   OUT,
   RV,
@@ -418,7 +423,6 @@ async function build() {
   rec = records({ D, S, T, U, st, key });
   say('Lighting it', 95);
   await tick();
-  sources();
   if (D.public) document.querySelector('[data-t=years]').remove();
   under();
   maps();
@@ -467,6 +471,38 @@ async function build() {
     outer: () => OM,
     LBL,
     car0,
+  });
+  DR = drone({
+    scene,
+    cam,
+    solids,
+    gy,
+    down: (k) => I.k[k],
+    snd,
+    toast,
+    $,
+    input() {
+      const g = pad() || { x: 0, y: 0, rx: 0, ry: 0, gas: 0 },
+        m = DRG;
+      DRG = [0, 0];
+      return {
+        x: g.x + I.sx,
+        y: g.y + I.sy,
+        rx: g.rx,
+        ry: g.ry,
+        up: g.gas + (I.pads.q ? 1 : 0) - (I.pads.e ? 1 : 0),
+        run: g.run || I.pads.Shift,
+        dx: m[0],
+        dy: m[1],
+      };
+    },
+  });
+  // for the streets, the crowd and the map, you are where the drone is
+  AWAY = Object.create(P, {
+    x: { get: () => DR.p.x, set() {} },
+    z: { get: () => DR.p.z, set() {} },
+    car: { value: null, writable: true },
+    sp: { value: 0, writable: true },
   });
   NAV = gps({ D, P, st, snd, PLAY: () => PLAY, hh });
   {
@@ -663,7 +699,8 @@ function light(envNow) {
     .lerp(new THREE.Color(1, 0.64, 0.52), LK.warm * 0.8)
     .lerp(new THREE.Color(0.33, 0.36, 0.39), storm)
     .lerp(new THREE.Color(0.014, 0.019, 0.036), 1 - dy);
-  f.density = (0.0004 + LK.warm * 0.0008 + storm * 0.0014 + (1 - dy) * 0.0004) * (st.mode === 'sky' ? 0.4 : 1);
+  f.density =
+    (0.0004 + LK.warm * 0.0008 + storm * 0.0014 + (1 - dy) * 0.0004) * (st.mode === 'sky' ? 0.4 : st.mode === 'drone' ? 0.6 : 1);
   U.uSunC.value.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(moon ? 0 : up * (1 - storm) * (0.35 + 0.75 * warm));
   LK.ex = lerp(2.5, 0.95, dy) * (1 + storm * lerp(0.25, 0.7, dy)) * (1 + LK.warm * 0.72);
   LK.flare = up * (1 - storm) * (0.5 + 0.5 * LK.warm);
@@ -730,12 +767,12 @@ const STORY = [
   [1868, 'Building starts again around Monterey Square.'],
   [1876, 'Work on Mickve Israel’s Gothic synagogue. Streetcars open the land around the park, and the Victorian blocks begin.'],
   [1896, 'The Cathedral’s two spires are finished.'],
-  [1900, 'The Victorian blocks are filling in. Buildings with no recorded date appear from here.'],
+  [1900, 'The Victorian blocks are filling in.'],
   [1919, 'The Armstrong mansion is finished.'],
   [1962, 'The survey photographer walks Monterey ward. A frame house still stands at 20 East Gaston.'],
-  [1963, 'The house at 20 East Gaston is shown in pink from here on. No source says when it went, only that it is gone by 2019.'],
+  [1963, 'The house at 20 East Gaston is on borrowed time.'],
   [2019, 'The laser survey flies over.'],
-  [2026, 'Today. Trees, streets, traffic and lamps are shown as they are now in every year.'],
+  [2026, 'Today.'],
 ];
 function years() {
   const y = st.year;
@@ -788,70 +825,14 @@ function minute() {
   const i = Math.round(wat.u.uF.value),
     s = S[k];
   $('stormT').textContent = !k
-    ? 'Pick a storm. Each one was run over the whole of downtown, then cut to this map. The flood layer stops at Liberty Street.'
+    ? 'Pick a storm and watch the low blocks fill.'
     : `${st.storm === 'ten' ? '2.84' : '4.17'} inches falls in the first hour. ${m < 3 ? 'Water starts to gather.' : `${Math.round(s.wet[i])}% of the paving on this map has at least 5 cm of water on it, and ${Math.round(s.deep[i])}% has over 15 cm.`}`;
   if (st.sel?.b) rec.card(st.sel);
-}
-function sources() {
-  const n = (x) => (x || 0).toLocaleString(),
-    F = 'Free to share with credit',
-    P = 'Public download from the city',
-    A = 'Private copy only. Ask before sharing',
-    N = 'No terms stated';
-  const L = [
-    [
-      'USGS laser survey, 2018-19',
-      '346 million points',
-      'Ground, building heights, roof shapes, tree crowns, overpasses and the bridge down to its cables',
-      F,
-    ],
-    ['USDA aerial photos, 2025', '0.3 to 0.6 m pixels', 'Lawns, marsh, roof colors, parking lots', F],
-    [
-      'OpenStreetMap',
-      'Streets, lanes, signals',
-      'Street names, one-way streets, lane counts, docks, railroads, fences, pools. © OpenStreetMap contributors',
-      'Open Database License',
-    ],
-    [
-      'Overture Maps',
-      '64,000 buildings',
-      'Building outlines, place names and what each shop sells',
-      'Open licenses, with credit',
-    ],
-    ['NOAA tide tables', 'Fort Pulaski, 6 terms', 'How high the river stands', F],
-    ['NOAA Atlas 14 rainfall', '2 storms', 'How much rain falls in an hour', F],
-    [
-      'MarineCadastre ship positions',
-      'March 17, 2023',
-      'The line and speed of ships on the river. The ships themselves are invented',
-      F,
-    ],
-    ['City tree list', n(D.counts.trees) + ' trees', 'Species and trunk width downtown', P],
-    ['Street lights', n(D.lamps.length) + ' lamps', 'Positions downtown. The lantern design is mine', P],
-    ['Storm drains', `${n(D.pipes.length)} pipes, ${n(D.inlets.length)} inlets`, 'Drain view and the flood model', P],
-    ['Pavement outlines, 2008', 'Curb to curb', 'Downtown street and lane edges', N],
-    ...(D.public
-      ? []
-      : [
-          ['1960s survey cards', '52 cards', 'Facades around Monterey Square', A],
-          ['City historic buildings', n(D.histo.length) + ' outlines', 'Construction years and stories', A],
-          ['Tax digest, 2025', n(D.counts.parcels) + ' parcels', 'Second opinion on years', A],
-          ['Address points', n(D.counts.addr) + ' addresses', 'Which street each building faces', A],
-        ]),
-    ['Carnegie Mellon motion library', '44 recordings', 'How people walk, dance, play and sit', 'Free to use'],
-    ['MakeHuman and Poly Haven', 'Bodies and textures', 'People, brick, plaster, asphalt, grass', 'Public domain'],
-    ['Natural Earth', '1 globe', 'The map on the painted Globe', 'Public domain'],
-    ['New York Public Library stereo cards', '19th century', 'The Pulaski Monument', 'Public domain'],
-    ['Histories and news', 'About 30 pages', 'What each place card says, in new words', 'Named on each card'],
-  ];
-  $('srcL').innerHTML =
-    L.map(([a, c, w, k]) => `<div class="src"><b>${a}</b><em>${c}</em><i>${w}. ${k}.</i></div>`).join('') +
-    '<div class="src"><b>Made up</b><em></em><i>People, traffic, car models, most facades, rooms, shop signs, sounds and radio.</i></div>';
 }
 function under() {
   const L = D.pipes.reduce((s, p) => s + p.l.slice(1).reduce((a, q, i) => a + hypot(q[0] - p.l[i][0], q[1] - p.l[i][1]), 0), 0);
   $('underT').textContent =
-    `${(L / 1000).toFixed(1)} km of storm drain runs under this map, drawn at true width. Pink posts are street inlets and gray ones are manholes. Tap a pipe for its size and material.`;
+    `${(L / 1000).toFixed(1)} km of storm drain under your feet. Pink posts are street inlets, gray ones are manholes. Tap a pipe.`;
 }
 
 // ---------- map
@@ -1119,7 +1100,7 @@ function pick(x, y) {
       -F[1] + 6,
       rec.markCard(
         'Forsyth Park fountain',
-        'The position is mapped. The basins, figures and jets are my own simplified version of the cast-iron original.',
+        'Cast iron, painted white, and turned on in 1858. Tritons blow, swans spit, and on St. Patrick’s Day the whole thing runs green.',
         'OpenStreetMap',
       ),
     );
@@ -1183,6 +1164,11 @@ addEventListener('blur', () => {
 });
 function act(k) {
   if (!$('map').hidden && k !== 'm') return;
+  if (st.mode === 'drone' && !/^[xthm]$/.test(k)) {
+    if (k === 'f') fly(false);
+    else DR.key(k, draw);
+    return;
+  }
   if (PLAY.S.photo) {
     if (k === 'p') PLAY.photo(false);
     else if (k === 'space' || k === 'Enter') PLAY.snap();
@@ -1196,6 +1182,7 @@ function act(k) {
   } else if (k === 'b') PLAY.guide($('guide').hidden);
   else if (k === 'p' && st.mode === 'street') PLAY.photo(true);
   else if (k === 'j' && st.mode === 'street') PLAY.use();
+  else if (k === 'x') fly();
   else if (k === 't') sky(st.mode !== 'sky');
   else if (k === 'h') {
     st.hud = !st.hud;
@@ -1234,6 +1221,13 @@ cv.addEventListener('pointermove', (e) => {
   const d = I.drag;
   if (!d || d[4] !== e.pointerId || st.mode === 'sky') return;
   const k = touch ? 0.0062 : 0.0042;
+  if (st.mode === 'drone') {
+    DRG[0] += (e.clientX - d[2]) * k * 0.8;
+    DRG[1] -= (e.clientY - d[3]) * k * 0.7;
+    d[2] = e.clientX;
+    d[3] = e.clientY;
+    return;
+  }
   C.yaw -= (e.clientX - d[2]) * k;
   C.pit = clamp(C.pit + (e.clientY - d[3]) * k * 0.8, -0.55, 1.15);
   d[2] = e.clientX;
@@ -1261,6 +1255,9 @@ cv.addEventListener(
   (e) => {
     if (PLAY?.S.photo) {
       PLAY.S.fov = clamp(PLAY.S.fov * (1 + e.deltaY * 0.001), 14, 70);
+      e.preventDefault();
+    } else if (st.mode === 'drone') {
+      DR.zoom(e.deltaY * 0.001);
       e.preventDefault();
     } else if (st.mode === 'street') {
       C.d = clamp(C.d * (1 + e.deltaY * 0.001), 2.4, 11);
@@ -1308,7 +1305,7 @@ cv.addEventListener(
     b.addEventListener('pointerdown', (e) => {
       b.setPointerCapture(e.pointerId);
       if (k === 'f') act('f');
-      else I.pads[k === 'turnL' ? 'q' : k === 'turnR' ? 'e' : P.car ? 'space' : 'Shift'] = 1;
+      else I.pads[k === 'turnL' ? 'q' : k === 'turnR' ? 'e' : P.car && st.mode !== 'drone' ? 'space' : 'Shift'] = 1;
     });
     const u = () => {
       delete I.pads.q;
@@ -1433,7 +1430,32 @@ const toast = (s) => {
 };
 
 // ---------- modes
+function fly(on = st.mode !== 'drone') {
+  P.get = null;
+  if (on && P.in) {
+    toast('Step outside to launch the drone');
+    return;
+  }
+  if (on === (st.mode === 'drone')) return;
+  if (st.mode === 'sky') sky(false);
+  px.cut();
+  if (on) {
+    if (hall) toast('Launched indoors. Mind the ceiling');
+    PLAY.guide(false);
+    PLAY.photo(false);
+    P.vx = P.vz = 0;
+    st.mode = 'drone';
+    DR.launch(P.car?.x ?? P.x, P.y, P.car?.z ?? P.z, C.yaw);
+  } else {
+    DR.land();
+    st.mode = 'street';
+    C.snap = 1;
+  }
+  light();
+  ui();
+}
 function sky(on) {
+  if (st.mode === 'drone') fly(false);
   P.get = null;
   if (on && P.in) {
     goOut();
@@ -1463,20 +1485,29 @@ function sky(on) {
 function ui() {
   const s = st.mode === 'street',
     k = st.mode === 'sky',
+    dn = st.mode === 'drone',
     h = st.hud;
   $('hud').hidden = !(s && h);
-  $('top').hidden = !((s || k) && h);
+  $('top').hidden = !((s || k || dn) && h);
+  $('dr').hidden = !dn;
+  $('dr').classList.toggle('bare', !h);
+  $('bDrone').textContent = dn ? 'Land drone' : 'Drone';
+  $('bDrone').hidden = k;
+  $('bSky').hidden = dn;
   $('split').hidden = !k || !h;
   $('bSky').textContent = k ? 'Street view' : 'Sky view';
-  $('stick').hidden = $('pads').hidden = !(touch && s && h);
+  $('stick').hidden = $('pads').hidden = !(touch && (s || dn) && h);
   $('gauge').hidden = !P.car;
   $('dock').classList.toggle('drop', s);
   if (k && h) $('dock').hidden = false;
   else if (!h || !$('bMenu').ariaPressed || $('bMenu').ariaPressed === 'false') $('dock').hidden = true;
-  $('bMenu').hidden = $('bGuide').hidden = $('bMap').hidden = k;
+  $('bMenu').hidden = $('bGuide').hidden = $('bMap').hidden = k || dn;
   if (!s && PLAY?.S.photo) PLAY.photo(false);
-  $('pads').children[2].textContent = P.car ? 'Brake' : 'Run';
-  $('pads').children[3].textContent = P.car ? 'Get out' : 'Car';
+  const pb = $('pads').children;
+  pb[0].textContent = dn ? 'Up' : 'Look left';
+  pb[1].textContent = dn ? 'Down' : 'Look right';
+  pb[2].textContent = dn ? 'Fast' : P.car ? 'Brake' : 'Run';
+  pb[3].textContent = dn ? 'Land' : P.car ? 'Get out' : 'Car';
   hints();
 }
 let hT = 14;
@@ -1497,6 +1528,7 @@ function hints() {
         ['Q E', 'Turn'],
         ['Shift', 'Run'],
         ['F', 'Drive'],
+        ['X', 'Drone'],
         ['B', 'City guide'],
         ['M', 'Map'],
       ];
@@ -1527,6 +1559,21 @@ const mute = (m) => {
   for (const i of ['bSnd', 'sndM']) $(i).setAttribute('aria-pressed', !m);
   snd.mute(m);
 };
+$('bDrone').onclick = (e) => {
+  fly();
+  e.target.blur();
+};
+for (const [i, k] of [
+  ['drP', 'p'],
+  ['drR', 'r'],
+  ['drO', 'o'],
+  ['drV', 'v'],
+  ['drK', 'k'],
+])
+  $(i).onclick = (e) => {
+    DR.key(k, draw);
+    e.target.blur();
+  };
 $('bSky').onclick = (e) => {
   sky(st.mode !== 'sky');
   e.target.blur();
@@ -1699,7 +1746,7 @@ $('min').oninput = (e) => {
 let DT = null,
   dtOn = true;
 function downtown() {
-  const on = (st.mode === 'sky' ? orbit.target.z : P.z) < 2300;
+  const on = (st.mode === 'sky' ? orbit.target.z : st.mode === 'drone' ? DR.p.z : P.z) < 2300;
   if (on === dtOn || !DT) return;
   dtOn = on;
   for (const o of DT) o.visible = on;
@@ -2203,7 +2250,7 @@ function advance(dt, now) {
     light(1);
   }
   rn.material.uniforms.uA.value += (raining - rn.material.uniforms.uA.value) * min(1, dt * 2);
-  rn.visible = rn.material.uniforms.uA.value > 0.02;
+  rn.visible = rn.material.uniforms.uA.value > 0.02 && !hall;
   rn.material.uniforms.uC.value.copy(cam.position);
   wat.u.uRain.value = raining;
   U.uRainA.value = rn.material.uniforms.uA.value;
@@ -2258,7 +2305,16 @@ function advance(dt, now) {
       ui();
     }
   } else if (st.mode === 'street') slip = street(dt);
-  else if (st.mode === 'sky') {
+  else if (st.mode === 'drone') {
+    // the pilot stands still while the drone flies
+    const k = [I.k, I.pads, I.sx, I.sy];
+    I.k = {};
+    I.pads = {};
+    I.sx = I.sy = 0;
+    street(0);
+    [I.k, I.pads, I.sx, I.sy] = k;
+    if (DR.step(min(dt, 0.05)) === 'home') fly(false);
+  } else if (st.mode === 'sky') {
     const t = (down('q') ? 1 : 0) - (down('e') ? 1 : 0),
       fy = (down('w') || down('ArrowUp') ? 1 : 0) - (down('s') || down('ArrowDown') ? 1 : 0),
       sx = (down('d') || down('ArrowRight') ? 1 : 0) - (down('a') || down('ArrowLeft') ? 1 : 0);
@@ -2279,25 +2335,27 @@ function advance(dt, now) {
     }
     orbit.update();
   }
-  const target0 = st.mode === 'sky' ? 40 : C.fov;
+  const target0 = st.mode === 'sky' ? 40 : st.mode === 'drone' ? DR.fov : C.fov;
   if (abs(cam.fov - target0) > 0.05) {
     cam.fov += (target0 - cam.fov) * min(1, dt * 4.5);
     cam.updateProjectionMatrix();
   }
   P.obs = P.car ? [{ x: P.car.x, z: P.car.z, r: 1.2, h: P.car.h * 0.8 }] : [{ x: P.x, z: P.z, r: 0.5 }];
   for (const q of city.peds) if (q.cross || q.flee > 0) P.obs.push({ x: q.x, z: q.z, r: 0.45 });
-  const sdt = min(dt, 0.05);
+  const sdt = min(dt, 0.05),
+    who = st.mode === 'drone' ? AWAY : P;
   RV.step(sdt, st, cam, still);
   RV.traffic(sdt, P.car);
   {
     P.lookX = orbit.target.x;
     P.lookZ = orbit.target.z;
-    SO.step(sdt, cam, P, city, st.mode);
+    SO.tide = RV.level;
+    SO.step(sdt, cam, who, city, st.mode);
     downtown();
   }
   NAV?.step(sdt);
-  city.step(sdt, P);
-  LF.step(sdt, P, { hour: st.hour, month: st.month, day: st.day }, U.uWet.value);
+  city.step(sdt, who);
+  LF.step(sdt, who, { hour: st.hour, month: st.month, day: st.day }, U.uWet.value);
   AN.step(sdt, P, !!P.car);
   PLAY.step(sdt, U.uNight.value);
   {
@@ -2311,16 +2369,24 @@ function advance(dt, now) {
       bv = 0;
     for (const s of LF.on)
       if (s.music) {
-        const d = hypot(s.at[0] - P.x, s.at[1] + P.z),
+        const d = hypot(s.at[0] - who.x, s.at[1] + who.z),
           v = max(0, 1 - d / 85) ** 1.7 * (P.car ? 0.45 : 1);
         if (v > bv) {
           bv = v;
           bk = s.music;
         }
       }
+    // the mall's own music, and the speaker over the door at Jalapeños
+    hall = st.mode === 'street' && !P.in && U.uHall.value > -1e5 && inMall(P.x, P.z);
+    hall = hall || (st.mode === 'drone' && U.uHall.value > -1e5 && DR.p.y < U.uHall.value + 9 && inMall(DR.p.x, DR.p.z));
+    if (hall) [bk, bv] = ['mall', 0.42];
+    else {
+      const v = max(0, 1 - hypot(who.x - 4650, who.z - 8590) / 70) ** 1.5 * (P.car ? 0.4 : 0.8);
+      if (v > bv) [bk, bv] = ['cumbia', v];
+    }
     snd.scene(bk, bv * (st.mode === 'sky' ? 0.3 : 1));
   }
-  city.draw(cam, P, LITE ? 90 : 150);
+  city.draw(cam, who, LITE ? 90 : 150);
   if (P.car) P.y = P.car.sy ?? gy(P.x, P.z) - (P.car.type === 'cabrio' ? 0.02 : 0);
   if (P.car && P.show) {
     const c = P.car,
@@ -2356,13 +2422,19 @@ function advance(dt, now) {
   skyO.mesh.position.set(cam.position.x, 0, cam.position.z);
   const fp = innerHeight;
   jets[0].material.uniforms.uH.value = fp * pr;
-  if (grass) grass.visible = cam.position.y < 14 && !st.under;
+  if (grass) grass.visible = cam.position.y < (st.mode === 'drone' ? 32 : 14) && !st.under;
   const R = st.mode === 'sky' ? clamp(cam.position.distanceTo(orbit.target) * 1.05, 90, 330) : 92,
     k = st.mode === 'sky' ? 0 : 52;
   cam.getWorldDirection(dirV);
   const l = hypot(dirV.x, dirV.z) || 1;
   if (st.mode === 'sky') shadow(orbit.target.x, gy(orbit.target.x, orbit.target.z), orbit.target.z, Math.ceil(R / 15) * 15);
-  else shadow(cam.position.x + (dirV.x / l) * k, P.y, cam.position.z + (dirV.z / l) * k, R);
+  else if (st.mode === 'drone') {
+    // light the ground the camera is looking at
+    const up = max(2, DR.p.y - gy(DR.p.x, DR.p.z)),
+      R2 = clamp(60 + up * 1.7, 92, 330),
+      far = min(R2 * 0.6, up / max(0.12, -dirV.y));
+    shadow(DR.p.x + (dirV.x / l) * far, gy(DR.p.x, DR.p.z), DR.p.z + (dirV.z / l) * far, Math.ceil(R2 / 15) * 15);
+  } else shadow(cam.position.x + (dirV.x / l) * k, P.y, cam.position.z + (dirV.z / l) * k, R);
   if (LITE && (shT = (shT + 1) % 3) === 0) renderer.shadowMap.needsUpdate = true;
   hud(dt);
   const H = Math.floor(st.hour);
@@ -2378,6 +2450,7 @@ function advance(dt, now) {
     dusk: LK.warm,
     month: st.month,
     rain: raining * skyO.u.storm.value,
+    hall,
     wind: U.uWind.value,
     green: 0.4 + 0.6 * gN,
     speed: P.sp,
@@ -2385,7 +2458,8 @@ function advance(dt, now) {
     brick: P.car ? U1.brick : 0,
   });
 }
-let falls = 0,
+let hall = false,
+  falls = 0,
   auto2 = true,
   fl = 0;
 const seen = () => {
@@ -2418,7 +2492,7 @@ function draw() {
       air: LK.air,
       sun: sunD,
       flare: LK.flare * seen(),
-      blur: still || st.mode !== 'street' ? 0 : (P.car ? 0.38 : 0.2) * min(1, 0.0167 / cdt),
+      blur: still || st.mode === 'sky' ? 0 : (P.car ? 0.38 : 0.2) * min(1, 0.0167 / cdt),
       dt: cdt,
       t: U.uTime.value,
       night: U.uNight.value,
@@ -2508,6 +2582,10 @@ const skip = () => {
   setQ(LITE ? 0 : ql);
   window.V = {
     SO,
+    get DR() {
+      return DR;
+    },
+    fly,
     get NAV() {
       return NAV;
     },

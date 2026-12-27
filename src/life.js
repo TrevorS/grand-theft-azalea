@@ -1177,7 +1177,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     music: 'jazz',
     join: 'charles',
     stage: stage?.[1],
-    text: 'A quintet and swing dancers. Savannah has a long jazz story: King Oliver, Louis Armstrong’s mentor, spent his last years here, and the free Savannah Jazz Festival fills this lawn every September. The players here are invented.',
+    text: 'A quintet and swing dancers. Savannah has a long jazz story: King Oliver, Louis Armstrong’s mentor, spent his last years here, and the free Savannah Jazz Festival fills this lawn every September.',
     src: 'NPS, 64 Parishes, Savannah Jazz',
     set: [
       ['kit', band(0, 2.6), 0],
@@ -1383,7 +1383,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     days: [6, 0, 3],
     h: [6.8, 10],
     months: null,
-    text: 'Savannah’s Chinese community goes back to 1889, when Robert Chung Chan arrived. By 1900 Chinese families ran about fifteen hand laundries, one of them his on Broughton Street. The community’s own club has had a tai chi group and a Chinese school. This class is invented.',
+    text: 'Savannah’s Chinese community goes back to 1889, when Robert Chung Chan arrived. By 1900 Chinese families ran about fifteen hand laundries, one of them his on Broughton Street. The community’s own club has had a tai chi group and a Chinese school.',
     src: 'Connect Savannah, Georgia Historical Society',
     join: 'taichi',
     ppl: Array.from({ length: 12 }, (_, i) => ({
@@ -1407,7 +1407,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     h: [11, 18],
     months: [6],
     music: 'lion',
-    text: 'Chinese, Filipino, Vietnamese, Korean, Indian, Thai, Indonesian and Pacific Island groups have shared one stage at the Savannah Asian Festival, with lion dancers, drummers, dance, food and martial arts. The real one was held indoors at the Civic Center, just north of this map. It is staged on the park lawn here.',
+    text: 'Chinese, Filipino, Vietnamese, Korean, Indian, Thai, Indonesian and Pacific Island groups have shared one stage at the Savannah Asian Festival, with lion dancers, drummers, dance, food and martial arts. It is staged on the park lawn here.',
     src: 'Connect Savannah, Savannah Tribune',
     set: [
       ['drum', [af[0] - 5, af[1] + 3], 0],
@@ -1617,7 +1617,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     days: null,
     h: [20, 23.5],
     months: null,
-    text: 'Walking tours tell the city’s darker stories after sunset, and Mercer House on this square is a regular stop. This group is invented and its guide keeps to the true ones.',
+    text: 'Walking tours tell the city’s darker stories after sunset, and Mercer House on this square is a regular stop. Bring a drink.',
     src: 'My own staging',
     step(s, t) {
       const Q = [

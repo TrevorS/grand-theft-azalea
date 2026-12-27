@@ -5,11 +5,14 @@
     <title>Grand Theft Azalea: Savannah</title>
     <meta
       name="description"
-      content="A drivable, walkable 3D Savannah, Georgia, in the browser. Drive from River Street to Sandfly and Isle of Hope with turn-by-turn GPS, ride Truman Parkway, wade through a thunderstorm and catch jazz at the bandshell. A non-violent parody built from open map, aerial and laser survey data."
+      content="A drivable, walkable 3D Savannah, Georgia, in the browser. Drive from River Street to Sandfly and Isle of Hope with turn-by-turn GPS, ride Truman Parkway, wade through a thunderstorm and catch jazz at the bandshell."
     />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-58 -58 116 116'%3E%3Cpath transform='rotate%280%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Cpath transform='rotate%2872%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Cpath transform='rotate%28144%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Cpath transform='rotate%28216%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Cpath transform='rotate%28288%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Ccircle r='8' fill='%23ffe1a8'/%3E%3C/svg%3E" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-58 -58 116 116'%3E%3Cpath transform='rotate%280%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Cpath transform='rotate%2872%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Cpath transform='rotate%28144%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Cpath transform='rotate%28216%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Cpath transform='rotate%28288%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Ccircle r='8' fill='%23ffe1a8'/%3E%3C/svg%3E"
+    />
     <meta property="og:title" content="Grand Theft Azalea: Savannah" />
-    <meta property="og:description" content="A drivable 3D Savannah, Georgia in your browser. A parody with no violence in it." />
+    <meta property="og:description" content="A drivable 3D Savannah, Georgia in your browser." />
     <meta property="og:image" content="https://trevors.github.io/grand-theft-azalea/docs/title.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
@@ -1020,6 +1023,93 @@
         border-radius: 32px;
         padding: 4px 32px 1px;
       }
+      #dr {
+        position: fixed;
+        inset: 0;
+        z-index: 6;
+        pointer-events: none;
+        color: #fff;
+      }
+      #dr.bare {
+        opacity: 0;
+      }
+      #drN {
+        position: absolute;
+        left: 50%;
+        top: max(18px, 3vmin);
+        transform: translateX(-50%);
+        background: #0d1a20c4;
+        padding: 9px 18px 6px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 15px;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      #drN b {
+        font-size: 21px;
+        font-weight: 800;
+        margin-left: 16px;
+      }
+      #drN b:first-child {
+        margin-left: 0;
+      }
+      #drN i {
+        font-style: normal;
+        margin-left: 16px;
+        color: #ffd48a;
+      }
+      #drN i.on {
+        color: #ff9a8a;
+      }
+      #drB {
+        position: absolute;
+        left: 50%;
+        bottom: max(22px, 4vmin);
+        transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
+        pointer-events: auto;
+      }
+      #dr.bare #drB {
+        pointer-events: none;
+      }
+      #drB > * {
+        min-height: 46px;
+        display: grid;
+        place-items: center;
+        padding: 4px 17px 1px;
+        border-radius: 23px;
+        border: 0;
+        background: #0d1a20d9;
+        color: #fff;
+        font-weight: 600;
+        font-size: 15px;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      #drB > [hidden] {
+        display: none;
+      }
+      #drB #drP {
+        background: #fff8ec;
+        color: #5a1f45;
+        font-weight: 800;
+      }
+      @media (max-width: 760px) {
+        #drN {
+          top: 74px;
+        }
+        #drB {
+          bottom: auto;
+          top: 126px;
+          gap: 6px;
+        }
+        #drB > * {
+          padding: 4px 11px 1px;
+          font-size: 14px;
+        }
+      }
       #flash {
         position: fixed;
         inset: 0;
@@ -1278,8 +1368,8 @@
     </div>
     <div id="top" hidden>
       <button id="bGuide" aria-pressed="false">City guide</button><button id="bMap">Map</button
-      ><button id="bMenu" aria-pressed="false">Scene</button><button id="bSky" aria-pressed="false">Sky view</button
-      ><button id="bSnd" aria-pressed="true">Sound</button>
+      ><button id="bMenu" aria-pressed="false">Scene</button><button id="bDrone">Drone</button
+      ><button id="bSky" aria-pressed="false">Sky view</button><button id="bSnd" aria-pressed="true">Sound</button>
     </div>
     <button
       id="split"
@@ -1318,6 +1408,13 @@
       <div id="guideT"></div>
       <div id="guideB"></div>
     </aside>
+    <div id="dr" hidden>
+      <div id="drN"></div>
+      <div id="drB">
+        <button id="drP">Photo</button><button id="drR">Record</button><button id="drO">Orbit</button
+        ><button id="drV">View</button><button id="drK">Return</button><a id="drS" hidden>Save</a>
+      </div>
+    </div>
     <div id="lens" hidden>
       <div id="lensN" role="status"></div>
       <div id="lensB"><button id="lensX">Close</button><button id="lensG">Take photo</button><a id="lensS" hidden>Save</a></div>
@@ -1517,6 +1614,10 @@
           <dd>City guide: events, rides, photos</dd>
           <dt>P</dt>
           <dd>Camera</dd>
+          <dt>X</dt>
+          <dd>Launch or land the drone. Space climbs, C drops, arrows tilt the camera</dd>
+          <dt>O, V, K</dt>
+          <dd>Drone: circle a subject, change view, fly home</dd>
           <dt>I</dt>
           <dd>Read about the building ahead</dd>
           <dt>M</dt>
@@ -1527,11 +1628,10 @@
           <dd>Hide everything on screen</dd>
         </dl>
       </div>
-      <div class="pane" id="p-src" hidden style="max-height: 46vh; overflow: auto"><div id="srcL"></div></div>
       <div id="tabs">
         <button data-t="light" aria-pressed="false">Light</button><button data-t="years" aria-pressed="false">Years</button
         ><button data-t="storm" aria-pressed="false">Storm</button><button data-t="under" aria-pressed="false">Drains</button
-        ><button data-t="keys" aria-pressed="false">Keys</button><button data-t="src" aria-pressed="false">Sources</button>
+        ><button data-t="keys" aria-pressed="false">Keys</button>
       </div>
     </nav>
     <style>
@@ -1747,7 +1847,6 @@
           <p id="lt" role="status">Loading the ground</p>
         </div>
       </div>
-      <p id="legal">A parody with no violence in it. Not connected to Rockstar Games or Take-Two Interactive. Map data © OpenStreetMap contributors and Overture Maps.</p>
     </div>
     <script type="importmap">
       {

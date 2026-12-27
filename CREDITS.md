@@ -13,13 +13,14 @@
 | MarineCadastre ship positions | The line and speed of ships | US public domain |
 | City of Savannah tree list, street lights, storm drains and parks, through [SAGIS](https://www.sagis.org) | Downtown only | Marked by the city for public use or download |
 | Chatham County pavement outlines, 2008, through SAGIS | Downtown street and lane edges | The layer states no terms |
+| Chatham County pavement, building footprints, parcel lines and building facts, and speed limits, through SAGIS | Southside roads, lots, fences, and the age, size and outside walls of houses | The layers state no terms. Used here privately |
 | Natural Earth | The map on the painted Globe | Public domain |
 
 `data/so/` and `data/block.json` are derived from OpenStreetMap and Overture data and are offered under the ODbL.
 
 ### Left out on purpose
 
-The city's address points, historic building outlines and bus stops need a data-sharing agreement, and the 1960s survey cards need permission. None of them are in this repository, and neither are tax records or owner names. Downtown house numbers come from OpenStreetMap and Overture. Story counts come from, or were checked against, laser height. County parcel lines helped decide where some attached row houses divide, but the lines are not included.
+The city's address points, historic building outlines and bus stops need a data-sharing agreement, and the 1960s survey cards need permission. None of them are in this repository, and neither are owner names, mailing addresses or sale prices. Downtown house numbers come from OpenStreetMap and Overture. Story counts come from, or were checked against, laser height. County parcel lines helped decide where some attached row houses divide, but the lines are not included.
 
 If you look after one of these sources and something here should change, please open an issue.
 
