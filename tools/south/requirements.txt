@@ -1,0 +1,11 @@
+duckdb
+laspy[lazrs]
+networkx
+numba
+numpy
+opencv-python-headless
+pyproj
+rasterio
+requests
+scipy
+shapely

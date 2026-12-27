@@ -1,0 +1,11 @@
+__pycache__/
+node_modules/
+.DS_Store
+# pipeline downloads and caches
+tools/south/*.npy
+tools/south/*.npz
+tools/south/*.pkl
+tools/south/*.db
+tools/south/*.json
+tools/south/naip/
+tools/art/frames/

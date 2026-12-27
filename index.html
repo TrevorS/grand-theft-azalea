@@ -1,0 +1,1762 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Grand Theft Azalea: Savannah</title>
+    <meta
+      name="description"
+      content="A drivable, walkable 3D Savannah, Georgia, in the browser. Drive from River Street to Sandfly and Isle of Hope with turn-by-turn GPS, ride Truman Parkway, wade through a thunderstorm and catch jazz at the bandshell. A non-violent parody built from open map, aerial and laser survey data."
+    />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-58 -58 116 116'%3E%3Cpath transform='rotate%280%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Cpath transform='rotate%2872%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Cpath transform='rotate%28144%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Cpath transform='rotate%28216%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Cpath transform='rotate%28288%29' d='M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z' fill='%23ff4fa3' stroke='%232a0f26' stroke-width='5'/%3E%3Ccircle r='8' fill='%23ffe1a8'/%3E%3C/svg%3E" />
+    <meta property="og:title" content="Grand Theft Azalea: Savannah" />
+    <meta property="og:description" content="A drivable 3D Savannah, Georgia in your browser. A parody with no violence in it." />
+    <meta property="og:image" content="https://trevors.github.io/grand-theft-azalea/docs/title.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+
+    <style>
+      @font-face {
+        font-family: Overpass;
+        src: url(title/overpass.woff2) format('woff2');
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: Overpass;
+        src: url(title/overpass-italic.woff2) format('woff2');
+        font-weight: 100 900;
+        font-style: italic;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: Shrikhand;
+        src: url(title/shrikhand.woff2) format('woff2');
+        font-display: block;
+      }
+      :root {
+        color-scheme: light;
+        --land: #fbfbf2;
+        --ink: #13242e;
+        --soft: #4a5a62;
+        --sea: #bfe3ee;
+        --route: #b80f6b;
+        --hot: #ff6fb3;
+        --rule: #13242e24;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #0b1820;
+        color: var(--ink);
+        font:
+          16px/1.45 Overpass,
+          'Segoe UI',
+          sans-serif;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid #ff7ac0;
+        outline-offset: 2px;
+      }
+      #c {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      #load {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        overflow: hidden;
+        background: #3a1238;
+        color: #fff3e4;
+        transition: opacity 0.8s;
+      }
+      #load .sc {
+        position: absolute;
+        inset: -3%;
+        background-size: cover;
+        background-position: var(--at, 50% 50%);
+        opacity: 0;
+        animation: sc 27s infinite both;
+      }
+      #load .sc:nth-child(1) {
+        background-image: url(title/s1.jpg);
+        --at: 30% 60%;
+      }
+      #load .sc:nth-child(2) {
+        background-image: url(title/s2.jpg);
+        --at: 70% 50%;
+        animation-delay: 9s;
+      }
+      #load .sc:nth-child(3) {
+        background-image: url(title/s3.jpg);
+        --at: 55% 50%;
+        animation-delay: 18s;
+      }
+      @keyframes sc {
+        0% {
+          opacity: 0;
+          transform: scale(1.02) translateX(1%);
+        }
+        4%,
+        33% {
+          opacity: 1;
+        }
+        38%,
+        100% {
+          opacity: 0;
+          transform: scale(1.09) translateX(-1.4%);
+        }
+      }
+      #load .sh {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(100deg, #2a0f2600 38%, #2a0f2680 78%), linear-gradient(#2a0f2640, #2a0f2600 30%);
+      }
+      #load img {
+        position: absolute;
+        pointer-events: none;
+        transition: translate 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      #limb {
+        left: -3%;
+        top: -6vh;
+        width: max(66vw, 620px);
+        transform-origin: 0 0;
+        animation: sway 9s ease-in-out infinite alternate;
+      }
+      #azl {
+        left: -5vw;
+        bottom: -5vh;
+        width: max(46vw, 430px);
+      }
+      #azr {
+        right: -5vw;
+        bottom: -6vh;
+        width: max(40vw, 360px);
+      }
+      @keyframes sway {
+        from {
+          transform: rotate(-0.5deg);
+        }
+        to {
+          transform: rotate(0.7deg);
+        }
+      }
+      #load .in {
+        position: absolute;
+        right: max(4vw, env(safe-area-inset-right));
+        top: 6vh;
+        width: min(46vw, 104vh);
+        display: grid;
+        gap: min(2.6vh, 22px);
+      }
+      #load h1 {
+        margin: 0;
+      }
+      #load svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+        filter: drop-shadow(0 6px 0 #2a0f2655);
+      }
+      #load .st {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        min-height: 58px;
+        margin-left: 7%;
+      }
+      #lt {
+        font-weight: 600;
+        font-size: 18px;
+        text-shadow: 0 1px 6px #2a0f26;
+      }
+      #load i {
+        display: block;
+        flex: 0 0 min(220px, 34%);
+        height: 8px;
+        background: #2a0f2699;
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      #load i::after {
+        content: '';
+        display: block;
+        height: 100%;
+        width: var(--p, 2%);
+        background: #ff7ab8;
+        transition: width 0.3s;
+      }
+      #go {
+        min-height: 58px;
+        padding: 7px 40px 3px;
+        border: 3px solid #2a0f26;
+        border-radius: 14px;
+        background: #ffe1a8;
+        color: #2a0f26;
+        font-weight: 800;
+        font-style: italic;
+        font-size: 24px;
+        box-shadow: 0 5px 0 #2a0f26;
+        transition:
+          transform 0.1s,
+          box-shadow 0.1s;
+      }
+      #go:hover {
+        background: #fff0cd;
+      }
+      #go:active {
+        transform: translateY(4px);
+        box-shadow: 0 1px 0 #2a0f26;
+      }
+      #legal {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: max(8px, env(safe-area-inset-bottom));
+        margin: 0;
+        white-space: nowrap;
+        font-size: 14px;
+        font-weight: 600;
+        background: #2a0f26d9;
+        border-radius: 8px;
+        padding: 5px 12px 2px;
+      }
+      #legal a {
+        color: #ffb5d8;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #load .sc:first-child {
+          opacity: 1;
+        }
+      }
+      @media (max-aspect-ratio: 1/1) {
+        #load .in {
+          left: 5vw;
+          right: 5vw;
+          width: auto;
+          top: 17vh;
+        }
+        #limb {
+          width: 130vw;
+        }
+        #azl {
+          width: 88vw;
+        }
+        #azr {
+          width: 76vw;
+        }
+        #load .sh {
+          background: linear-gradient(#2a0f2673, #2a0f2600 70%);
+        }
+        #load .st {
+          flex-wrap: wrap;
+          margin-left: 2%;
+        }
+        #legal {
+          white-space: normal;
+          width: 92vw;
+          text-align: center;
+        }
+      }
+      @media (max-height: 520px) {
+        #load .in {
+          top: 3vh;
+          gap: 6px;
+        }
+        #go {
+          min-height: 48px;
+          font-size: 20px;
+        }
+      }
+      #split {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        width: 44px;
+        margin-left: -22px;
+        left: 0;
+        cursor: ew-resize;
+        touch-action: none;
+        z-index: 2;
+        background: none;
+        border: 0;
+        padding: 0;
+      }
+      #split::before {
+        content: '';
+        position: absolute;
+        left: 20px;
+        top: 0;
+        bottom: 0;
+        width: 4px;
+        background: #fbfbf2;
+        box-shadow: 0 0 0 1px #13242e55;
+      }
+      #split span {
+        position: absolute;
+        left: 22px;
+        top: 44%;
+        white-space: nowrap;
+        background: var(--land);
+        color: var(--ink);
+        font-weight: 600;
+        font-size: 15px;
+        padding: 9px 14px 7px;
+        border-radius: 0 8px 8px 0;
+        box-shadow: 0 2px 10px #0005;
+      }
+      #split.mid span {
+        transform: translateX(-50%);
+        border-radius: 8px;
+      }
+      #raw {
+        position: fixed;
+        left: 16px;
+        bottom: 92px;
+        color: #eef3ea;
+        font-size: 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+        max-width: min(430px, calc(100vw - 32px));
+        pointer-events: none;
+        background: #0b1820d9;
+        padding: 8px 10px;
+        border-radius: 8px;
+      }
+      #raw span::before {
+        content: '';
+        display: inline-block;
+        width: 11px;
+        height: 11px;
+        margin-right: 6px;
+        border-radius: 2px;
+        background: var(--c);
+        vertical-align: -1px;
+      }
+    </style>
+    <div
+      id="veil"
+      style="
+        position: fixed;
+        inset: 0;
+        background: #0b0f12;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.22s;
+        z-index: 4;
+      "
+    ></div>
+    <canvas
+      id="c"
+      tabindex="0"
+      aria-label="3D Savannah. W, A, S and D move, Q and E turn the camera, F gets in and out of a car."
+    ></canvas>
+    <style>
+      #hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 3;
+        color: #fff;
+        text-shadow: 0 1px 8px #000a;
+      }
+      #mini {
+        position: absolute;
+        left: max(18px, env(safe-area-inset-left));
+        bottom: max(18px, env(safe-area-inset-bottom));
+        width: 228px;
+        height: 168px;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow:
+          0 0 0 3px #fff8ecd9,
+          0 8px 26px #0007;
+        pointer-events: auto;
+        border: 0;
+        padding: 0;
+        background: #33412f;
+      }
+      #mini canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #where {
+        position: absolute;
+        left: max(18px, env(safe-area-inset-left));
+        bottom: 200px;
+        transition: opacity 0.5s;
+      }
+      #where b {
+        display: block;
+        font-weight: 800;
+        font-style: italic;
+        font-size: 28px;
+        line-height: 1.05;
+      }
+      #where span {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      #gauge {
+        position: absolute;
+        right: max(22px, env(safe-area-inset-right));
+        bottom: max(18px, env(safe-area-inset-bottom));
+        text-align: right;
+      }
+      #gauge b {
+        font-weight: 800;
+        font-style: italic;
+        font-size: 62px;
+        line-height: 0.9;
+        font-variant-numeric: tabular-nums;
+      }
+      #gauge small {
+        font-size: 17px;
+        font-weight: 600;
+        margin-left: 4px;
+      }
+      #gauge div {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      #hint {
+        position: absolute;
+        left: 50%;
+        bottom: 26px;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: calc(100vw - 560px);
+        transition: opacity 0.5s;
+      }
+      #hint span {
+        background: #0d1a20b8;
+        padding: 6px 12px 4px 6px;
+        border-radius: 9px;
+        font-size: 15px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      kbd {
+        display: inline-block;
+        font:
+          800 14px/1 Overpass,
+          sans-serif;
+        background: #fff8ec;
+        color: #13242e;
+        border-radius: 5px;
+        padding: 6px 7px 4px;
+        margin-right: 6px;
+        min-width: 26px;
+        text-align: center;
+        text-shadow: none;
+      }
+      #act {
+        position: absolute;
+        left: 50%;
+        top: 64%;
+        transform: translateX(-50%);
+        min-height: 46px;
+        max-width: calc(100vw - 32px);
+        border: 0;
+        background: #0d1a20d9;
+        color: #fff;
+        padding: 6px 18px 4px 10px;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 17px;
+        pointer-events: auto;
+        text-shadow: none;
+      }
+      #task {
+        position: absolute;
+        left: max(18px, env(safe-area-inset-left));
+        top: max(16px, env(safe-area-inset-top));
+        width: min(330px, calc(100vw - 36px));
+        background: #0d1a20d9;
+        border-left: 5px solid #ff4fa3;
+        border-radius: 4px 12px 12px 4px;
+        padding: 12px 14px 10px;
+        pointer-events: auto;
+        text-shadow: none;
+      }
+      #task b {
+        display: block;
+        font-weight: 800;
+        font-style: italic;
+        font-size: 21px;
+        line-height: 1.15;
+      }
+      #task button {
+        display: block;
+      }
+      #task span {
+        font-weight: 600;
+        font-size: 17px;
+        font-variant-numeric: tabular-nums;
+      }
+      #task i {
+        display: block;
+        font-style: normal;
+        font-size: 16px;
+        line-height: 1.35;
+        margin-top: 6px;
+        color: #f3e8d6;
+      }
+      #task button {
+        margin: 8px 0 0 -8px;
+        min-height: 44px;
+        padding: 4px 10px 2px;
+        border: 0;
+        background: none;
+        color: #ffb5d8;
+        font-weight: 600;
+        font-size: 15px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      #toast {
+        position: absolute;
+        left: 50%;
+        top: 22px;
+        transform: translateX(-50%);
+        font-weight: 800;
+        font-style: italic;
+        font-size: 22px;
+        white-space: nowrap;
+        transition: opacity 0.4s;
+        opacity: 0;
+      }
+      #top {
+        position: fixed;
+        right: max(16px, env(safe-area-inset-right));
+        top: max(14px, env(safe-area-inset-top));
+        z-index: 5;
+        display: flex;
+        gap: 8px;
+      }
+      #top button {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 4px 16px 1px;
+        border: 0;
+        border-radius: 22px;
+        background: #0d1a20b8;
+        color: #fff;
+        font-weight: 600;
+        font-size: 15px;
+      }
+      #top button[aria-pressed='true'] {
+        background: var(--land);
+        color: var(--ink);
+      }
+      #stick {
+        position: fixed;
+        left: 22px;
+        bottom: 214px;
+        width: 132px;
+        height: 132px;
+        border-radius: 50%;
+        background: #0d1a2059;
+        box-shadow: inset 0 0 0 2px #fff8;
+        touch-action: none;
+        z-index: 4;
+      }
+      #stick i {
+        position: absolute;
+        left: 38px;
+        top: 38px;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: #fff8ecd0;
+      }
+      #pads {
+        position: fixed;
+        right: 18px;
+        bottom: 112px;
+        display: grid;
+        grid-template-columns: repeat(2, 72px);
+        gap: 12px;
+        z-index: 4;
+      }
+      #pads button {
+        height: 72px;
+        border-radius: 50%;
+        border: 0;
+        background: #0d1a2099;
+        color: #fff;
+        font-weight: 600;
+        font-size: 15px;
+        touch-action: none;
+        box-shadow: inset 0 0 0 2px #fff6;
+      }
+      #map {
+        position: fixed;
+        inset: 0;
+        z-index: 12;
+        background: #33412f;
+      }
+      #map canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+      }
+      #map canvas:active {
+        cursor: grabbing;
+      }
+      #mapB {
+        position: absolute;
+        right: max(16px, env(safe-area-inset-right));
+        top: max(14px, env(safe-area-inset-top));
+        display: grid;
+        gap: 8px;
+      }
+      #mapB button {
+        width: 48px;
+        height: 48px;
+        border: 0;
+        border-radius: 12px;
+        background: var(--land);
+        color: var(--ink);
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1;
+      }
+      #mapL {
+        position: absolute;
+        left: max(16px, env(safe-area-inset-left));
+        top: max(14px, env(safe-area-inset-top));
+        background: var(--land);
+        border-radius: 12px;
+        padding: 10px 14px 7px;
+        font-size: 15px;
+        font-weight: 600;
+        display: grid;
+        gap: 3px;
+        pointer-events: none;
+      }
+      #mapL span::before {
+        content: '';
+        display: inline-block;
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        background: var(--c);
+        margin-right: 8px;
+        vertical-align: -1px;
+      }
+      #pickB {
+        position: absolute;
+        left: 50%;
+        bottom: max(18px, env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        width: min(440px, calc(100vw - 28px));
+        background: var(--land);
+        border-radius: 14px;
+        padding: 16px 18px 16px;
+        box-shadow: 0 8px 30px #0008;
+      }
+      #pickB b {
+        display: block;
+        font-weight: 800;
+        font-size: 22px;
+        line-height: 1.15;
+        margin-bottom: 12px;
+      }
+      #pickB div {
+        display: flex;
+        gap: 10px;
+      }
+      @media (max-width: 760px) {
+        #mini {
+          width: 148px;
+          height: 112px;
+        }
+        #where {
+          bottom: 140px;
+        }
+        #where b {
+          font-size: 21px;
+        }
+        #where span {
+          font-size: 15px;
+        }
+        #gauge {
+          bottom: 22px;
+        }
+        #gauge b {
+          font-size: 44px;
+        }
+        #stick {
+          bottom: 200px;
+        }
+        #top button {
+          padding: 4px 12px 1px;
+        }
+      }
+      @media (max-width: 760px) {
+        #toast {
+          top: 66px;
+          font-size: 19px;
+        }
+      }
+      @media (max-height: 520px) {
+        #mini {
+          width: 148px;
+          height: 112px;
+        }
+        #where b {
+          font-size: 20px;
+        }
+        #stick {
+          bottom: 18px;
+          left: 190px;
+          width: 112px;
+          height: 112px;
+        }
+        #stick i {
+          left: 28px;
+          top: 28px;
+        }
+        #pads {
+          bottom: 20px;
+          right: 130px;
+        }
+        #where {
+          bottom: 142px;
+        }
+      }
+
+      .b {
+        min-height: 46px;
+        padding: 4px 18px 1px;
+        border: 0;
+        border-radius: 23px;
+        background: var(--route);
+        color: #fff;
+        font-weight: 600;
+        font-size: 16px;
+      }
+      .b.q {
+        background: none;
+        color: var(--ink);
+        box-shadow: inset 0 0 0 1.5px var(--ink);
+      }
+      #guide {
+        position: fixed;
+        right: max(16px, env(safe-area-inset-right));
+        top: 70px;
+        bottom: 18px;
+        width: min(430px, calc(100vw - 32px));
+        z-index: 8;
+        background: var(--land);
+        color: var(--ink);
+        border-radius: 16px;
+        box-shadow: 0 10px 40px #0007;
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+        overflow: hidden;
+      }
+      #guide > header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 10px 0 20px;
+      }
+      #guide h2 {
+        font-size: 27px;
+        font-weight: 800;
+        font-style: italic;
+        letter-spacing: -0.01em;
+      }
+      #guideX {
+        width: 46px;
+        height: 46px;
+        border: 0;
+        background: none;
+        font-size: 27px;
+        line-height: 1;
+      }
+      #guideT {
+        display: grid;
+        grid-template-columns: repeat(4, auto);
+        justify-content: start;
+        gap: 4px;
+        padding: 4px 14px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      #guideT button {
+        min-height: 46px;
+        border: 0;
+        background: none;
+        font-weight: 600;
+        font-size: 16px;
+        padding: 4px 8px 0;
+        border-bottom: 4px solid transparent;
+      }
+      #guideT button[aria-pressed='true'] {
+        border-color: var(--route);
+      }
+      #guideB {
+        overflow: auto;
+        overscroll-behavior: contain;
+        padding: 14px 20px 26px;
+        display: grid;
+        gap: 10px;
+        align-content: start;
+        justify-items: start;
+      }
+      #guideB > * {
+        width: 100%;
+      }
+      #guideB > .b {
+        width: auto;
+      }
+      .lead {
+        font-size: 16px;
+        color: var(--soft);
+      }
+      #guideB h3 {
+        margin: 12px 0 0;
+        font-size: 18px;
+        font-weight: 800;
+      }
+      .it {
+        padding: 12px 0;
+        border-top: 1px solid var(--rule);
+        display: grid;
+        gap: 2px;
+      }
+      .it b {
+        font-size: 18px;
+        font-weight: 800;
+        line-height: 1.2;
+        display: block;
+      }
+      .it span {
+        font-size: 15px;
+        color: var(--soft);
+      }
+      .it > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .row2 {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+      }
+      .row2 > div {
+        margin: 0;
+      }
+      .row2 b {
+        color: var(--ink);
+        font-size: 16px;
+      }
+      .big {
+        display: flex;
+        gap: 34px;
+        padding: 4px 0 8px;
+      }
+      .big b {
+        display: block;
+        font-weight: 800;
+        font-style: italic;
+        font-size: 46px;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .big span {
+        font-size: 15px;
+        color: var(--soft);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 12px;
+        padding-top: 8px;
+      }
+      .ph {
+        display: grid;
+        gap: 5px;
+        font-size: 15px;
+        line-height: 1.25;
+        color: var(--soft);
+      }
+      .ph img,
+      .ph i {
+        display: grid;
+        place-items: center;
+        width: 100%;
+        aspect-ratio: 3/2;
+        border-radius: 6px;
+        background: #e4e3d6;
+        object-fit: cover;
+        font-style: normal;
+        font-size: 30px;
+        color: #2f6b45;
+      }
+      .ph.ok span {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      #lens {
+        position: fixed;
+        inset: 0;
+        z-index: 9;
+        pointer-events: none;
+        color: #fff;
+      }
+      #lens::before {
+        content: '';
+        position: absolute;
+        inset: max(16px, 4vmin);
+        border: 2px solid #ffffffb0;
+        border-radius: 4px;
+        -webkit-mask:
+          linear-gradient(90deg, #000 44px, #0000 0 calc(100% - 44px), #000 0),
+          linear-gradient(#000 44px, #0000 0 calc(100% - 44px), #000 0);
+        -webkit-mask-composite: source-in;
+        mask-composite: intersect;
+      }
+      #lensN {
+        position: absolute;
+        left: 50%;
+        top: max(28px, 6vmin);
+        transform: translateX(-50%);
+        background: #0d1a20d0;
+        padding: 8px 16px 5px;
+        border-radius: 10px;
+        font-weight: 600;
+        font-size: 16px;
+        text-align: center;
+        max-width: calc(100vw - 60px);
+      }
+      #lensB {
+        position: absolute;
+        left: 50%;
+        bottom: max(30px, 6vmin);
+        transform: translateX(-50%);
+        display: flex;
+        gap: 12px;
+        pointer-events: auto;
+        align-items: center;
+      }
+      #lensB > * {
+        min-height: 52px;
+        display: grid;
+        place-items: center;
+        padding: 4px 20px 1px;
+        border-radius: 26px;
+        border: 0;
+        background: #0d1a20d9;
+        color: #fff;
+        font-weight: 600;
+        font-size: 16px;
+        text-decoration: none;
+      }
+      #lensB #lensG {
+        background: #fff8ec;
+        color: #5a1f45;
+        font-weight: 800;
+        font-size: 19px;
+        min-height: 64px;
+        border-radius: 32px;
+        padding: 4px 32px 1px;
+      }
+      #flash {
+        position: fixed;
+        inset: 0;
+        background: #fff;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 10;
+      }
+      .shooting #hud,
+      .shooting #top,
+      .shooting #pads [data-k='run'],
+      .shooting #pads [data-k='f'] {
+        visibility: hidden;
+      }
+      .guiding #card {
+        display: none;
+      }
+      #done {
+        position: fixed;
+        left: 50%;
+        top: 22%;
+        transform: translateX(-50%);
+        width: min(400px, calc(100vw - 28px));
+        z-index: 9;
+        background: var(--land);
+        color: var(--ink);
+        border-radius: 16px;
+        box-shadow: 0 10px 40px #0008;
+        padding: 22px 24px 20px;
+        text-align: center;
+        display: grid;
+        gap: 6px;
+        justify-items: center;
+      }
+      #done b {
+        font-size: 36px;
+        letter-spacing: 4px;
+        color: var(--route);
+        line-height: 1.1;
+      }
+      #done span {
+        font-weight: 800;
+        font-size: 20px;
+      }
+      #done div {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      #done button {
+        min-height: 46px;
+        padding: 4px 22px 1px;
+        border: 0;
+        border-radius: 23px;
+        background: var(--route);
+        color: #fff;
+        font-weight: 600;
+        font-size: 16px;
+      }
+      #done button + button {
+        background: none;
+        color: var(--ink);
+        box-shadow: inset 0 0 0 1.5px var(--ink);
+      }
+      @media (max-width: 760px) {
+        #bSnd,
+        #bMap {
+          display: none;
+        }
+        #guide {
+          left: 8px;
+          right: 8px;
+          width: auto;
+          top: auto;
+          bottom: 8px;
+          height: min(72vh, 640px);
+        }
+        #act {
+          top: auto;
+          bottom: 352px;
+          width: max-content;
+        }
+        #task {
+          top: 104px;
+          width: min(300px, calc(100vw - 36px));
+          padding: 9px 12px 6px;
+        }
+        #task b {
+          font-size: 18px;
+        }
+        #task i {
+          font-size: 15px;
+        }
+        #mapL {
+          font-size: 14px;
+        }
+        .guiding #stick,
+        .guiding #pads {
+          visibility: hidden;
+        }
+      }
+      @media (max-height: 520px) {
+        #act {
+          top: auto;
+          bottom: 22px;
+        }
+        #task {
+          top: 12px;
+          width: 280px;
+        }
+        #task i {
+          display: none;
+        }
+        #guide {
+          top: 10px;
+          bottom: 10px;
+        }
+        #bSnd {
+          display: none;
+        }
+      }
+      #nav {
+        position: absolute;
+        left: max(18px, env(safe-area-inset-left));
+        top: max(16px, env(safe-area-inset-top));
+        width: min(372px, calc(100vw - 36px));
+        background: #0e2b26f2;
+        border-radius: 16px;
+        overflow: hidden;
+        pointer-events: auto;
+        text-shadow: none;
+        box-shadow: 0 8px 26px #0007;
+      }
+      #nav .nv {
+        display: grid;
+        grid-template-columns: 62px minmax(0, 1fr);
+        gap: 14px;
+        align-items: center;
+        padding: 14px 16px 12px;
+        background: #14523f;
+      }
+      #nav .nv.now {
+        background: #1c7a52;
+      }
+      #nav svg {
+        width: 100%;
+        display: block;
+      }
+      #nav .nv b {
+        display: block;
+        font-weight: 800;
+        font-size: 34px;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      #nav .nv span {
+        font-size: 19px;
+        font-weight: 600;
+        line-height: 1.2;
+        display: block;
+        margin-top: 5px;
+      }
+      #nav p {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin: 0;
+        padding: 8px 18px;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      #nav p svg {
+        width: 20px;
+        flex: none;
+      }
+      #nav footer {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        padding: 4px 8px 6px 18px;
+        border-top: 1px solid #ffffff24;
+        font-size: 16px;
+      }
+      #nav footer span b {
+        font-size: 19px;
+      }
+      #nav footer button {
+        min-height: 44px;
+        border: 0;
+        background: none;
+        color: #fff;
+        font-weight: 600;
+        font-size: 15px;
+        padding: 2px 10px 0;
+      }
+      #nav footer button:first-of-type {
+        margin-left: auto;
+      }
+      #nav:not([hidden]) ~ #none,
+      #hud:has(#nav:not([hidden])) #task {
+        display: none;
+      }
+      #gpsQ {
+        min-height: 50px;
+        border: 2px solid var(--ink);
+        border-radius: 12px;
+        padding: 4px 14px 0;
+        font: 600 18px/1.2 inherit;
+        font-family: inherit;
+        background: #fff;
+        color: var(--ink);
+      }
+      #guideT {
+        grid-template-columns: repeat(5, auto) !important;
+      }
+      @media (max-width: 760px) {
+        #nav {
+          top: 66px;
+        }
+        #nav .nv {
+          padding: 10px 14px;
+          grid-template-columns: 46px minmax(0, 1fr);
+        }
+        #nav .nv b {
+          font-size: 27px;
+        }
+        #nav .nv span {
+          font-size: 17px;
+        }
+        #nav p {
+          display: none;
+        }
+        #guideT button {
+          padding: 4px 6px 0;
+          font-size: 15px;
+        }
+      }
+    </style>
+    <div id="hud" hidden>
+      <div id="task" hidden role="status"></div>
+      <div id="nav" hidden aria-live="off"></div>
+      <div id="where"><b></b><span></span></div>
+      <button id="mini" aria-label="Open the map"><canvas width="456" height="336"></canvas></button>
+      <div id="gauge" hidden>
+        <b>0</b><small>mph</small>
+        <div id="fm"></div>
+      </div>
+      <div id="hint"></div>
+      <button id="act" hidden></button>
+      <div id="toast" role="status"></div>
+    </div>
+    <div id="stick" hidden><i></i></div>
+    <div id="pads" hidden>
+      <button data-k="turnL">Look left</button><button data-k="turnR">Look right</button><button data-k="run">Run</button
+      ><button data-k="f">Car</button>
+    </div>
+    <div id="top" hidden>
+      <button id="bGuide" aria-pressed="false">City guide</button><button id="bMap">Map</button
+      ><button id="bMenu" aria-pressed="false">Scene</button><button id="bSky" aria-pressed="false">Sky view</button
+      ><button id="bSnd" aria-pressed="true">Sound</button>
+    </div>
+    <button
+      id="split"
+      role="slider"
+      aria-label="Raw data against finished model"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      hidden
+    >
+      <span>Raw data</span>
+    </button>
+    <div id="raw" hidden>
+      <span style="--c: #ff9e42">Laser: roof</span><span style="--c: #40bf61">Laser: tree or car</span
+      ><span style="--c: #6b7a88">Laser: ground</span><span style="--c: #f2d25c">Tax parcel</span
+      ><span style="--c: #ff5fb0">Historic outline</span><span style="--c: #6fd6ff">Open map outline</span
+      ><span style="--c: #3f8cff">Storm drain</span>
+    </div>
+    <div id="map" hidden role="dialog" aria-label="Map">
+      <canvas aria-label="Map of the city. Tap a street or a place to pick it."></canvas>
+      <div id="mapL">
+        <span style="--c: #ff9c2b">Happening now</span><span style="--c: #2f86a8">Place to read about</span
+        ><span style="--c: #5ff0c4">Your car</span>
+      </div>
+      <div id="mapB">
+        <button id="mapX" aria-label="Close the map">×</button><button id="mapI" aria-label="Zoom in">+</button
+        ><button id="mapO" aria-label="Zoom out">−</button>
+      </div>
+      <div id="pickB" hidden></div>
+    </div>
+    <aside id="guide" hidden aria-label="City guide">
+      <header>
+        <h2>City guide</h2>
+        <button id="guideX" aria-label="Close the guide">×</button>
+      </header>
+      <div id="guideT"></div>
+      <div id="guideB"></div>
+    </aside>
+    <div id="lens" hidden>
+      <div id="lensN" role="status"></div>
+      <div id="lensB"><button id="lensX">Close</button><button id="lensG">Take photo</button><a id="lensS" hidden>Save</a></div>
+    </div>
+    <div id="flash"></div>
+    <div id="done" hidden role="dialog" aria-label="Ride finished"></div>
+    <style>
+      #dock {
+        position: fixed;
+        left: 50%;
+        bottom: 14px;
+        transform: translateX(-50%);
+        width: min(720px, calc(100vw - 24px));
+        background: var(--land);
+        border-radius: 12px;
+        box-shadow: 0 6px 30px #0006;
+        z-index: 6;
+        overflow: hidden;
+      }
+      #dock.drop {
+        top: 72px;
+        bottom: auto;
+        left: auto;
+        right: 16px;
+        transform: none;
+        width: min(560px, calc(100vw - 32px));
+      }
+      #tabs {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+      #tabs button {
+        min-height: 50px;
+        border: 0;
+        background: none;
+        font-weight: 600;
+        font-size: 15px;
+        padding: 4px 2px 0;
+        border-top: 3px solid transparent;
+      }
+      #tabs button[aria-pressed='true'] {
+        background: var(--sea);
+        border-color: var(--route);
+      }
+      .pane {
+        padding: 14px 18px 10px;
+        border-bottom: 1px solid var(--rule);
+        display: grid;
+        gap: 8px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 92px minmax(0, 1fr) 92px;
+        gap: 12px;
+        align-items: center;
+      }
+      .row output {
+        font-weight: 800;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .pane p {
+        font-size: 15px;
+        color: var(--soft);
+      }
+      input[type='range'] {
+        width: 100%;
+        height: 32px;
+        accent-color: var(--route);
+        margin: 0;
+      }
+      #picR {
+        grid-template-columns: 92px minmax(0, 1fr);
+      }
+      .seg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .seg button {
+        min-height: 44px;
+        padding: 4px 14px 2px;
+        border: 1.5px solid var(--ink);
+        border-radius: 8px;
+        background: none;
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .seg button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--land);
+      }
+      .seg button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 14px;
+        margin: 0;
+        font-size: 15px;
+      }
+      dt {
+        font-weight: 800;
+      }
+      dd {
+        margin: 0;
+      }
+      @media (max-width: 560px) {
+        #tabs button {
+          font-size: 13px;
+        }
+        .row {
+          grid-template-columns: 62px minmax(0, 1fr) 72px;
+          gap: 8px;
+        }
+        .pane {
+          padding: 12px 12px 8px;
+        }
+        #raw {
+          bottom: 74px;
+          font-size: 13px;
+        }
+      }
+    </style>
+    <nav id="dock" aria-label="Scene controls" hidden>
+      <div class="pane" id="p-light" hidden>
+        <div class="row">
+          <label for="hour">Hour</label><input id="hour" type="range" min="0" max="24" step=".05" value="19" /><output
+            id="hourO"
+          ></output>
+        </div>
+        <div class="row">
+          <label for="month">Month</label><input id="month" type="range" min="1" max="12" step="1" value="4" /><output
+            id="monthO"
+          ></output>
+        </div>
+        <div class="seg">
+          <button id="clock" aria-pressed="true">Clock runs</button><button id="sndM" aria-pressed="true">Sound</button
+          ><button data-h="7.4">Morning</button><button data-h="13">Midday</button><button data-h="19">Golden hour</button
+          ><button data-h="21.5">Night</button>
+        </div>
+        <div class="row" id="picR">
+          <span>Picture</span>
+          <div class="seg" id="pic">
+            <button data-q="a" aria-pressed="true">Automatic</button><button data-q="0" aria-pressed="false">Light</button
+            ><button data-q="1" aria-pressed="false">High</button><button data-q="2" aria-pressed="false">Ultra</button>
+          </div>
+        </div>
+        <p>Sun and shadows are worked out for Savannah’s latitude. Azaleas flower in March and April, crepe myrtles in summer.</p>
+      </div>
+      <div class="pane" id="p-years" hidden>
+        <div class="row">
+          <label for="year">Year</label><input id="year" type="range" min="1820" max="2026" step="1" value="2026" /><output
+            id="yearO"
+          ></output>
+        </div>
+        <p id="story"></p>
+      </div>
+      <div class="pane" id="p-storm" hidden>
+        <div class="seg" id="stormSeg">
+          <button data-s="">Dry</button><button data-s="ten">10-year storm</button><button data-s="hun">100-year storm</button
+          ><button data-d="1" id="drains" aria-pressed="false">Drains blocked</button>
+        </div>
+        <div class="row">
+          <label for="min">Minute</label><input id="min" type="range" min="0" max="90" step=".25" value="0" /><output
+            id="minO"
+          ></output>
+        </div>
+        <p id="stormT"></p>
+      </div>
+      <div class="pane" id="p-under" hidden><p id="underT"></p></div>
+      <div class="pane" id="p-keys" hidden>
+        <dl>
+          <dt>W A S D</dt>
+          <dd>Move or drive. Arrow keys work too</dd>
+          <dt>Q E</dt>
+          <dd>Turn the camera. You can also drag</dd>
+          <dt>N</dt>
+          <dd>GPS: search for somewhere to go</dd>
+          <dt>F</dt>
+          <dd>Get in or out of a parked car</dd>
+          <dt>Shift</dt>
+          <dd>Run</dd>
+          <dt>Space</dt>
+          <dd>Jump, or handbrake</dd>
+          <dt>V</dt>
+          <dd>Change the camera</dd>
+          <dt>R</dt>
+          <dd>Next radio station</dd>
+          <dt>G</dt>
+          <dd>Horn</dd>
+          <dt>J</dt>
+          <dd>Read about a place, or join in</dd>
+          <dt>B</dt>
+          <dd>City guide: events, rides, photos</dd>
+          <dt>P</dt>
+          <dd>Camera</dd>
+          <dt>I</dt>
+          <dd>Read about the building ahead</dd>
+          <dt>M</dt>
+          <dd>Map, routes and quick travel</dd>
+          <dt>T</dt>
+          <dd>Switch between street and sky</dd>
+          <dt>H</dt>
+          <dd>Hide everything on screen</dd>
+        </dl>
+      </div>
+      <div class="pane" id="p-src" hidden style="max-height: 46vh; overflow: auto"><div id="srcL"></div></div>
+      <div id="tabs">
+        <button data-t="light" aria-pressed="false">Light</button><button data-t="years" aria-pressed="false">Years</button
+        ><button data-t="storm" aria-pressed="false">Storm</button><button data-t="under" aria-pressed="false">Drains</button
+        ><button data-t="keys" aria-pressed="false">Keys</button><button data-t="src" aria-pressed="false">Sources</button>
+      </div>
+    </nav>
+    <style>
+      #card {
+        position: fixed;
+        right: 16px;
+        top: 70px;
+        bottom: 92px;
+        width: min(384px, calc(100vw - 32px));
+        background: var(--land);
+        border-radius: 12px;
+        box-shadow: 0 6px 30px #0006;
+        overflow: auto;
+        z-index: 7;
+        padding: 18px 18px 22px;
+        display: grid;
+        gap: 14px;
+        align-content: start;
+        -webkit-user-select: text;
+        user-select: text;
+      }
+      #card h2 {
+        font-size: 23px;
+        line-height: 1.12;
+        font-weight: 800;
+        padding-right: 44px;
+      }
+      #card img {
+        width: 100%;
+        max-height: 330px;
+        object-fit: cover;
+        object-position: 50% 35%;
+        display: block;
+        border-radius: 4px;
+        background: #ddd;
+      }
+      #card .cap {
+        font-size: 14px;
+        color: var(--soft);
+        margin-top: -8px;
+      }
+      #x {
+        position: sticky;
+        float: right;
+        top: 0;
+        justify-self: end;
+        margin: -10px -10px -48px 0;
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--land);
+        font-size: 24px;
+        line-height: 1;
+        z-index: 1;
+      }
+      .f {
+        display: grid;
+        grid-template-columns: 118px minmax(0, 1fr);
+        gap: 3px 12px;
+        border-top: 2px solid var(--ink);
+        padding-top: 9px;
+        font-size: 15px;
+      }
+      .f h3 {
+        grid-column: 1/-1;
+        margin: 0 0 3px;
+        font-size: 16px;
+        font-weight: 800;
+      }
+      .f span {
+        color: var(--soft);
+      }
+      .f b {
+        font-weight: 600;
+      }
+      .no {
+        color: var(--route);
+        font-weight: 600;
+        grid-column: 1/-1;
+      }
+      .src {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 14px;
+        font-size: 15px;
+        padding: 7px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .src b {
+        font-weight: 600;
+      }
+      .src i {
+        grid-column: 1/-1;
+        font-style: normal;
+        color: var(--soft);
+        font-size: 14px;
+      }
+      .src em {
+        font-style: normal;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      @media (max-width: 720px) {
+        #card {
+          left: 8px;
+          right: 8px;
+          width: auto;
+          top: auto;
+          bottom: 74px;
+          max-height: 56vh;
+        }
+        #card img {
+          max-height: 230px;
+        }
+      }
+    </style>
+    <aside id="card" hidden aria-live="polite"></aside>
+    <div id="load">
+      <div class="sc"></div>
+      <div class="sc"></div>
+      <div class="sc"></div>
+      <div class="sh"></div>
+      <img id="limb" src="title/limb.webp" alt="" /><img id="azl" src="title/azalea_l.webp" alt="" /><img
+        id="azr"
+        src="title/azalea_r.webp"
+        alt=""
+      />
+      <div class="in">
+        <h1 aria-label="Grand Theft Azalea: Savannah, Georgia">
+          <svg viewBox="0 0 960 430" aria-hidden="true" font-family="Shrikhand" stroke-linejoin="round">
+            <defs>
+              <linearGradient id="gA" x1="0" y1="0" x2="0" y2="1">
+                <stop offset=".25" stop-color="#ffc0dc" />
+                <stop offset=".56" stop-color="#ff5fae" />
+                <stop offset=".9" stop-color="#d11e78" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-4 450 230)">
+              <g font-size="112">
+                <text x="69" y="137" fill="#2a0f26" stroke="#2a0f26" stroke-width="26">Grand Theft</text>
+                <text x="62" y="128" fill="#2a0f26" stroke="#2a0f26" stroke-width="22">Grand Theft</text>
+                <text x="62" y="128" fill="#fff3e0">Grand Theft</text>
+              </g>
+              <g font-size="258">
+                <text x="25" y="331" fill="#2a0f26" stroke="#2a0f26" stroke-width="26">Azalea</text>
+                <text x="18" y="322" fill="#2a0f26" stroke="#2a0f26" stroke-width="22">Azalea</text>
+                <text x="18" y="322" fill="url(#gA)">Azalea</text>
+              </g>
+              <g transform="translate(884 84) rotate(12) scale(1.05)">
+                <path
+                  transform="rotate(0)"
+                  d="M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z"
+                  fill="#ff4fa3"
+                  stroke="#2a0f26"
+                  stroke-width="4.5"
+                />
+                <path transform="rotate(0)" d="M0-6V-34M-3-8-8-30M3-8 8-30" stroke="#b80f6b" stroke-width="1.8" fill="none" />
+                <path
+                  transform="rotate(72)"
+                  d="M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z"
+                  fill="#ff4fa3"
+                  stroke="#2a0f26"
+                  stroke-width="4.5"
+                />
+                <path transform="rotate(72)" d="M0-6V-34M-3-8-8-30M3-8 8-30" stroke="#b80f6b" stroke-width="1.8" fill="none" />
+                <path
+                  transform="rotate(144)"
+                  d="M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z"
+                  fill="#ff4fa3"
+                  stroke="#2a0f26"
+                  stroke-width="4.5"
+                />
+                <path transform="rotate(144)" d="M0-6V-34M-3-8-8-30M3-8 8-30" stroke="#b80f6b" stroke-width="1.8" fill="none" />
+                <path
+                  transform="rotate(216)"
+                  d="M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z"
+                  fill="#ff4fa3"
+                  stroke="#2a0f26"
+                  stroke-width="4.5"
+                />
+                <path transform="rotate(216)" d="M0-6V-34M-3-8-8-30M3-8 8-30" stroke="#b80f6b" stroke-width="1.8" fill="none" />
+                <path
+                  transform="rotate(288)"
+                  d="M0 0C-14-12-34-34-14-50-7-54-3-50 0-49 3-50 7-54 14-50 34-34 14-12 0 0Z"
+                  fill="#ff4fa3"
+                  stroke="#2a0f26"
+                  stroke-width="4.5"
+                />
+                <path transform="rotate(288)" d="M0-6V-34M-3-8-8-30M3-8 8-30" stroke="#b80f6b" stroke-width="1.8" fill="none" />
+                <circle r="6" fill="#ffe1a8" stroke="#2a0f26" stroke-width="3" />
+              </g>
+              <g transform="translate(150 356)">
+                <path d="M0 0H640L616 29 640 58H0L24 29Z" fill="#ffe1a8" stroke="#2a0f26" stroke-width="7" />
+                <text
+                  x="320"
+                  y="43"
+                  text-anchor="middle"
+                  font-family="Overpass"
+                  font-weight="800"
+                  font-size="34"
+                  letter-spacing="7"
+                  fill="#2a0f26"
+                >
+                  SAVANNAH, GEORGIA
+                </text>
+              </g>
+            </g>
+          </svg>
+        </h1>
+        <div class="st">
+          <button id="go" hidden>Start</button><i></i>
+          <p id="lt" role="status">Loading the ground</p>
+        </div>
+      </div>
+      <p id="legal">A parody with no violence in it. Not connected to Rockstar Games or Take-Two Interactive. Map data © OpenStreetMap contributors and Overture Maps.</p>
+    </div>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,37 @@
+# Credits and data terms
+
+## Map data
+
+| Source | Used for | Terms |
+| --- | --- | --- |
+| [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | Streets, names, lanes, signals, water, docks, railroads, fences, house numbers | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
+| [Overture Maps](https://docs.overturemaps.org/attribution/) buildings, December 2026 | Building outlines | ODbL 1.0. Includes OpenStreetMap, Microsoft and Esri data |
+| Overture Maps places, December 2026 | Place names, and what each shop sells | [CDLA Permissive 2.0](https://cdla.dev/permissive-2-0/) and the source terms on Overture's attribution page |
+| USGS 3D Elevation Program, 2018-19 | Ground, heights, roof shapes, tree crowns, bridges | US public domain |
+| USDA NAIP, 2025 | Aerial photo, lawns, roof colors | US public domain |
+| NOAA tide predictions and Atlas 14 rainfall | River level, storms | US public domain |
+| MarineCadastre ship positions | The line and speed of ships | US public domain |
+| City of Savannah tree list, street lights, storm drains and parks, through [SAGIS](https://www.sagis.org) | Downtown only | Marked by the city for public use or download |
+| Chatham County pavement outlines, 2008, through SAGIS | Downtown street and lane edges | The layer states no terms |
+| Natural Earth | The map on the painted Globe | Public domain |
+
+`data/so/` and `data/block.json` are derived from OpenStreetMap and Overture data and are offered under the ODbL.
+
+### Left out on purpose
+
+The city's address points, historic building outlines and bus stops need a data-sharing agreement, and the 1960s survey cards need permission. None of them are in this repository, and neither are tax records or owner names. Downtown house numbers come from OpenStreetMap and Overture. Story counts come from, or were checked against, laser height. County parcel lines helped decide where some attached row houses divide, but the lines are not included.
+
+If you look after one of these sources and something here should change, please open an issue.
+
+## Assets
+
+| Source | Used for | Terms |
+| --- | --- | --- |
+| [three.js](https://threejs.org) 0.180 | Rendering, loaded from jsDelivr | MIT |
+| [MakeHuman](http://www.makehumancommunity.org) | Bodies and clothes | CC0 |
+| [Poly Haven](https://polyhaven.com) | Surface textures and furniture | CC0 |
+| [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu) | How people move | Free to use. The data was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217 |
+| The New York Public Library | Stereo photograph of the Pulaski Monument | No known restrictions |
+| [Shrikhand](https://github.com/jonpinhorn/shrikhand) and [Overpass](https://github.com/RedHatOfficial/Overpass) | Lettering | SIL Open Font License 1.1, texts in `title/` |
+
+The title art is original. It is drawn over the game's own pictures by `tools/art/title_art.py`.
