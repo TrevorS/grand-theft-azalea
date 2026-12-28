@@ -1361,6 +1361,12 @@ class Tile {
       this.solid({ o: [p[0], -p[1] + 4, 1, 0, w, 0.2], x: p[0], z: -p[1] + 4, h: 90 }, w + 1);
     }
     this.mesh(C.geo(), houseMat(), { cast: 1 });
+    // nothing tall stands up through a bridge
+    for (const L of [poles, cob]) {
+      let j = 0;
+      for (const t of L) if (![5, 8, 11].some((h) => S.deck(t[0], t[2], t[1] + h, 1.2))) L[j++] = t;
+      L.length = j;
+    }
     // wooden poles with a cross-arm, steel lamp posts, and the wires between
     const K = S.kit(),
       mk = (geo, L, m) => {
@@ -2499,7 +2505,7 @@ class Tile {
         y = this.y(x, z),
         o = [x, y, z, hh, R, ts[i], tc[i], i];
       (B[floor((x - this.x0) / 128) + ',' + floor((z - this.z0) / 128)] ||= []).push(o);
-      if (hh > 4) this.solid({ x, z, r: clamp(hh * 0.016, 0.12, 0.42) }, 1);
+      if (hh > 4) this.solid({ x, z, r: clamp(hh * 0.016, 0.12, 0.42), k: 't' }, 1);
     }
     // shrubs by the front walls
     this.shrubs.forEach(([x, z, hh, R, c], i) => {

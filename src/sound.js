@@ -3,9 +3,17 @@ import { band, STATIONS, SETS } from './music.js';
 export { STATIONS };
 const PLACE = { jazz: ['bop', 'river'], shout: ['ring'], cumbia: ['cumbia', 'vals'], mall: ['mall'] };
 let MU = false;
+// the mixer: what the player set, 0 to 100, and what each channel does at 70
+export const CHAN = { all: 80, music: 80, cars: 75, city: 65, nature: 50, voice: 80 },
+  LEVEL = { ...CHAN };
+try {
+  Object.assign(LEVEL, JSON.parse(localStorage.getItem('mixer-3') || '{}'));
+} catch {}
+const gainOf = (k) => (LEVEL[k] / 70) ** 1.7 * (k === 'all' ? 0.7 : 1);
 export function sound() {
   let A = null,
     out,
+    BUS = {},
     on = false,
     N = {},
     st = 1,
@@ -76,19 +84,31 @@ export function sound() {
     if (!C) return;
     A = new C();
     on = true;
+    // a limiter at the end, so a crash does not push the music down for long
     const c = A.createDynamicsCompressor();
+    c.threshold.value = -7;
+    c.knee.value = 5;
+    c.ratio.value = 14;
+    c.attack.value = 0.002;
+    c.release.value = 0.12;
     out = A.createGain();
-    out.gain.value = 0.8;
+    out.gain.value = MU ? 0 : gainOf('all');
     out.connect(c).connect(A.destination);
+    BUS = {};
+    for (const k of ['music', 'cars', 'city', 'nature']) {
+      BUS[k] = A.createGain();
+      BUS[k].gain.value = gainOf(k);
+      BUS[k].connect(out);
+    }
     N.w = noiseBuf(2);
     N.br = noiseBuf(4, true);
-    N.hum = loop(N.br, 260, 'lowpass', 0.3, 0.05);
-    N.leaf = loop(N.w, 2600, 'bandpass', 0.4, 0.004);
-    N.rain = loop(N.w, 1500, 'highpass', 0.3);
-    N.wind = loop(N.w, 700, 'bandpass', 0.5);
-    N.sq = loop(N.w, 1250, 'bandpass', 9);
-    N.sq2 = loop(N.w, 1720, 'bandpass', 14);
-    N.roll = loop(N.br, 420, 'lowpass', 0.4);
+    N.hum = loop(N.br, 260, 'lowpass', 0.3, 0.05, BUS.city);
+    N.leaf = loop(N.w, 2600, 'bandpass', 0.4, 0.004, BUS.nature);
+    N.rain = loop(N.w, 1500, 'highpass', 0.3, 0, BUS.city);
+    N.wind = loop(N.w, 700, 'bandpass', 0.5, 0, BUS.cars);
+    N.sq = loop(N.w, 1250, 'bandpass', 9, 0, BUS.cars);
+    N.sq2 = loop(N.w, 1720, 'bandpass', 14, 0, BUS.cars);
+    N.roll = loop(N.br, 420, 'lowpass', 0.4, 0, BUS.cars);
     N.cic = loop(N.w, 5200, 'bandpass', 14);
     const am = A.createOscillator(),
       ag = A.createGain(),
@@ -101,7 +121,8 @@ export function sound() {
     N.cicOut.gain.value = 0;
     N.cic.g.value = 1;
     N.cic.s.disconnect();
-    N.cic.s.connect(N.cic.b).connect(pg).connect(N.cicOut).connect(out);
+    N.cic.b.disconnect(); // only the pulsing copy is heard, never the bare hiss
+    N.cic.s.connect(N.cic.b).connect(pg).connect(N.cicOut).connect(BUS.nature);
     am.connect(ag).connect(pg.gain);
     am.start();
     const sw = A.createOscillator(),
@@ -138,16 +159,52 @@ export function sound() {
       o.start();
       return [o, k];
     });
-    sh.connect(N.engF).connect(N.eng).connect(out);
+    sh.connect(N.engF).connect(N.eng).connect(BUS.cars);
+    // four other cars you can hear go by
+    N.tv = [0, 1, 2, 3].map(() => {
+      const o = A.createOscillator(),
+        o2 = A.createOscillator(),
+        F = A.createBiquadFilter(),
+        g = A.createGain(),
+        p = A.createStereoPanner(),
+        w = A.createBufferSource(),
+        wf = A.createBiquadFilter(),
+        wg = A.createGain(),
+        og = A.createGain();
+      o.type = 'sawtooth';
+      o2.type = 'square';
+      o.frequency.value = 60;
+      o2.frequency.value = 30.5;
+      F.type = 'lowpass';
+      F.frequency.value = 340;
+      og.gain.value = 0.5;
+      w.buffer = N.w;
+      w.loop = true;
+      wf.type = 'bandpass';
+      wf.frequency.value = 650;
+      wf.Q.value = 0.5;
+      wg.gain.value = 0;
+      g.gain.value = 0;
+      o.connect(F);
+      o2.connect(og).connect(F);
+      F.connect(g);
+      w.connect(wf).connect(wg).connect(g);
+      g.connect(p).connect(BUS.cars);
+      o.start();
+      o2.start();
+      w.start(0, Math.random());
+      return { o, o2, F, g: g.gain, p: p.pan, w: wg.gain, wf: wf.frequency };
+    });
     N.scene = A.createGain();
     N.scene.gain.value = 0;
     N.sceneF = A.createBiquadFilter();
     N.sceneF.type = 'lowpass';
     N.sceneF.frequency.value = 6000;
-    N.scene.connect(N.sceneF).connect(out);
+    N.scene.connect(N.sceneF).connect(BUS.music);
     N.radio = A.createGain();
     N.radio.gain.value = 0;
-    N.radio.connect(out);
+    N.duck = A.createGain();
+    N.radio.connect(N.duck).connect(BUS.music);
     const dl = A.createDelay(1),
       df = A.createGain(),
       dw = A.createGain();
@@ -431,6 +488,8 @@ export function sound() {
   }
   const S = (p, v, k = 0.15) => p.setTargetAtTime(v, t(), k);
   let birdT = 0,
+    wlT = 0,
+    faT = 45,
     crT = 0,
     sqP = 0;
   return {
@@ -442,7 +501,7 @@ export function sound() {
       ][k].forEach((n, i) => tone(mtof(76 + n), t() + i * 0.09, 0.5, 0.07, 'sine', out, 0.004));
     },
     inside(v) {
-      if (A) S(out.gain, v ? 0.22 : 0.8, 0.12);
+      if (A && !MU) S(out.gain, gainOf('all') * (v ? 0.3 : 1), 0.12);
     },
     // four small motors that never quite agree
     drone(v, load) {
@@ -454,7 +513,7 @@ export function sound() {
         f.type = 'bandpass';
         f.frequency.value = 900;
         f.Q.value = 0.6;
-        f.connect(N.dr).connect(out);
+        f.connect(N.dr).connect(BUS.cars);
         N.drO = [1, 1.013, 0.988, 1.027].map((k) => {
           const o = A.createOscillator();
           o.type = 'sawtooth';
@@ -463,7 +522,7 @@ export function sound() {
           o.start();
           return [o, k];
         });
-        N.drA = loop(N.w, 2300, 'bandpass', 0.8, 0);
+        N.drA = loop(N.w, 2300, 'bandpass', 0.8, 0, BUS.cars);
       }
       if (!N.dr) return;
       S(N.dr.gain, v * 0.014 * (1 + load), 0.08);
@@ -489,7 +548,7 @@ export function sound() {
           sN = 0;
         }
       } else if (v <= 0.01) sK = null;
-      S(N.scene.gain, v * 0.8, 0.3);
+      S(N.scene.gain, v * 1.15, 0.3);
       S(N.sceneF.frequency, 700 + 7000 * v, 0.3);
     },
     start,
@@ -499,7 +558,10 @@ export function sound() {
     muted: () => MU,
     mute(m) {
       MU = m;
-      if (A) S(out.gain, m ? 0 : 0.8, 0.05);
+      if (A) S(out.gain, m ? 0 : gainOf('all'), 0.05);
+    },
+    pick(n) {
+      st = n;
     },
     station(d) {
       st = (st + d + STATIONS.length) % STATIONS.length;
@@ -514,27 +576,183 @@ export function sound() {
         hit(
           t(),
           sf ? 0.05 : 0.09,
-          0.035 * d,
+          0.05 * d,
           sf ? (sf === 2 ? 1150 : 900) + Math.random() * 500 : 420 + Math.random() * 260,
           'bandpass',
-          out,
+          BUS.city,
           sf ? 0.7 : 0.5,
         );
     },
-    crash(v) {
+    // a thump, the panels folding, then whatever was hit: glass, bark or brick
+    crash(v, k = 'car') {
       if (!A) return;
-      hit(t(), 0.28, Math.min(0.7, v * 0.06), 700, 'lowpass', out);
-      tone(90, t(), 0.2, Math.min(0.6, v * 0.05), 'sine', out, 0.002, 40);
-      if (v > 5) hit(t() + 0.02, 0.4, 0.12, 3600, 'bandpass', out, 2);
+      const at = t(),
+        g = Math.min(1, v * 0.09),
+        O = BUS.cars;
+      hit(at, 0.3, g * 1.3, 520, 'lowpass', O);
+      tone(82, at, 0.26, g * 1.1, 'sine', O, 0.002, 36);
+      if (v > 1.8)
+        for (let i = 0, n = Math.min(16, 3 + v * 1.4); i < n; i++) {
+          const q = at + Math.random() ** 1.6 * (0.1 + v * 0.03);
+          hit(
+            q,
+            0.03 + Math.random() * 0.09,
+            g * (0.2 + Math.random() * 0.4),
+            700 + Math.random() * 2600,
+            'bandpass',
+            O,
+            3 + Math.random() * 5,
+          );
+        }
+      if (k === 'car' && v > 3.4)
+        for (let i = 0; i < 14; i++)
+          tone(
+            3200 + Math.random() * 4200,
+            at + 0.05 + Math.random() * 0.55,
+            0.05 + Math.random() * 0.12,
+            0.022 * g,
+            'sine',
+            O,
+            0.001,
+          );
+      if (k === 'tree' && v > 2)
+        for (let i = 0; i < 5; i++)
+          hit(at + i * 0.035 * Math.random() * 3, 0.05, g * 0.5, 950 + Math.random() * 900, 'bandpass', O, 7);
+      if (k === 'tree') hit(at + 0.05, 1.1, g * 0.16, 4200, 'bandpass', BUS.nature, 0.6);
+      if (k === 'wall') hit(at, 0.5, g * 0.6, 240, 'lowpass', O);
     },
+    // one spoken syllable from a throat that is only two filters
+    hey(f0 = 150, v = 0.3, pan = 0, up = 1) {
+      if (!A) return;
+      const at = t(),
+        o = A.createOscillator(),
+        g = A.createGain(),
+        p = A.createStereoPanner();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0 * (up > 0 ? 0.92 : 1.2), at);
+      o.frequency.linearRampToValueAtTime(f0 * (up > 0 ? 1.32 : 1.05), at + 0.09);
+      o.frequency.linearRampToValueAtTime(f0 * 0.86, at + 0.34);
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      for (const [a, b, q, w] of [
+        [480, 620, 7, 1],
+        [1750, 1120, 9, 0.5],
+        [2600, 2500, 9, 0.18],
+      ]) {
+        const F = A.createBiquadFilter(),
+          e = A.createGain();
+        F.type = 'bandpass';
+        F.Q.value = q;
+        F.frequency.setValueAtTime(a, at);
+        F.frequency.linearRampToValueAtTime(b, at + 0.2);
+        e.gain.value = w;
+        o.connect(F).connect(e).connect(g);
+      }
+      env(g.gain, at, 0.03, 0.34, v * 1.8);
+      g.connect(p).connect(BUS.city);
+      o.start(at);
+      o.stop(at + 0.45);
+    },
+    // music makes room while the GPS talks
+    duck(s) {
+      if (!A) return;
+      const g = N.duck.gain;
+      g.cancelScheduledValues(t());
+      g.setTargetAtTime(0.4, t(), 0.06);
+      g.setTargetAtTime(1, t() + s, 0.35);
+    },
+    // steady sounds that have a place: a mower, a sprinkler, a grill
+    place(k, v, pan = 0) {
+      if (!A) return;
+      const L = (N.pl = N.pl || {});
+      if (!L[k]) {
+        if (v < 0.004) return;
+        const p = A.createStereoPanner();
+        p.connect(BUS.city);
+        if (k === 'mower' || k === 'blower') {
+          const o = A.createOscillator(),
+            o2 = A.createOscillator(),
+            F = A.createBiquadFilter(),
+            g = A.createGain();
+          o.type = 'sawtooth';
+          o2.type = 'square';
+          o.frequency.value = k === 'mower' ? 88 : 172;
+          o2.frequency.value = k === 'mower' ? 44.5 : 173.4;
+          F.type = 'lowpass';
+          F.frequency.value = k === 'mower' ? 900 : 1500;
+          g.gain.value = 0;
+          o.connect(F);
+          o2.connect(F);
+          F.connect(g).connect(p);
+          o.start();
+          o2.start();
+          const n = loop(N.w, k === 'mower' ? 700 : 1900, 'bandpass', 0.5, 0, p);
+          L[k] = {
+            p: p.pan,
+            s: [
+              [g.gain, 0.16],
+              [n.g, k === 'mower' ? 0.1 : 0.22],
+            ],
+          };
+        } else {
+          const n = loop(N.w, k === 'grill' ? 5200 : 3300, 'bandpass', k === 'grill' ? 0.5 : 0.9, 0, p);
+          L[k] = { p: p.pan, s: [[n.g, 0.16]] };
+        }
+      }
+      for (const [g, m] of L[k].s) S(g, v * m, 0.15);
+      S(L[k].p, Math.max(-1, Math.min(1, pan)), 0.1);
+    },
+    bark(v = 0.3, pan = 0) {
+      if (!A) return;
+      const p = A.createStereoPanner(),
+        n = 1 + ((Math.random() * 3) | 0);
+      p.pan.value = Math.max(-1, Math.min(1, pan));
+      p.connect(BUS.city);
+      for (let i = 0; i < n; i++) {
+        const q = t() + i * (0.24 + Math.random() * 0.12);
+        tone(430, q, 0.1, v * 0.5, 'sawtooth', p, 0.008, 210);
+        hit(q, 0.09, v * 0.6, 900, 'bandpass', p, 2);
+      }
+    },
+    // the port railroad and the ships, a long way off
+    far(k, v = 1) {
+      if (!A) return;
+      const F = A.createBiquadFilter(),
+        g = A.createGain();
+      F.type = 'lowpass';
+      F.frequency.value = k === 'train' ? 900 : 260;
+      F.connect(g).connect(BUS.city);
+      g.gain.value = 0.05 * v;
+      const L =
+        k === 'train'
+          ? [
+              [0, 1.9],
+              [2.5, 1.9],
+              [5, 0.5],
+              [6, 2.6],
+            ]
+          : [[0, 4.4]];
+      for (const [d, l] of L)
+        for (const f of k === 'train' ? [311, 370, 415, 494, 622] : [98, 123.5, 147])
+          tone(f, t() + d, l, 0.3, 'sawtooth', F, 0.18);
+    },
+    mixer(k, v) {
+      LEVEL[k] = v;
+      try {
+        localStorage.setItem('mixer-3', JSON.stringify(LEVEL));
+      } catch {}
+      if (!A) return;
+      if (k === 'all') S(out.gain, MU ? 0 : gainOf('all'), 0.03);
+      else if (BUS[k]) S(BUS[k].gain, gainOf(k), 0.03);
+    },
+    buses: () => ({ A, out, ...BUS }),
     horn(v = 1, f = 1) {
       if (!A) return;
-      for (const q of [370, 466]) tone(q * f, t(), 0.42, 0.09 * v, 'sawtooth', out, 0.015);
+      for (const q of [370, 466]) tone(q * f, t(), 0.42, 0.16 * v, 'sawtooth', BUS.cars, 0.015);
     },
     door() {
       if (!A) return;
-      hit(t(), 0.07, 0.3, 260, 'lowpass', out);
-      hit(t() + 0.06, 0.03, 0.1, 1600, 'bandpass', out);
+      hit(t(), 0.08, 0.6, 260, 'lowpass', BUS.cars);
+      hit(t() + 0.06, 0.03, 0.2, 1600, 'bandpass', BUS.cars);
     },
     bell(n, v) {
       if (!A || v < 0.01) return;
@@ -548,7 +766,7 @@ export function sound() {
           [2.74, 0.12, 1],
           [3.6, 0.07, 0.7],
         ])
-          tone(196 * k, t() + i * 2.1, d, a * 0.13 * v, 'sine', out, 0.004);
+          tone(196 * k, t() + i * 2.1, d, a * 0.13 * v, 'sine', BUS.city, 0.004);
     },
     thunder(v) {
       if (!A) return;
@@ -561,20 +779,20 @@ export function sound() {
       b.frequency.setValueAtTime(600, at);
       b.frequency.exponentialRampToValueAtTime(70, at + 3.4);
       env(g.gain, at, 0.05, 3.8, 0.9 * v);
-      s.connect(b).connect(g).connect(out);
+      s.connect(b).connect(g).connect(BUS.city);
       s.start(at, Math.random());
       s.stop(at + 4.2);
     },
     tick(dt, q) {
       if (!A || A.state !== 'running') return;
-      inCar = q.car ? 1 : 0;
-      S(N.radio.gain, q.car && st ? 0.62 : 0, 0.08);
+      inCar = q.car || q.title ? 1 : 0;
+      S(N.radio.gain, inCar && st ? (q.title ? 1.1 : 1.25) : 0, q.title ? 0.5 : 0.08);
       music();
       street();
       const day = 1 - q.night,
         warm = (q.month > 3 && q.month < 11 ? 1 : 0.15) * (q.hall ? 0 : 1),
         dry = 1 - q.rain;
-      S(N.cicOut.gain, (day * 0.0035 + q.dusk * 0.007) * warm * dry * (q.car ? 0.35 : 1) * q.green, 0.6);
+      S(N.cicOut.gain, (day * 0.01 + q.dusk * 0.02) * warm * dry * (q.car ? 0.25 : 1) * q.green, 0.6);
       S(N.rain.g, q.rain * (q.hall ? 0.018 : 0.13), 0.5);
       S(N.leaf.g, 0.004 + q.wind * 0.01, 0.5);
       S(N.hum.g, 0.06, 0.5);
@@ -583,15 +801,54 @@ export function sound() {
           birdT = 0.5 + Math.random() * 3.2;
           const f = 2200 + Math.random() * 2400,
             n = 1 + ((Math.random() * 5) | 0),
-            v = 0.012 * (0.3 + Math.random());
+            v = 0.02 * (0.3 + Math.random());
           for (let i = 0; i < n; i++)
-            tone(f * (1 + Math.random() * 0.15), t() + i * 0.12, 0.07, v, 'sine', out, 0.012, f * (0.75 + Math.random() * 0.6));
+            tone(
+              f * (1 + Math.random() * 0.15),
+              t() + i * 0.12,
+              0.07,
+              v,
+              'sine',
+              BUS.nature,
+              0.012,
+              f * (0.75 + Math.random() * 0.6),
+            );
         }
         if (q.night > 0.5 && (crT -= dt) < 0) {
           crT = 0.45 + Math.random() * 0.5;
           const f = 4300 + Math.random() * 300;
-          for (let i = 0; i < 3; i++) tone(f, t() + i * 0.055, 0.03, 0.011 * warm, 'sine', out, 0.006);
+          for (let i = 0; i < 3; i++) tone(f, t() + i * 0.055, 0.03, 0.012 * warm, 'sine', BUS.nature, 0.006);
         }
+      }
+      // other people's cars
+      N.tv.forEach((n, i) => {
+        const o = q.near?.[i];
+        if (!o) {
+          S(n.g, 0, 0.12);
+          return;
+        }
+        const k = Math.max(0, 1 - o.d / 52) ** 2 / (1 + o.d * 0.05),
+          dop = 1 - o.vr / 340;
+        S(n.g, k * (0.15 + Math.min(0.45, o.v * 0.036)) * (q.car ? 0.55 : 1) * (q.hall ? 0 : 1), 0.08);
+        S(n.o.frequency, (42 + (o.v % 9) * 6.5 + o.big * -10) * dop, 0.09);
+        S(n.o2.frequency, (21.2 + (o.v % 9) * 3.2 + o.big * -5) * dop, 0.09);
+        S(n.w, Math.min(1.3, o.v * 0.09), 0.1);
+        S(n.wf, (420 + o.v * 34) * dop, 0.1);
+        S(n.p, o.pan, 0.08);
+      });
+      // the sound of people talking, more of it the more there are
+      if (q.crowd > 0.4 && !q.car && (wlT -= dt) < 0) {
+        wlT = 0.05 + (Math.random() * 0.5) / Math.min(6, q.crowd);
+        this.hey(
+          88 + Math.random() * 140,
+          Math.min(0.13, 0.03 + q.crowd * 0.011) * (0.4 + Math.random()),
+          Math.random() * 1.6 - 0.8,
+          Math.random() - 0.4,
+        );
+      }
+      if ((faT -= dt) < 0) {
+        faT = 70 + Math.random() * 150;
+        this.far(Math.random() < 0.6 ? 'train' : 'ship', q.car ? 0.4 : 1);
       }
       const E = q.car;
       if (E) {
@@ -600,14 +857,14 @@ export function sound() {
           r = [v / 8, 0.45 + (v - 8) / 14, 0.45 + (v - 15) / 18, 0.45 + (v - 24) / 30][g],
           rpm = 32 + 98 * (E.rpm ?? r);
         for (const [o, k] of N.o) S(o.frequency, rpm * k * (E.type === 'pickup' ? 0.82 : 1), 0.06);
-        S(N.eng.gain, 0.05 + 0.085 * Math.min(1, Math.abs(E.gas || 0) + 0.15), 0.07);
-        S(N.engF.frequency, 260 + 1000 * (E.rpm ?? r) * (0.35 + 0.65 * Math.abs(E.gas || 0)), 0.07);
-        S(N.roll.g, Math.min(0.42, v * (0.011 + (q.soft ? 0.014 : 0) + (q.brick ? 0.012 : 0))), 0.1);
+        S(N.eng.gain, 0.13 + 0.2 * Math.min(1, Math.abs(E.gas || 0) + 0.12), 0.07);
+        S(N.engF.frequency, 330 + 1700 * (E.rpm ?? r) * (0.35 + 0.65 * Math.abs(E.gas || 0)), 0.07);
+        S(N.roll.g, Math.min(0.75, v * (0.021 + (q.soft ? 0.014 : 0) + (q.brick ? 0.012 : 0))), 0.1);
         S(N.roll.b.frequency, q.brick ? 250 + v * 16 : q.soft ? 620 : 420, 0.12);
-        S(N.wind.g, Math.min(0.1, v * v * 0.00012), 0.2);
+        S(N.wind.g, Math.min(0.16, v * v * 0.0002), 0.2);
         sqP += ((q.slip || 0) - sqP) * Math.min(1, dt * 9);
-        S(N.sq.g, sqP * 0.5, 0.04);
-        S(N.sq2.g, sqP * 0.38, 0.04);
+        S(N.sq.g, sqP * 0.75, 0.04);
+        S(N.sq2.g, sqP * 0.55, 0.04);
         S(N.sq.b.frequency, 1050 + sqP * 300, 0.05);
       } else {
         S(N.eng.gain, 0, 0.1);

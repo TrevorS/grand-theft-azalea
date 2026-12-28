@@ -133,15 +133,8 @@ export function play({
     shots = {};
   // ---- routes over the street network
   const go2 = router(D),
-    route = (u0, v0, u1, v1, driving) =>
-      go2(
-        u0,
-        v0,
-        u1,
-        v1,
-        driving,
-        driving && P.car && hypot(P.car.vx, P.car.vz) > 1.5 ? [sin(P.car.yaw), -cos(P.car.yaw)] : null,
-      );
+    route = (u0, v0, u1, v1, driving, head) =>
+      go2(u0, v0, u1, v1, driving, head || (driving && P.car ? [sin(P.car.yaw), -cos(P.car.yaw)] : null));
   // ---- a ring and a soft column of light over the place you are heading for
   const mk = new THREE.Group(),
     mm = new THREE.ShaderMaterial({
@@ -452,7 +445,7 @@ export function play({
     for (const b of $('guideT').children) b.setAttribute('aria-pressed', b.dataset.t === S.tab);
     let h = '';
     if (S.tab === 'gps') {
-      h = `<p class="lead">${P.car ? 'Pick a place and drive. The GPS calls each turn.' : 'Pick a place. Get in a car for spoken turns.'}</p><input id="gpsQ" type="search" placeholder="Street, shop, park or neighborhood" aria-label="Where to?" autocomplete="off" value="${esc(S.q || '')}"><div id="gpsR"></div>`;
+      h = `<p class="lead">${P.car ? `Pick a place and drive, or ${touch ? 'tap Self-drive' : 'press Z'} and the car takes you.` : 'Pick a place. Get in a car for spoken turns.'}</p><input id="gpsQ" type="search" placeholder="Street, shop, park or neighborhood" aria-label="Where to?" autocomplete="off" value="${esc(S.q || '')}"><div id="gpsR"></div>`;
       g.innerHTML = h;
       const list = () => {
         S.q = $('gpsQ').value;
@@ -941,6 +934,7 @@ export function play({
       }
     },
     path: () => S.path,
+    route,
     step(dt, night) {
       t += dt;
       mm.uniforms.t.value = t;
@@ -956,7 +950,7 @@ export function play({
           if (old?.legs && P.car && S.inCar === true && nav()?.S.on === old && nav().S.off < 26) keep = true;
           if (!keep) {
             if (old?.legs && P.car && S.inCar && old.goal === g) toast('Rerouting');
-            S.path = route(P.x, -P.z, g.u, g.v, !!P.car);
+            S.path = route(P.x, -P.z, g.u, g.v, !!P.car, P.car ? [sin(P.car.yaw), -cos(P.car.yaw)] : null);
             if (S.path) S.path.goal = g;
           }
           S.inCar = !!P.car;

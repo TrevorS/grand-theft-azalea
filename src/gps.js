@@ -1,4 +1,5 @@
 // The car's GPS: turns a route into spoken and drawn directions, keeps you on it, and finds places to go.
+import { LEVEL } from './sound.js';
 const { abs, atan2, hypot, round, PI, min, max, floor, sin, cos } = Math,
   $ = (i) => document.getElementById(i);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -32,7 +33,7 @@ export function router(D) {
   // d is seconds at the wheel, metres on foot
   return (u0, v0, u1, v1, driving, head) => {
     const A = D.nearest(u0, v0, 600, 0),
-      Z = D.nearest(u1, v1, 600, 0);
+      Z = D.nearest(u1, v1, 600, 0) || D.nearest(u1, v1, 2500, 0);
     if (!A || !Z) return null;
     const ow = (e) => driving && e.o,
       sp = (e) => (driving ? e.v || (e.k === 2 ? 11 : 8) : 1),
@@ -86,8 +87,8 @@ export function router(D) {
       },
       ia = N.e.indexOf(A.e),
       dir = head ? A.t[0] * head[0] + A.t[1] * head[1] : 0;
-    if (!ow(A.e)) set(A.e.a, A.s / sp(A.e) + (driving && dir > 0.3 ? 9 : 0), ia, -1);
-    set(A.e.b, (A.e.len - A.s) / sp(A.e) + (driving && dir < -0.3 && !A.e.o ? 9 : 0), ia, -1);
+    if (!ow(A.e)) set(A.e.a, A.s / sp(A.e) + (driving && dir > 0.3 ? 110 : 0), ia, -1);
+    set(A.e.b, (A.e.len - A.s) / sp(A.e) + (driving && dir < -0.3 && !A.e.o ? 110 : 0), ia, -1);
     let done = 0;
     const goal = [Z.e.a, Z.e.b];
     while (H.length) {
@@ -101,6 +102,7 @@ export function router(D) {
           fw = e.a === n;
         if ((!fw && ow(e)) || bad(e)) continue;
         const m = fw ? e.b : e.a;
+        if (D.shut?.has(m)) continue;
         if (seen[m] === run) continue;
         let t = e.len / sp(e);
         if (driving) {
@@ -120,9 +122,21 @@ export function router(D) {
     }
     const ca = get(Z.e.a) + Z.s / sp(Z.e),
       cb = ow(Z.e) ? (get(Z.e.a) > 1e17 ? 1e18 : 1e18) : get(Z.e.b) + (Z.e.len - Z.s) / sp(Z.e);
-    if (min(ca, cb) > 1e17) return null;
-    const legs = [ca <= cb ? { e: Z.e, a: 0, b: Z.s } : { e: Z.e, a: Z.e.len, b: Z.s }];
-    let n = ca <= cb ? Z.e.a : Z.e.b;
+    // no way onto that very street: the closest corner that can be reached will do
+    let nr = -1;
+    if (min(ca, cb) > 1e17) {
+      let b = 2600;
+      for (const [k] of D2) {
+        const q = seen[k] === run && pn[k] >= 0 ? hypot(N.n[k][0] - Z.q[0], N.n[k][1] - Z.q[1]) : 1e9;
+        if (q < b) {
+          b = q;
+          nr = k;
+        }
+      }
+      if (nr < 0) return null;
+    }
+    const legs = nr >= 0 ? [] : [ca <= cb ? { e: Z.e, a: 0, b: Z.s } : { e: Z.e, a: Z.e.len, b: Z.s }];
+    let n = nr >= 0 ? nr : ca <= cb ? Z.e.a : Z.e.b;
     for (let g = 0; g < 4000; g++) {
       const e = N.e[pe[n]],
         f = pn[n],
@@ -141,7 +155,7 @@ export function router(D) {
       len += abs(l.a - l.b);
       p.push(...cut(l.e, l.a, l.b));
     }
-    return { p, len, legs, time: min(ca, cb) };
+    return { p, len, legs, time: nr >= 0 ? get(nr) : min(ca, cb) };
   };
 }
 
@@ -306,7 +320,9 @@ export function gps({ D, P, st, PLAY, snd, hh }) {
     const u = new SpeechSynthesisUtterance(w.replace(/\bSt\b/g, 'Saint').replace('I-516', 'I 5 16'));
     if (vc) u.voice = vc;
     u.rate = 1.03;
-    u.volume = 0.9;
+    u.volume = min(1, (LEVEL.voice / 70) ** 1.5 * 0.8);
+    if (u.volume < 0.02) return;
+    snd.duck?.(1 + w.length * 0.062);
     q.speak(u);
   };
   const put = (h) => {

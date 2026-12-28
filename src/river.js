@@ -1,7 +1,7 @@
 // North to the river: the outskirts, the Savannah River and its tide, the road loop over the Talmadge bridge, River Street's edge, boats.
 // The bridge deck, towers and cable planes are placed from the 2018-19 laser survey, which hit every one of them.
 import * as THREE from 'three';
-import { patch, NOISE, U, b64, archMesh, duo } from './world.js';
+import { patch, NOISE, U, b64, archMesh, duo, swap } from './world.js';
 import * as A from './arch.js';
 import { turn, pipe } from './props.js';
 import { G as GM } from './gothic.js';
@@ -346,16 +346,19 @@ function land(E, map) {
 function woods(O, E) {
   const p = b64(O.p, Int16Array),
     C = {},
-    ico = new THREE.IcosahedronGeometry(1, 1),
-    g = ico.attributes.position;
-  for (let i = 0; i < g.count; i++) {
-    const x = g.getX(i),
-      y = g.getY(i),
-      z = g.getZ(i),
-      k = 1.1 + 0.07 * sin(x * 5 + y * 3 + z * 4) + 0.05 * sin(z * 7 - x * 3);
-    ico.attributes.normal.setXYZ(i, x, y, z);
-    g.setXYZ(i, x * k, y * k, z * k);
-  }
+    [ico, ic0] = [1, 0].map((det) => {
+      const o = new THREE.IcosahedronGeometry(1, det),
+        g = o.attributes.position;
+      for (let i = 0; i < g.count; i++) {
+        const x = g.getX(i),
+          y = g.getY(i),
+          z = g.getZ(i),
+          k = (det ? 1.1 : 1.2) + 0.07 * sin(x * 5 + y * 3 + z * 4) + 0.05 * sin(z * 7 - x * 3);
+        o.attributes.normal.setXYZ(i, x, y, z);
+        g.setXYZ(i, x * k, y * k, z * k);
+      }
+      return o;
+    });
   const m = patch(new THREE.MeshLambertMaterial({ color: '#fff' }), (q) => {
     q.vertexShader = q.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vW;')
@@ -393,6 +396,7 @@ function woods(O, E) {
       o.setColorAt(k, K.setHSL(0.21 + ((i * 31) % 17) / 420, 0.36, 0.15 + ((i * 13) % 23) / 460));
     });
     o.computeBoundingSphere();
+    swap(o, ic0, 620);
     out.push(o);
   }
   return out;

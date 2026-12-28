@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { U } from './world.js';
 import * as X from './actors.js';
 import { phase } from './signals.js';
+import { wreck, tumbler } from './wreck.js';
 const { hypot, sin, cos, atan2, min, max, abs, sign, PI, floor, exp, random } = Math,
   clamp = (x, a, b) => max(a, min(b, x)),
   wrap = (a) => {
@@ -384,12 +385,12 @@ export class Solids {
       for (let i = floor((b[0] - 1) / S); i <= floor((b[2] + 1) / S); i++)
         for (let j = floor((b[1] - 1) / S); j <= floor((b[3] + 1) / S); j++) put(i + j * 4096, o);
     }
-    const circ = (x, z, r) => {
-      const o = { x, z, r };
+    const circ = (x, z, r, k) => {
+      const o = { x, z, r, k };
       for (let i = floor((x - 1) / S); i <= floor((x + 1) / S); i++)
         for (let j = floor((z - 1) / S); j <= floor((z + 1) / S); j++) put(i + j * 4096, o);
     };
-    for (const t of T.trees) if (t[4] > 3) circ(t[0], -t[1], max(0.12, min(0.7, t[4] * 0.0127)));
+    for (const t of T.trees) if (t[4] > 3) circ(t[0], -t[1], max(0.12, min(0.7, t[4] * 0.0127)), 't');
     for (const l of D.lamps) circ(l[0], -l[1], 0.16);
     for (const s of D.stopSigns) circ(s[0], -s[1], 0.06);
   }
@@ -452,7 +453,7 @@ export class Solids {
         if (t && t.p > 0) {
           x += t.nx * t.p;
           z += t.nz * t.p;
-          hit = hit || { nx: t.nx, nz: t.nz };
+          hit = hit || { nx: t.nx, nz: t.nz, o };
         }
       } else if (o.b) {
         if (o.st && fy != null && this.rise(o, x, z) - fy < 0.5) continue;
@@ -470,7 +471,7 @@ export class Solids {
           l = hypot(dx, dz);
         if (l > 0 && l < r) {
           const p = (r - l) / l;
-          hit = hit || { nx: dx / l, nz: dz / l };
+          hit = hit || { nx: dx / l, nz: dz / l, o };
           x += dx * p;
           z += dz * p;
         } else if (l === 0) {
@@ -485,7 +486,7 @@ export class Solids {
           ][i];
           x += n[0] * (m + r);
           z += n[1] * (m + r);
-          hit = { nx: n[0], nz: n[1] };
+          hit = { nx: n[0], nz: n[1], o };
         }
       } else {
         const dx = x - o.x,
@@ -495,7 +496,7 @@ export class Solids {
         if (l < R) {
           x += (dx / l) * (R - l);
           z += (dz / l) * (R - l);
-          hit = { nx: dx / l, nz: dz / l };
+          hit = { nx: dx / l, nz: dz / l, o };
         }
       }
     }
@@ -642,7 +643,9 @@ export function sim(D, T, net, solids, gy, scene, opt) {
       const fx = sin(c.yaw),
         fz = cos(c.yaw),
         pt = [-2, -1, 0, 1, 2].map((e) => [c.x + fx * e, c.z + fz * e]);
-      let bad = pt.some(([x, z]) => solids.push(x, z, 0.74));
+      let bad =
+        pt.some(([x, z]) => solids.push(x, z, 0.74)) ||
+        (abs(c.z) < 1300 && net.n.some((q, i) => net.deg[i] > 2 && abs(q[0] - c.x) < 8.5 && abs(q[1] + c.z) < 8.5));
       if (!bad)
         for (const o of ok)
           if (abs(o.x - c.x) < 5.4 && abs(o.z - c.z) < 5.4) {
@@ -678,11 +681,14 @@ export function sim(D, T, net, solids, gy, scene, opt) {
   const NT = opt.traffic,
     traffic = [];
   const spawn = (c, near, a, b) => {
+    // the trolley and the carriage stay in the old town
+    const old = c.type === 'trolley' || c.type === 'carriage';
+    if (old && near.z > 900) return false;
     const NL = net.near(near.x, near.z, b + 80);
     if (!NL.length) return false;
     for (let k = 0; k < 60; k++) {
       const l = pick(NL);
-      if (l.len < 12 || (l.v > 20 && random() < 0.3)) continue;
+      if (l.len < 12 || (l.v > 20 && random() < 0.3) || (old && l.e.s)) continue;
       const s = random() * (l.len - 6),
         p = laneAt(l, s),
         d = hypot(p[0] - near.x, p[1] - near.z);
@@ -765,6 +771,43 @@ export function sim(D, T, net, solids, gy, scene, opt) {
     return o[0] || null;
   };
   function drive(c, dt, P) {
+    if (c.pullIn) return;
+    if (c.knock) {
+      const k = c.knock;
+      c.v = 0;
+      c.brake = 1;
+      c.steer *= 1 - min(1, dt * 2);
+      if (!c.live) k.t += dt;
+      if (k.t > k.w) {
+        c.knock = null;
+        c.rec = 3.2;
+        c.stuck = 0;
+      } else return;
+    }
+    if (c.bk > 0) {
+      // nose to nose in the middle of a junction: this one backs up and lets the other go
+      c.bk -= dt;
+      const bx = c.x - sin(c.yaw) * (c.h + 1.6),
+        bz = c.z - cos(c.yaw) * (c.h + 1.6);
+      const clear = !cars.some((o) => o !== c && abs(o.x - bx) < 2.2 && abs(o.z - bz) < 2.2);
+      const g = c.bk > 3.4 && clear ? 1.5 : 0;
+      c.v = 0;
+      c.brake = g ? 0 : 1;
+      c.rev = g ? 1 : 0;
+      c.s -= g * dt;
+      if (c.s < 0) {
+        if (c.turn) {
+          c.s = c.lane.len - 0.05;
+          c.turn = null;
+        } else c.s = 0;
+      }
+      if (c.bk <= 0) c.rev = c.jam = c.stuck = 0;
+      const q = laneAt(c.turn || c.lane, c.s);
+      c.x += (q[0] - c.x) * min(1, dt * 14);
+      c.z += (q[1] - c.z) * min(1, dt * 14);
+      c.yaw += wrap(atan2(q[2], q[3]) - c.yaw) * min(1, dt * 7);
+      return;
+    }
     const L = c.turn || c.lane,
       rem = L.len - c.s;
     const LV = (c.turn ? c.next : c.lane)?.v,
@@ -776,11 +819,51 @@ export function sim(D, T, net, solids, gy, scene, opt) {
       const nd = c.lane.b,
         junction = net.deg[nd] > 2;
       const sg = net.sig?.get(nd);
-      if (sg != null && rem > 0.4) {
+      // between two halves of one wide junction nobody stops
+      if (sg != null && rem > 0.4 && !(c.lane.e.len < 45 && net.sig.get(c.lane.a) === sg)) {
         const L0 = c.lane,
           ph = phase(U.uTime.value, sg, abs(L0.d1[1]) > abs(L0.d1[0]) ? 1 : 0);
         if (ph === 2 || (ph === 1 && rem > (c.v * c.v) / 9)) vt = min(vt, max(0, (rem - 1.6) * 0.8));
-        else if (ph === 0) c.rel = nd;
+        else if (ph === 0) {
+          c.rel = nd;
+          const n = c.next,
+            f = L0.d1;
+          if (n && rem < 9 && f[0] * n.d0[0] + f[1] * n.d0[1] < 0.7 && f[1] * n.d0[0] - f[0] * n.d0[1] > 0.3) {
+            // turning left: whoever is coming the other way goes first
+            let w = 0;
+            for (const o of traffic)
+              if (
+                o !== c &&
+                o.lane &&
+                !o.turn &&
+                !o.knock &&
+                o.lane.b === nd &&
+                o.v > 1.2 &&
+                o.lane.d1[0] * f[0] + o.lane.d1[1] * f[1] < -0.5 &&
+                (o.lane.len - o.s) / o.v < 4.2
+              ) {
+                w = 1;
+                break;
+              }
+            const m = P.car || P.auto;
+            if (!w && m) {
+              const N0 = net.n[nd],
+                sp = hypot(m.vx, m.vz),
+                dx = N0[0] - m.x,
+                dz = -N0[1] - m.z,
+                d = hypot(dx, dz);
+              if (
+                sp > 1.5 &&
+                d / sp < 5 &&
+                (m.vx * f[0] + m.vz * f[1]) / sp < -0.5 &&
+                (dx * m.vx + dz * m.vz) / (sp * d + 0.01) > 0.6
+              )
+                w = 1;
+            }
+            if (w && (c.lw = (c.lw || 0) + dt) < 14) vt = min(vt, max(0, (rem - 1.2) * 0.8));
+            else if (!w) c.lw = 0;
+          }
+        }
       }
       if (c.next && junction && sg == null && net.fast[nd]) {
         const t = c.next.d0[0] * c.lane.d1[0] + c.next.d0[1] * c.lane.d1[1];
@@ -794,7 +877,41 @@ export function sim(D, T, net, solids, gy, scene, opt) {
       } else if (c.next && junction && sg == null) {
         if (rem < 14 && c.rel !== nd) {
           const o = net.occ[nd];
-          if (!o || o === c || o.rel !== nd || (o.stuck || 0) > 5) {
+          // nobody pulls out in front of a car that is nearly there on the bigger road, yours or anyone's
+          let come = 0;
+          if ((c.gw || 0) < 12) {
+            const N0 = net.n[nd],
+              f = c.lane.d1;
+            for (const m of P.car || P.auto ? [P.car || P.auto] : []) {
+              const sp = hypot(m.vx, m.vz),
+                dx = N0[0] - m.x,
+                dz = -N0[1] - m.z,
+                d = hypot(dx, dz);
+              if (
+                sp > 3 &&
+                d / sp < 4.6 &&
+                (dx * m.vx + dz * m.vz) / (sp * d + 0.01) > 0.86 &&
+                (m.vx * f[0] + m.vz * f[1]) / sp < 0.8
+              )
+                come = 1;
+            }
+            if (!come && c.lane.v < 17)
+              for (const q of traffic)
+                if (
+                  q !== c &&
+                  q.lane &&
+                  !q.turn &&
+                  q.lane.b === nd &&
+                  q.lane.k > c.lane.k &&
+                  q.v > 4 &&
+                  (q.lane.len - q.s) / q.v < 3.6
+                ) {
+                  come = 1;
+                  break;
+                }
+            c.gw = come ? (c.gw || 0) + dt : 0;
+          }
+          if (!come && (!o || o === c || o.rel !== nd || (o.stuck || 0) > 5)) {
             if (net.big[nd] < 2 || c.lane.k === 2 || c.v < 1.4 || rem > 9) {
               if (c.lane.k === 2 || rem < 5 || net.big[nd] < 2) {
                 net.occ[nd] = c;
@@ -828,13 +945,20 @@ export function sim(D, T, net, solids, gy, scene, opt) {
         blocked = g < 1.5 ? 1 : 0;
       }
     };
+    c.by = null;
     for (const o of traffic)
       if (o !== c && abs(o.x - c.x) < 60 && abs(o.z - c.z) < 60 && (c.yy == null || o.yy == null || abs(c.yy - o.yy) < 3)) {
         const hd = sin(o.yaw) * fx + cos(o.yaw) * fz;
+        const w = vt;
         if (hd > -0.5 || o.turn || c.turn) see(o.x, o.z, 0.25, hd > 0.7 || hd < -0.7 ? o.h : 1.2, 1.1);
+        if (vt < w) c.by = o;
       }
     const v0 = vt;
-    for (const q of P.obs) see(q.x, q.z, q.r, q.h || 0.3);
+    for (const q of P.obs) {
+      const w = vt;
+      see(q.x, q.z, q.r, q.h || 0.3);
+      if (vt < w) c.by = q;
+    }
     const you = vt < v0 && vt < 1;
     c.stuck = c.v < 0.3 ? (c.stuck || 0) + dt : 0;
     if (c.stuck > 7 && !you) {
@@ -842,6 +966,18 @@ export function sim(D, T, net, solids, gy, scene, opt) {
       if (c.stuck > 14) c.stuck = 0;
     }
     if (blocked && c.stuck > 2.4 && P.honkAt(c)) c.stuck = 0.4;
+    c.jam = c.v < 0.25 && (c.turn || c.stuck > 6) ? (c.jam || 0) + dt : c.v > 1.5 ? 0 : c.jam || 0;
+    if (c.turn && you && c.jam > 4.5 && c.type !== 'trolley' && c.type !== 'carriage') {
+      c.bk = 8;
+      c.jam = 0;
+    }
+    if (c.jam > 22) {
+      const d = hypot(c.x - P.x, c.z - P.z);
+      if (d > 70 || c.jam > 45) {
+        c.gone = 1;
+        c.jam = 0;
+      }
+    }
     const dv = clamp(vt - c.v, -9 * dt, 2.8 * dt);
     c.brake = dv < -0.02 || c.v < 0.15 ? 1 : 0;
     c.v = max(0, c.v + dv);
@@ -879,8 +1015,10 @@ export function sim(D, T, net, solids, gy, scene, opt) {
     }
     const q = laneAt(c.turn || c.lane, c.s),
       y0 = c.yaw;
-    c.x += (q[0] - c.x) * min(1, dt * (14 + c.v));
-    c.z += (q[1] - c.z) * min(1, dt * (14 + c.v));
+    const gn = c.rec > 0 ? 0.5 + (3.2 - c.rec) * 1.6 : 14 + c.v;
+    if (c.rec > 0) c.rec -= dt;
+    c.x += (q[0] - c.x) * min(1, dt * gn);
+    c.z += (q[1] - c.z) * min(1, dt * gn);
     c.yaw += wrap(atan2(q[2], q[3]) - c.yaw) * min(1, dt * 7);
     const wv = wrap(c.yaw - y0) / max(dt, 0.001);
     c.steer += (clamp((wv * 2.7) / max(c.v, 1.5), -0.6, 0.6) - c.steer) * min(1, dt * 8);
@@ -1013,11 +1151,123 @@ export function sim(D, T, net, solids, gy, scene, opt) {
   });
   const PL = NP + 37;
   crowd.hero = PL;
+  // off their feet, over the hood or off to the side, then up again and cross about it
+  function knock(p, C, sp, lx, lz) {
+    const f = (p.fall = tumbler()),
+      ux = C.vx / sp,
+      uz = C.vz / sp,
+      sd = (sign(lx) || 1) * (0.25 + 0.5 * min(1, abs(lx))),
+      v = min(9, sp * 0.72);
+    f.vx = ux * v + cos(C.yaw) * sd * v * 0.6;
+    f.vz = uz * v - sin(C.yaw) * sd * v * 0.6;
+    f.vy = min(3.6, 1.4 + sp * 0.16);
+    // the axis is across the way they fly, in their own frame
+    const a = atan2(f.vx, f.vz) - p.yaw;
+    f.ax = cos(a);
+    f.az = -sin(a);
+    f.w = 3.2 + min(4, sp * 0.3);
+    f.end = PI * (sp > 9 ? 2.5 : 0.5);
+    p.cross = null;
+    p.flee = 0;
+    crowd.look[p.i] = f.fx;
+    C.vx *= 0.93;
+    C.vz *= 0.93;
+    opt.onKnock?.(p, sp, C);
+  }
+  function tumble(p, dt) {
+    const f = p.fall;
+    f.t += dt;
+    p.am = 0;
+    if (f.ph === 0) {
+      f.vy -= 9.8 * dt;
+      f.y += f.vy * dt;
+      f.a = min(f.end, f.a + f.w * dt);
+      f.lie += (1 - f.lie) * min(1, dt * 4);
+      if (f.y <= 0) {
+        f.y = 0;
+        if (f.vy < -1.6) f.vy *= -0.28;
+        else f.vy = 0;
+        const k = 1 - min(1, dt * 2.6);
+        f.vx *= k;
+        f.vz *= k;
+        if (f.a < f.end) f.a = min(f.end, f.a + (f.end - f.a) * min(1, dt * 7));
+        f.fl *= 1 - min(1, dt * 3);
+        if (hypot(f.vx, f.vz) < 0.25 && f.end - f.a < 0.08) {
+          f.ph = 1;
+          f.h = 0.22 + random() * 0.3;
+          f.a = f.end;
+        }
+      }
+      p.x += f.vx * dt;
+      p.z += f.vz * dt;
+      const h = solids.push(p.x, p.z, 0.35);
+      if (h) {
+        p.x = h.x;
+        p.z = h.z;
+        const n = f.vx * h.nx + f.vz * h.nz;
+        if (n < 0) {
+          f.vx -= h.nx * n * 1.3;
+          f.vz -= h.nz * n * 1.3;
+        }
+      }
+    } else if (f.ph === 1) {
+      f.fl *= 1 - min(1, dt * 4);
+      if ((f.h -= dt) < 0) {
+        f.ph = 2;
+        f.k = 0;
+        f.a0 = ((f.a + PI) % (2 * PI)) - PI;
+      }
+    } else if (f.ph === 2) {
+      f.k = min(1, f.k + dt / 1.15);
+      const e = f.k * f.k * (3 - 2 * f.k);
+      f.a = f.a0 * (1 - e);
+      f.lie = 1 - e;
+      f.fl = 0;
+      if (f.k >= 1) {
+        crowd.look[p.i] = null;
+        p.fall = null;
+        p.ux = p.uz = 0;
+        p.wait = 2.6;
+        p.upset = 2.6;
+        p.look = atan2(PC.x - p.x, PC.z - p.z);
+        opt.onUp?.(p);
+      }
+    }
+    p.fy = f.y;
+  }
+  const PC = { x: 0, z: 0 };
   function walk(p, dt, P, k) {
     let tx,
       tz,
       am = p.jog ? 1.45 : 0.95;
-    if (p.cross) {
+    const quick = p.hurry > 0 || (U.uWet.value > 0.5 && !p.jog && !p.umb) ? 1.45 : 1;
+    if (p.hurry > 0) p.hurry -= dt;
+    if (p.lead && !p.lead.hide && !p.lead.fall && !p.lead.gone && p.lead.l) {
+      // beside a friend
+      const a = p.lead,
+        y = atan2(a.dx || 0, a.dz || 1);
+      if (!(a.wait > 0) || p.lx == null) {
+        p.lx = cos(y) * p.side - sin(y) * 0.1;
+        p.lz = -sin(y) * p.side - cos(y) * 0.1;
+      }
+      tx = a.x + p.lx;
+      tz = a.z + p.lz;
+      p.dx = a.wait > 0 ? 0 : a.dx;
+      p.dz = a.wait > 0 ? 0 : a.dz;
+      p.cross = null;
+      p.l = a.l;
+      p.s = a.s;
+      p.v = a.v * 1.03;
+      if (a.wait > 0 && hypot(tx - p.x, tz - p.z) < 0.5) p.wait = max(p.wait || 0, 0.2);
+    } else if (p.errand) {
+      const q = p.errand.to();
+      tx = q[0];
+      tz = q[1];
+      const d = hypot(tx - p.x, tz - p.z) || 1;
+      p.dx = ((tx - p.x) / d) * min(1, d * 0.5);
+      p.dz = ((tz - p.z) / d) * min(1, d * 0.5);
+      p.wait = 0;
+    } else if (p.cross) {
       const c = p.cross;
       c.t += ((p.v * 1.1 * dt) / c.d) * clamp(1.8 - (p.lag || 0) * 0.8, 0.15, 1);
       if (c.t >= 1) {
@@ -1032,7 +1282,7 @@ export function sim(D, T, net, solids, gy, scene, opt) {
       p.dz = (c.b[1] - c.a[1]) / c.d;
     } else {
       const s0 = p.s;
-      if (!(p.wait > 0)) p.s += p.dir * p.v * dt * clamp(1.6 - (p.lag || 0) * 0.8, 0, 1);
+      if (!(p.wait > 0)) p.s += p.dir * p.v * quick * dt * clamp(1.6 - (p.lag || 0) * 0.8, 0, 1);
       const L = p.l;
       if (L.x && L.x.length && !p.flee)
         for (const x of L.x)
@@ -1054,6 +1304,7 @@ export function sim(D, T, net, solids, gy, scene, opt) {
       p.dx = q[2] * p.dir;
       p.dz = q[3] * p.dir;
     }
+    if (p.fall) return tumble(p, dt);
     const C = P.car;
     if (C) {
       const dx = p.x - C.x,
@@ -1063,6 +1314,7 @@ export function sim(D, T, net, solids, gy, scene, opt) {
         const a = (dx * C.vx + dz * C.vz) / sp,
           l = (dx * C.vz - dz * C.vx) / sp;
         if (a > -2 && abs(l) < 2.9) {
+          if (!(p.flee > 0)) opt.onDodge?.(p);
           p.flee = 0.9;
           const s = l >= 0 ? 1 : -1;
           p.fx = (C.vz / sp) * s;
@@ -1074,6 +1326,7 @@ export function sim(D, T, net, solids, gy, scene, opt) {
           lz = dx * sin(C.yaw) + dz * cos(C.yaw);
         if (abs(lx) < 1.25 && abs(lz) < C.h + 0.35) {
           const s = sign(lx) || 1;
+          if (sp > 3.4) return knock(p, C, sp, lx, lz);
           p.x += cos(C.yaw) * s * (1.25 - abs(lx));
           p.z -= sin(C.yaw) * s * (1.25 - abs(lx));
           p.flee = max(p.flee, 0.4);
@@ -1121,12 +1374,12 @@ export function sim(D, T, net, solids, gy, scene, opt) {
         p.z = tz;
       }
       p.wait = (p.wait || 0) - dt;
-      if (!p.jog && !p.cross && p.wait < -9 && random() < dt * 0.035) {
+      if (!p.jog && !p.cross && !p.party && !p.lead && !p.errand && p.wait < -9 && random() < dt * 0.02) {
         p.wait = 2.5 + random() * 5;
         p.look = p.yaw + (random() - 0.5) * 2.4;
       }
       const hold = p.wait > 0 && !p.cross,
-        want = hold ? 0 : p.v * (p.cross ? 1.15 : 1) * clamp(0.55 + d * 0.55, 0.6, 1.35);
+        want = hold ? 0 : p.v * quick * (p.cross || p.lead?.cross ? 1.15 : 1) * clamp(0.55 + d * 0.55, 0.6, 1.35);
       let vx = (dx / d) * want,
         vz = (dz / d) * want,
         near = 0;
@@ -1234,6 +1487,7 @@ export function sim(D, T, net, solids, gy, scene, opt) {
     PF.a.setXYZW(pi, 0, q.r, random(), w);
     pi = (pi + 1) % SM;
   };
+  const WR = wreck({ scene, gy, puff });
   // ---- player car: tyres that let go, weight that shifts
   const boxHit = (c, x, z, r) => {
     const dx = x - c.x,
@@ -1286,6 +1540,7 @@ export function sim(D, T, net, solids, gy, scene, opt) {
       MU = K.mu * (sf === 0 ? 0.6 : sf === 2 ? 0.92 : 1) * (1 - 0.3 * wet) * 9.81,
       hb = I.hand ? 1 : 0;
     let impact = 0,
+      con = null,
       sA = 0,
       ax = 0,
       ay = 0,
@@ -1381,20 +1636,34 @@ export function sim(D, T, net, solids, gy, scene, opt) {
           c.z += hit.z - z;
           const vn = c.vx * hit.nx + c.vz * hit.nz;
           if (vn < 0) {
+            if (-vn > (con?.J || 0))
+              con = {
+                J: -vn,
+                x: x - hit.nx * 0.9,
+                z: z - hit.nz * 0.9,
+                nx: hit.nx,
+                nz: hit.nz,
+                s: hit.o || {},
+                sp: hypot(c.vx, c.vz),
+              };
             impact = max(impact, -vn);
-            c.vx -= hit.nx * vn * 1.25;
-            c.vz -= hit.nz * vn * 1.25;
+            const bo = -vn > 6 ? 1.12 : 1.22;
+            c.vx -= hit.nx * vn * bo;
+            c.vz -= hit.nz * vn * bo;
             const tx = -hit.nz,
               tz = hit.nx,
               vt = c.vx * tx + c.vz * tz;
-            c.vx -= tx * vt * 0.06;
-            c.vz -= tz * vt * 0.06;
-            c.w += (ox * hit.nz - oz * hit.nx) * vn * 0.1 * -1;
+            const mu = min(0.3, 0.05 - vn * 0.02);
+            c.vx -= tx * vt * mu;
+            c.vz -= tz * vt * mu;
+            // hit off centre and it swings away from the wall
+            c.w = clamp(c.w - vn * (hit.nx * oz - hit.nz * ox) * 0.2, -4.5, 4.5);
           }
         }
       }
       for (const o of cars) {
         if (o === c || abs(o.x - c.x) > 7 || abs(o.z - c.z) > 7) continue;
+        if (c.sy != null && abs((o.yy ?? o.gy ?? c.sy) - c.sy) > 2.6) continue;
         for (const e of [-1, 0, 1]) {
           const x = c.x + sin(c.yaw) * e * (c.h - 0.85),
             z = c.z + cos(c.yaw) * e * (c.h - 0.85),
@@ -1410,10 +1679,17 @@ export function sim(D, T, net, solids, gy, scene, opt) {
           const vn = (c.vx - o.vx) * t.nx + (c.vz - o.vz) * t.nz;
           if (vn < 0) {
             impact = max(impact, -vn * 0.8);
+            if (-vn > (con?.J || 0))
+              con = { J: -vn, x: x - t.nx * 0.9, z: z - t.nz * 0.9, nx: t.nx, nz: t.nz, c: o, sp: hypot(c.vx, c.vz) };
             const j = vn * 0.62;
             c.vx -= t.nx * j;
             c.vz -= t.nz * j;
-            if (!o.traffic) {
+            c.w = clamp(c.w - j * (t.nx * (z - c.z) - t.nz * (x - c.x)) * 0.16, -4.5, 4.5);
+            if (o.traffic && -vn > 2 && o.type !== 'trolley' && o.type !== 'carriage') {
+              // knocked out of its lane: it slides, stops, and the driver takes a moment
+              o.knock = { t: 0, w: 2.5 + random() * 3 };
+            }
+            if (!o.traffic || o.knock) {
               o.vx += t.nx * j;
               o.vz += t.nz * j;
               const ax = x - t.nx * 0.9 - o.x,
@@ -1428,6 +1704,18 @@ export function sim(D, T, net, solids, gy, scene, opt) {
         }
       }
     }
+    if (con && con.J > 1.3 && (c.crT || 0) <= 0) {
+      c.crT = 0.16;
+      const { J, x, z, nx, nz } = con;
+      WR.dent(c, x, z, nx, nz, J * (con.c ? 0.8 : con.s.r ? 1.2 : 1));
+      if (con.c) WR.dent(con.c, x, z, -nx, -nz, J * 0.8);
+      if (J > 2.6) WR.shards(x, z, nx, nz, J, c);
+      if (con.s?.k === 't' && J > 2) WR.leaves(con.s.x, con.s.z, J, 1.5 + con.s.r * 5);
+      else if (con.s?.b && J > 3)
+        for (let i = 0; i < 4; i++) puff(x + (random() - 0.5), gy(x, z) + 0.3 + random(), z + (random() - 0.5), 0.5, 0.2, 2);
+      opt.onCrash?.({ ...con, car: c });
+    }
+    c.crT = (c.crT || 0) - dt;
     if (!solids.south) c.z = min(c.z, 776);
     c.z = max(c.z, -3050);
     c.ax = (c.ax || 0) + (ax - (c.ax || 0)) * min(1, dt * 12);
@@ -1586,6 +1874,35 @@ export function sim(D, T, net, solids, gy, scene, opt) {
             }
           }
         }
+        if (hypot(o.vx, o.vz) > 0.7)
+          for (const c of cars) {
+            if (c === o || abs(c.x - o.x) > 6 || abs(c.z - o.z) > 6 || c.type === 'trolley') continue;
+            for (const e of [-1, 0, 1]) {
+              const x = o.x + s * e * (o.h - 0.85),
+                z = o.z + q * e * (o.h - 0.85),
+                t = boxHit(c, x, z, 0.86);
+              if (!t) continue;
+              o.x += t.nx * t.p * 0.6;
+              o.z += t.nz * t.p * 0.6;
+              const vn = (o.vx - (c.vx || 0)) * t.nx + (o.vz - (c.vz || 0)) * t.nz;
+              if (vn < -0.4) {
+                const j = vn * 0.6;
+                o.vx -= t.nx * j;
+                o.vz -= t.nz * j;
+                if (c.parked || c.live) {
+                  c.vx += t.nx * j;
+                  c.vz += t.nz * j;
+                  c.w += clamp(((z - c.z) * t.nx - (x - c.x) * t.nz) * j * 0.2, -2, 2);
+                  c.live = 1;
+                }
+                if (vn < -1.6) {
+                  WR.dent(o, x - t.nx * 0.86, z - t.nz * 0.86, t.nx, t.nz, -vn);
+                  WR.dent(c, x - t.nx * 0.86, z - t.nz * 0.86, -t.nx, -t.nz, -vn);
+                }
+              }
+              break;
+            }
+          }
         if (hypot(o.vx, o.vz) < 0.06 && abs(o.w) < 0.05) {
           o.live = 0;
           o.vx = o.vz = o.w = 0;
@@ -1646,7 +1963,7 @@ export function sim(D, T, net, solids, gy, scene, opt) {
       M.compose(V.set(c.x, c.gy + 0.01, c.z), Q.setFromEuler(E), O);
       m.setMatrixAt(i, M);
       m.instanceColor.setXYZ(i, ...c.col);
-      m.userData.C.setXYZW(i, c.spin % 6283, c.steer, c.brake, c.on);
+      m.userData.C.setXYZW(i, c.spin % 6283, c.steer, c.brake, (c.on ? 1 : 0) + (c.dm ? c.dm.row * 2 : 0));
     }
     for (const k in F) {
       const m = F[k];
@@ -1662,7 +1979,18 @@ export function sim(D, T, net, solids, gy, scene, opt) {
     low.count = nl;
     low.instanceMatrix.needsUpdate = low.instanceColor.needsUpdate = low.userData.C.needsUpdate = true;
     for (const p of peds) {
-      crowd.set(p.i, p.x, p.hide ? -60 : gyF(p.x, p.z) + 0.02, p.z, p.yaw, p.ph, p.am, 0, p.h);
+      crowd.set(
+        p.i,
+        p.x,
+        p.hide || p.gone ? -60 : gyF(p.x, p.z) + 0.02 + (p.fall ? p.fall.y : 0),
+        p.z,
+        p.yaw,
+        p.ph,
+        p.am,
+        (p.wait > 0 && p.pose) || (p.upset > 0 ? X.CL('shout') : 0),
+        p.h,
+      );
+      if (p.upset > 0) p.upset -= 0.016;
     }
     for (const s of sit) crowd.set(s.i, s.s[0] + cos(s.s[3]) * s.o, s.s[1], s.s[2] - sin(s.s[3]) * s.o, s.s[3], 0, 0, 1, s.h);
     for (let i = NP + sit.length; i < NP + 40; i++) if (i !== PL + 1) crowd.set(i, 0, -60, 0, 0, 0, 0, 0, 0);
@@ -1691,9 +2019,25 @@ export function sim(D, T, net, solids, gy, scene, opt) {
       loops.length = j;
     };
   return {
+    KIND,
+    WR,
     solids,
     addLoop,
     dropLoops,
+    more(P) {
+      const q = pick(['sedan', 'suv', 'hatch', 'pickup', 'van']),
+        c = put(q, 0, -4000, 0, { traffic: 1, on: 1, v: 0, vm: 8 + random() * 4, wait: 0 });
+      if (spawn(c, P, 130, P.z > 780 ? 460 : 330)) traffic.push(c);
+      else cars.splice(cars.indexOf(c), 1);
+    },
+    nearWalk(p) {
+      const f = foot(p.x, p.z);
+      if (!f) return (p.gone = 1);
+      p.l = loops[f[0]];
+      p.s = f[1];
+      p.cross = null;
+      p.dir = random() < 0.5 ? 1 : -1;
+    },
     opt,
     cars,
     traffic,
@@ -1712,20 +2056,28 @@ export function sim(D, T, net, solids, gy, scene, opt) {
     puff,
     smoke,
     step(dt, P) {
+      PC.x = P.x;
+      PC.z = P.z;
       for (const c of traffic) {
         drive(c, dt, P);
         if (c.gone || ((tick + traffic.indexOf(c)) % 90 === 0 && hypot(c.x - P.x, c.z - P.z) > (P.z > 780 ? 430 : 300))) {
           if (spawn(c, P, c.gone && hypot(c.x - P.x, c.z - P.z) < 90 ? 150 : 120, P.z > 780 ? 460 : 330)) c.gone = 0;
         }
       }
-      const PM = P.z > 800 ? min(peds.length, opt.few || 34) : peds.length;
+      const PM = max(6, ((P.z > 800 ? min(peds.length, opt.few || 34) : peds.length) * (opt.busy ?? 1)) | 0);
       for (const p of peds) {
         p.hide = p.i >= PM;
         if (p.hide) continue;
-        if (hypot(p.x - P.x, p.z - P.z) > 190 && !(tick % 7)) place(p, P, 70, 185);
+        if ((p.gone || hypot(p.x - P.x, p.z - P.z) > 158) && !(tick % 7) && !p.fall) {
+          place(p, p.lead && !p.lead.gone ? p.lead : P, p.lead ? 0 : 48, p.lead ? 30 : 150);
+          p.gone = p.errand = p.act = null;
+          p.pose = p.wait = p.met = p.crd = 0;
+        }
+        if (p.gone) continue;
         if (p.l) walk(p, dt, P);
       }
       loose(dt);
+      WR.step(dt);
       for (let i = 0; i < SM; i++) {
         const q = pv[i];
         if (q.l > 0) {
@@ -1810,4 +2162,4 @@ class LowCar {
     this.geo = G;
   }
 }
-export { clamp, wrap };
+export { clamp, wrap, laneAt };

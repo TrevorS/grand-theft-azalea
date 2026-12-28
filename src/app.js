@@ -5,7 +5,7 @@ import { network, Solids, Walk, sim, clamp, wrap } from './city.js';
 import { signals } from './signals.js';
 import { loadCast } from './cast.js';
 import { DOORS, open as openRoom, doorNear, churchDoors, matArray } from './inside.js';
-import { sound, STATIONS } from './sound.js';
+import { sound, STATIONS, LEVEL, CHAN } from './sound.js';
 import { inside as inMall } from './mall.js';
 import { drone } from './drone.js';
 import { birds, motion, CL } from './actors.js';
@@ -21,6 +21,9 @@ import { animals } from './animals.js';
 import { play } from './play.js';
 import { Edge, waterfront, river } from './river.js';
 import { South, joinNet } from './south.js';
+import { selfDrive } from './auto.js';
+import { lively } from './lively.js';
+import { title } from './title.js';
 import { gps } from './gps.js';
 import { southPlaces } from './places_south.js';
 
@@ -33,18 +36,6 @@ const $ = (i) => document.getElementById(i),
   { sin, cos, PI, min, max, abs, hypot, atan2 } = Math,
   ss = THREE.MathUtils.smoothstep,
   lerp = THREE.MathUtils.lerp;
-addEventListener('pointermove', (e) => {
-  const L = $('load');
-  if (!L) return;
-  const x = e.clientX / innerWidth - 0.5,
-    y = e.clientY / innerHeight - 0.5;
-  for (const [i, k] of [
-    ['limb', 14],
-    ['azl', -26],
-    ['azr', -34],
-  ])
-    $(i).style.translate = `${x * k}px ${y * k * 0.5}px`;
-});
 const say = (t, p) => {
     $('lt').textContent = t;
     document.querySelector('#load i').style.setProperty('--p', p + '%');
@@ -103,6 +94,9 @@ let SO,
   NAV,
   DR,
   AWAY,
+  AU,
+  LV,
+  TI,
   DRG = [0, 0],
   E,
   OUT,
@@ -385,14 +379,29 @@ async function build() {
   solids.walk = walk;
   solids.edge = E;
   solids.south = SO;
+  // corners past the edge of the map: no route goes through them
+  D.shut = new Set();
+  (D.all || D.net).n.forEach((q, i) => {
+    if (
+      -q[1] < 760 &&
+      [
+        [4, 0],
+        [-4, 0],
+        [0, 4],
+        [0, -4],
+      ].some((o) => E.push(q[0] + o[0], -q[1] + o[1], 1))
+    )
+      D.shut.add(i);
+  });
   walk.tick(P.x, P.z, 9);
   motion(await get('motion'));
   await loadCast(LITE);
   city = sim(D, T, net, solids, gy, scene, {
     hi: LITE ? 18 : 46,
     traffic: LITE ? 22 : 44,
-    people: LITE ? 46 : 110,
+    people: LITE ? 60 : 168,
     life: LITE ? 90 : 170,
+    few: LITE ? 26 : 70,
     near: LITE ? 6 : 16,
   });
   LF = life({ D, gy, scene, city, base: city.lifeBase, n: city.LN, stage: D.stage });
@@ -403,6 +412,19 @@ async function build() {
         put('cup', cnt.cup++, a, p.yaw);
       }
   });
+  LV = lively({ D, net, city, LF, gy, P, st, snd, cam, solids, SO, scene, LITE, $ });
+  city.opt.onCrash = (k) => {
+    const d = hypot(k.x - (P.car?.x ?? P.x), k.z - (P.car?.z ?? P.z));
+    snd.crash(k.J / (1 + d * 0.05), k.c ? 'car' : k.s?.k === 't' ? 'tree' : k.s?.b || k.s?.o ? 'wall' : 'post');
+    LV.crash(k);
+  };
+  city.opt.onKnock = (p, v) => {
+    LV.knock(p);
+    snd.crash(min(2, v * 0.2), 'post');
+    PLAY.crash(v * 0.5);
+  };
+  city.opt.onDodge = (p) => LV.dodge(p);
+  city.opt.onUp = (p) => LV.up(p);
   AN = LF.animals = animals({ D, gy, scene, city, solids, LITE });
   hero();
   city.crowd.dress(city.PL, {
@@ -481,6 +503,12 @@ async function build() {
     snd,
     toast,
     $,
+    subject() {
+      const c = P.car || (AU.on && AU.car);
+      return c
+        ? { x: c.x, y: c.sy ?? gy(c.x, c.z), z: c.z, yaw: c.yaw, vx: c.vx, vz: c.vz }
+        : { x: P.x, y: P.y, z: P.z, yaw: P.yaw, vx: P.vx || 0, vz: P.vz || 0 };
+    },
     input() {
       const g = pad() || { x: 0, y: 0, rx: 0, ry: 0, gas: 0 },
         m = DRG;
@@ -505,6 +533,24 @@ async function build() {
     sp: { value: 0, writable: true },
   });
   NAV = gps({ D, P, st, snd, PLAY: () => PLAY, hh });
+  for (const [n, k] of SO.sigN) net.sig.set(n, k);
+  AU = selfDrive({
+    D,
+    net,
+    P,
+    st,
+    city,
+    solids,
+    gy,
+    snd,
+    toast,
+    PLAY: () => PLAY,
+    route: PLAY.route,
+    scene,
+    drone: () => DR,
+    touch,
+    $,
+  });
   {
     const keep = new Set([
       SO.reeds,
@@ -680,7 +726,7 @@ function light(envNow) {
   sun.intensity = moon ? 0.85 * (1 - dy) * (1 - storm) : (4 * up + 0.9 * warm * up) * (1 - storm * 0.93);
   hemi.color
     .setRGB(0.67, 0.74, 0.84)
-    .lerp(new THREE.Color(0.72, 0.63, 0.66), LK.warm * 0.7)
+    .lerp(new THREE.Color(0.58, 0.56, 0.72), LK.warm * 0.75)
     .lerp(new THREE.Color('#2c4070'), 1 - dy);
   hemi.groundColor
     .set('#6d6350')
@@ -702,7 +748,7 @@ function light(envNow) {
   f.density =
     (0.0004 + LK.warm * 0.0008 + storm * 0.0014 + (1 - dy) * 0.0004) * (st.mode === 'sky' ? 0.4 : st.mode === 'drone' ? 0.6 : 1);
   U.uSunC.value.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(moon ? 0 : up * (1 - storm) * (0.35 + 0.75 * warm));
-  LK.ex = lerp(2.5, 0.95, dy) * (1 + storm * lerp(0.25, 0.7, dy)) * (1 + LK.warm * 0.72);
+  LK.ex = lerp(2.5, 0.95, dy) * (1 + storm * lerp(0.25, 0.7, dy)) * (1 - LK.warm * 0.2) * lerp(1, 0.8, 4 * dy * (1 - dy));
   LK.flare = up * (1 - storm) * (0.5 + 0.5 * LK.warm);
   LK.air = 0.0011 + 0.0062 * LK.warm + 0.004 * storm + 0.0062 * (1 - dy);
   LK.bloom = 0.16 + 0.1 * U.uNight.value + 0.07 * LK.warm;
@@ -712,19 +758,19 @@ function light(envNow) {
   q.uCov.value = lerp(0.64, 1, storm);
   q.uAmbT.value
     .set(0.36, 0.46, 0.64)
-    .lerp(tc.set(0.5, 0.36, 0.5), LK.warm * 0.8)
+    .lerp(tc.set(0.27, 0.27, 0.46), LK.warm * 0.85)
     .multiplyScalar(dy)
     .add(tc.set(0.012, 0.016, 0.03))
     .multiplyScalar(1 - storm * 0.62);
   q.uAmbB.value
     .set(0.3, 0.33, 0.38)
-    .lerp(tc.set(0.42, 0.25, 0.28), LK.warm * 0.8)
+    .lerp(tc.set(0.33, 0.22, 0.27), LK.warm * 0.8)
     .multiplyScalar(dy)
     .add(tc.set(0.008, 0.01, 0.018))
     .multiplyScalar(1 - storm * 0.6);
   q.uHor.value
     .set(0.62, 0.74, 0.85)
-    .lerp(tc.set(1.05, 0.55, 0.32), LK.warm * 0.85)
+    .lerp(tc.set(1.15, 0.5, 0.24), LK.warm * 0.9)
     .multiplyScalar(dy)
     .add(tc.set(0.015, 0.02, 0.035))
     .multiplyScalar(1 - storm * 0.62);
@@ -1017,12 +1063,18 @@ async function travel(x, z) {
     const o = city.put(myCar.type === 'cabrio' ? 'cabrio' : 'sedan', 0, -4000, 0, { parked: 1 });
     city.cars.splice(city.cars.indexOf(o), 1);
     if (hypot(myCar.x - P.x, myCar.z - P.z) > 40) {
-      const q = D.along(n.e, min(n.e.len, n.s + 5), 4.1);
-      if (!city.cars.some((o) => o !== myCar && hypot(o.x - q[0], o.z + q[1]) < 5)) {
+      // the car waits at the first free piece of curb
+      const w = n.e.m ? n.e.m.R[0] / 10 - 1.1 : n.e.w ? n.e.w / 2 - 1.1 : 4.1;
+      for (const k of [5, 11, -7, 17, -13, 24, -20, 32]) {
+        const s1 = n.s + k;
+        if (s1 < 2 || s1 > n.e.len - 2) continue;
+        const q = D.along(n.e, s1, max(1.6, w));
+        if (city.cars.some((o) => o !== myCar && hypot(o.x - q[0], o.z + q[1]) < 5.4) || solids.push(q[0], -q[1], 0.95)) continue;
         myCar.x = q[0];
         myCar.z = -q[1];
-        myCar.yaw = C.yaw;
+        myCar.yaw = atan2(q[2], -q[3]);
         myCar.gy = null;
+        break;
       }
     }
   }
@@ -1141,7 +1193,7 @@ addEventListener('keydown', (e) => {
     }
     return;
   }
-  if (!ready || st.mode === 'load' || st.mode === 'intro') {
+  if (!ready || st.mode === 'load' || st.mode === 'title' || st.mode === 'intro') {
     return;
   }
   if (e.target.tagName === 'BUTTON' && (k === 'space' || k === 'Enter')) return;
@@ -1183,6 +1235,7 @@ function act(k) {
   else if (k === 'p' && st.mode === 'street') PLAY.photo(true);
   else if (k === 'j' && st.mode === 'street') PLAY.use();
   else if (k === 'x') fly();
+  else if (k === 'z' && st.mode === 'street') AU.toggle();
   else if (k === 't') sky(st.mode !== 'sky');
   else if (k === 'h') {
     st.hud = !st.hud;
@@ -1196,6 +1249,7 @@ function act(k) {
   } else if (k === 'r') tune(1);
   else if (k === 'g') {
     snd.horn(P.car ? 1 : 0.15);
+    if (P.car) LV.horn();
   } else if (k === 'v') {
     C.view = (C.view + 1) % (P.car ? 3 : 2);
   } else if (k === 'space') {
@@ -1379,6 +1433,8 @@ function enter(c = nearCar()) {
   C.rev = 0;
   P.car = c;
   myCar = c;
+  AU.last = c;
+  if (AU.on) AU.disengage();
   c.parked = 0;
   c.on = 1;
   C.yaw = wrap(C.yaw);
@@ -1389,6 +1445,7 @@ function enter(c = nearCar()) {
 }
 function leave() {
   const c = P.car;
+  if (AU.on && hypot(c.vx, c.vz) <= 4) AU.disengage();
   if (hypot(c.vx, c.vz) > 4) {
     toast('Slow down first');
     return;
@@ -1418,7 +1475,6 @@ function leave() {
   ui();
 }
 function tune(d) {
-  if (!P.car) return;
   toast(STATIONS[snd.station(d)]);
 }
 let toT = 0;
@@ -1446,6 +1502,7 @@ function fly(on = st.mode !== 'drone') {
     P.vx = P.vz = 0;
     st.mode = 'drone';
     DR.launch(P.car?.x ?? P.x, P.y, P.car?.z ?? P.z, C.yaw);
+    if (AU.on && P.car) DR.key('l');
   } else {
     DR.land();
     st.mode = 'street';
@@ -1508,6 +1565,7 @@ function ui() {
   pb[1].textContent = dn ? 'Down' : 'Look right';
   pb[2].textContent = dn ? 'Fast' : P.car ? 'Brake' : 'Run';
   pb[3].textContent = dn ? 'Land' : P.car ? 'Get out' : 'Car';
+  AU?.ui();
   hints();
 }
 let hT = 14;
@@ -1518,6 +1576,7 @@ function hints() {
         ['A D', 'Steer'],
         ['Space', 'Handbrake'],
         ['N', 'GPS'],
+        ['Z', 'Self-drive'],
         ['Q E', 'Look around'],
         ['C', 'Look back'],
         ['R', 'Radio'],
@@ -1528,6 +1587,7 @@ function hints() {
         ['Q E', 'Turn'],
         ['Shift', 'Run'],
         ['F', 'Drive'],
+        ['Z', 'Call your car'],
         ['X', 'Drone'],
         ['B', 'City guide'],
         ['M', 'Map'],
@@ -1556,7 +1616,8 @@ $('lensG').onclick = (e) => {
   e.target.blur();
 };
 const mute = (m) => {
-  for (const i of ['bSnd', 'sndM']) $(i).setAttribute('aria-pressed', !m);
+  $('sndM').setAttribute('aria-pressed', !m);
+  $('mxM').setAttribute('aria-pressed', !m);
   snd.mute(m);
 };
 $('bDrone').onclick = (e) => {
@@ -1566,6 +1627,7 @@ $('bDrone').onclick = (e) => {
 for (const [i, k] of [
   ['drP', 'p'],
   ['drR', 'r'],
+  ['drL', 'l'],
   ['drO', 'o'],
   ['drV', 'v'],
   ['drK', 'k'],
@@ -1585,11 +1647,49 @@ $('bMenu').onclick = (e) => {
   if (o && !tab) open('light');
   e.target.blur();
 };
-for (const i of ['bSnd', 'sndM'])
+for (const i of ['mxM', 'sndM'])
   $(i).onclick = (e) => {
+    snd.start();
     mute(e.target.getAttribute('aria-pressed') === 'true');
     e.target.blur();
   };
+// the mixer
+const mixer = (on = $('mix').hidden) => {
+  $('mix').hidden = !on;
+  $('bSnd').setAttribute('aria-pressed', on);
+  if (on) $('mxS').textContent = STATIONS[snd.st];
+};
+$('bSnd').onclick = (e) => {
+  snd.start();
+  mixer();
+  e.target.blur();
+};
+$('mxX').onclick = () => mixer(false);
+$('mxP').onclick = $('mxN').onclick = (e) => {
+  tune(e.currentTarget.id === 'mxN' ? 1 : -1);
+  $('mxS').textContent = STATIONS[snd.st];
+  e.currentTarget.blur();
+};
+const mxR = () => {
+  for (const r of document.querySelectorAll('#mix input')) {
+    r.value = LEVEL[r.dataset.c];
+    r.style.setProperty('--v', r.value + '%');
+    r.nextElementSibling.textContent = r.value;
+  }
+};
+for (const r of document.querySelectorAll('#mix input'))
+  r.oninput = () => {
+    snd.start();
+    snd.mixer(r.dataset.c, +r.value);
+    if (snd.muted()) mute(false);
+    mxR();
+  };
+$('mxD').onclick = (e) => {
+  for (const k in CHAN) snd.mixer(k, CHAN[k]);
+  mxR();
+  e.target.blur();
+};
+mxR();
 const sp = $('split');
 function split(f) {
   st.split = clamp(f, 0, 1);
@@ -1783,8 +1883,10 @@ function street(dt) {
   C.idle += dt;
   if (P.car) {
     const c = P.car,
-      inp = { gas: g?.gas ? g.gas : fy, steer: -sx, hand: down('space') || g?.hand },
+      you = { gas: g?.gas ? g.gas : fy, steer: -sx, hand: down('space') || g?.hand },
+      inp = (AU?.input(you.gas, you.steer, you.hand) && dt && AU.drive(dt)) || you,
       r = city.motor(c, dt, inp, P);
+    AU?.hit(r.impact);
     slip = r.slip;
     U1.soft = r.soft;
     U1.brick = r.brick;
@@ -1793,7 +1895,6 @@ function street(dt) {
       if (!still) C.shake = min(0.5, C.shake + r.kick * 0.22);
     }
     if (r.impact > 1.2) {
-      snd.crash(r.impact);
       PLAY.crash(r.impact);
       C.shake = min(1, C.shake + r.impact * 0.06);
     }
@@ -2216,7 +2317,7 @@ function advance(dt, now) {
   }
   honkT -= dt;
   let slip = 0;
-  if (st.clock && st.mode !== 'intro') {
+  if (st.clock && st.mode !== 'intro' && st.mode !== 'title') {
     {
       const h = st.hour + dt / 80;
       if (h >= 24) st.day = (st.day + 1) % 7;
@@ -2289,7 +2390,8 @@ function advance(dt, now) {
   }
   U.uXray.value += ((st.under ? 1 : 0) - U.uXray.value) * min(1, dt * 5);
   ground.material.depthWrite = U.uXray.value < 0.1;
-  if (st.mode === 'intro') {
+  if (st.mode === 'title') TI.step(dt);
+  else if (st.mode === 'intro') {
     intro.t += dt;
     const t = min(1, intro.t / 6.4),
       e = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
@@ -2302,6 +2404,7 @@ function advance(dt, now) {
     cam.quaternion.slerp(q1, ss(t, 0.35, 0.95));
     if (t >= 1) {
       st.mode = 'street';
+      C.idle = 9;
       ui();
     }
   } else if (st.mode === 'street') slip = street(dt);
@@ -2311,7 +2414,7 @@ function advance(dt, now) {
     I.k = {};
     I.pads = {};
     I.sx = I.sy = 0;
-    street(0);
+    street(AU.on && P.car ? min(dt, 0.05) : 0);
     [I.k, I.pads, I.sx, I.sy] = k;
     if (DR.step(min(dt, 0.05)) === 'home') fly(false);
   } else if (st.mode === 'sky') {
@@ -2336,12 +2439,19 @@ function advance(dt, now) {
     orbit.update();
   }
   const target0 = st.mode === 'sky' ? 40 : st.mode === 'drone' ? DR.fov : C.fov;
-  if (abs(cam.fov - target0) > 0.05) {
+  if (st.mode !== 'title' && abs(cam.fov - target0) > 0.05) {
     cam.fov += (target0 - cam.fov) * min(1, dt * 4.5);
     cam.updateProjectionMatrix();
   }
   P.obs = P.car ? [{ x: P.car.x, z: P.car.z, r: 1.2, h: P.car.h * 0.8 }] : [{ x: P.x, z: P.z, r: 0.5 }];
-  for (const q of city.peds) if (q.cross || q.flee > 0) P.obs.push({ x: q.x, z: q.z, r: 0.45 });
+  P.auto = AU.on ? AU.car : null;
+  if (AU.on && AU.car !== P.car) {
+    AU.remote(min(dt, 0.05));
+    if (AU.car) P.obs.push({ x: AU.car.x, z: AU.car.z, r: 1.2, h: AU.car.h * 0.8 });
+  }
+  AU.show(min(dt, 0.05));
+  for (const q of city.peds)
+    if (q.cross || q.lead?.cross || q.fall || q.errand || q.flee > 0) P.obs.push({ x: q.x, z: q.z, r: 0.45 });
   const sdt = min(dt, 0.05),
     who = st.mode === 'drone' ? AWAY : P;
   RV.step(sdt, st, cam, still);
@@ -2355,6 +2465,7 @@ function advance(dt, now) {
   }
   NAV?.step(sdt);
   city.step(sdt, who);
+  LV.step(sdt, who, U.uWet.value * raining);
   LF.step(sdt, who, { hour: st.hour, month: st.month, day: st.day }, U.uWet.value);
   AN.step(sdt, P, !!P.car);
   PLAY.step(sdt, U.uNight.value);
@@ -2410,7 +2521,7 @@ function advance(dt, now) {
   U.uSunV.value.copy(sunD).transformDirection(cam.matrixWorldInverse);
   if ((duT -= dt) < 0) {
     duT = 0.2;
-    for (const f of K.duos) f(cam.position);
+    for (const f of [...K.duos]) f(cam.position);
     near.tick(cam.position, 1);
   }
   leaf.lod(cam.position, dens);
@@ -2444,6 +2555,7 @@ function advance(dt, now) {
   }
   const gN = max(0, 1 - hypot(P.x, P.z - 380) / 420);
   snd.tick(dt, {
+    title: st.mode === 'title' && TI.music,
     car: P.car,
     slip,
     night: U.uNight.value,
@@ -2456,6 +2568,8 @@ function advance(dt, now) {
     speed: P.sp,
     soft: P.car ? U1.soft : 0,
     brick: P.car ? U1.brick : 0,
+    near: LV.near(cam.position.x, cam.position.z),
+    crowd: LV.crowd(cam.position.x, cam.position.z),
   });
 }
 let hall = false,
@@ -2550,6 +2664,68 @@ function loop(now) {
   }
   requestAnimationFrame(loop);
 }
+// wake up somewhere: load it behind the card with its name, then come down out of the sky
+async function wake(S) {
+  P.show = true;
+  st.hour = S.hour;
+  st.day = [5, 6, 0, 3][Math.floor(Math.random() * 4)];
+  st.month = 4;
+  lab();
+  light(1);
+  gR.fast(6);
+  const x = S.at[0],
+    z = -S.at[1];
+  P.x = x;
+  P.z = z;
+  if (!S.home) await travel(x, z);
+  if (!S.home && !S.road) {
+    P.x = x;
+    P.z = z;
+    const h = solids.push(x, z, 0.4);
+    if (h) {
+      P.x = h.x;
+      P.z = h.z;
+    }
+  }
+  if (!S.road) P.yaw = C.yaw = S.yaw;
+  P.y = gy(P.x, P.z);
+  C.fy = P.y;
+  C.idle = 0;
+  C.snap = 0;
+  walk.tick(P.x, P.z, 9);
+  for (const p of city.peds) p.gone = 1;
+}
+async function play1(S, tour) {
+  const L = $('load'),
+    K = $('tC');
+  K.innerHTML = `<b>${S.n[0].toUpperCase() + S.n.slice(1)}</b><span>${hh(S.hour)}</span>`;
+  L.classList.add('go');
+  await new Promise((r) => setTimeout(r, still ? 60 : 900));
+  st.mode = 'load';
+  await wake(S);
+  snd.pick(1 + Math.floor(Math.random() * (STATIONS.length - 1)));
+  TI.end();
+  if (tour) {
+    enter(myCar);
+    AU.engage();
+  }
+  const y = C.yaw,
+    b = tour ? 26 : 95;
+  intro = {
+    t: 0,
+    a: new THREE.Vector3(P.x - sin(y) * b, P.y + (tour ? 12 : 42), P.z - cos(y) * b),
+    l: new THREE.Vector3(P.x + sin(y) * 14, P.y + 2, P.z + cos(y) * 14),
+  };
+  last = performance.now();
+  for (let i = 0; i < 20; i++) advance(0.03, last);
+  st.mode = still || tour ? 'street' : 'intro';
+  C.snap = tour ? 1 : 0;
+  ui();
+  await new Promise((r) => setTimeout(r, still ? 30 : 1100));
+  L.classList.add('out');
+  setTimeout(() => L.remove(), 1300);
+  $('c').focus();
+}
 const skip = () => {
   intro.t = max(intro.t, 5);
 };
@@ -2588,6 +2764,12 @@ const skip = () => {
     fly,
     get NAV() {
       return NAV;
+    },
+    get AU() {
+      return AU;
+    },
+    get LV() {
+      return LV;
     },
     net: D.all,
     E,
@@ -2645,6 +2827,10 @@ const skip = () => {
     enter,
     leave,
     travel,
+    wake,
+    get TI() {
+      return TI;
+    },
     bigMap,
     LK,
     solids,
@@ -2656,34 +2842,39 @@ const skip = () => {
       size();
     },
   };
-  if (test) {
+  if (test && !Q.has('title')) {
     $('load').remove();
     ui();
     return;
   }
-  st.mode = 'load';
+  TI = title({
+    cam,
+    gy,
+    D,
+    st,
+    P,
+    snd,
+    still,
+    hh,
+    retime(h, m, d) {
+      st.hour = h;
+      st.month = m;
+      st.day = d;
+      lab();
+      light(1);
+      gR.fast(5);
+      px.cut();
+    },
+    lights: (on) => (myCar.on = on ? 1 : 0),
+    onPlay: play1,
+  });
+  TI.set(0);
+  st.mode = 'title';
+  advance(0.016, 1000);
   draw();
   say('Ready', 100);
-  document.querySelector('#load i').hidden = true;
-  $('lt').textContent = 'Walk it, drive it, get rained on';
-  const go = $('go');
-  go.hidden = false;
-  go.focus();
-  go.onclick = () => {
-    snd.start();
-    const L = $('load');
-    L.style.opacity = 0;
-    setTimeout(() => L.remove(), 800);
-    last = performance.now();
-    if (still) {
-      st.mode = 'street';
-      ui();
-    } else {
-      intro = { t: 0, a: new THREE.Vector3(190, 52, -20), l: new THREE.Vector3(-20, 4, 0) };
-      st.mode = 'intro';
-    }
-    $('c').focus();
-  };
+  TI.ready();
+  if (test) return;
   requestAnimationFrame((t) => {
     last = t;
     loop(t);

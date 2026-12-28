@@ -57,6 +57,8 @@ export const U = {
   uMoH: u(1),
   uShR: u(1),
   uShK: u(60),
+  tDent: u(null),
+  uHit: u(new THREE.Vector4(0, 0, -99, 0)),
 };
 // one haze model for every material: thicker near the ground, glowing toward the sun
 const C = THREE.ShaderChunk;
@@ -357,6 +359,21 @@ export function inst(M, list, cast = true) {
 
 // full model near the eye, simple one farther off
 export const duos = [];
+// a whole block of the same thing takes its lighter shape once all of it is at least D away
+export function swap(o, lo, D) {
+  const hi = o.geometry,
+    c = o.boundingSphere.center,
+    r = o.boundingSphere.radius;
+  let was = 0;
+  const f = (e) => {
+    let u = o;
+    while (u.parent) u = u.parent;
+    if (u.isScene) was = 1;
+    else if (was) return void duos.splice(duos.indexOf(f), 1);
+    o.geometry = Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) - r > D ? lo : hi;
+  };
+  duos.push(f);
+}
 export function duo(lo, hi, list, D = 34, far = 420) {
   const mk = (M, n) => {
       const o = inst(M, list.slice(0, n));
@@ -959,7 +976,7 @@ export function groundMesh(G, gy) {
 }
 
 // ---------- planting
-const SWAY = `vec3 sway(vec3 p,float r,float k){float t=uTime;return vec3(sin(t*1.1+p.x*.22+r*6.)+.5*sin(t*2.7+p.z*.5),0.,cos(t*.9+p.z*.2+r*5.))*k*uWind;}`;
+const SWAY = `uniform vec4 uHit;vec3 sway(vec3 p,float r,float k){float t=uTime;vec2 hq=p.xz-uHit.xy;float ha=max(0.,t-uHit.z),hk=uHit.w*exp(-dot(hq,hq)*.035)*exp(-ha*2.2);vec3 hv=hk>.002?vec3(sin(ha*24.+r*9.),.35*sin(ha*33.+r*4.),cos(ha*21.+r*5.))*hk:vec3(0.);return hv+vec3(sin(t*1.1+p.x*.22+r*6.)+.5*sin(t*2.7+p.z*.5),0.,cos(t*.9+p.z*.2+r*5.))*k*uWind;}`;
 export const palmH = (t) => Math.max(2.4, Math.min(13, (t[6] > 3 ? t[6] : t[5] || 6) - 1.1));
 const cross = () => {
   const a = [],
@@ -1573,7 +1590,10 @@ export function wood(T) {
 export function palms(T) {
   const P = [],
     N = [],
-    C = [];
+    C = [],
+    LP = [],
+    LN = [],
+    LC = [];
   let sd = 5;
   const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 36; i++) {
@@ -1620,6 +1640,21 @@ export function palms(T) {
         0.8,
       );
     }
+    for (let k = 0; k < 6; k++) {
+      const t = (k / 5 - 0.5) * 3.1,
+        l = 1.04 * (1 - 0.32 * Math.pow(Math.abs(t) / 1.75, 1.5)),
+        X = (rr, y, z) => q(Math.cos(t) * rr - Math.sin(t) * y, Math.sin(t) * rr + Math.cos(t) * y, z),
+        W = 0.15;
+      for (const [p, e, d] of [
+        [X(0.02, 0, 0), X(l * 0.62, -W, -0.02), X(l * 0.62, W, -0.02)],
+        [X(l * 0.62, -W, -0.02), X(l * 0.94, 0, -0.2), X(l * 0.62, W, -0.02)],
+      ])
+        for (const v of [p, e, d]) {
+          LP.push(...v);
+          LN.push(U[0] * 0.8, U[1] * 0.8, U[2] * 0.8);
+          LC.push(c[0] * 0.92, c[1] * 0.92, c[2] * 0.92);
+        }
+    }
     const n = 19;
     for (let k = 0; k < n; k++) {
       const t = (k / (n - 1) - 0.5) * 3.5,
@@ -1645,10 +1680,14 @@ export function palms(T) {
       tri(Mc, E, T2, nr, v * 1.15);
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  const [g, gl] = [
+    [P, N, C],
+    [LP, LN, LC],
+  ].map((L) => {
+    const o = new THREE.BufferGeometry();
+    ['position', 'normal', 'color'].forEach((n, i) => o.setAttribute(n, new THREE.Float32BufferAttribute(L[i], 3)));
+    return o;
+  });
   const mt = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), (q) => {
     q.fragmentShader = q.fragmentShader
       .replace('#include <normal_fragment_begin>', FLAT)
@@ -1681,6 +1720,7 @@ export function palms(T) {
     });
     o.castShadow = o.receiveShadow = true;
     o.computeBoundingSphere();
+    swap(o, gl, 95);
     return o;
   });
 }

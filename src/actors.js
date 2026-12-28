@@ -278,19 +278,24 @@ export function carMaterial(plain, hi, glass) {
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
-          `#include <common>\nattribute float aK;attribute vec4 aW;attribute vec4 iC;varying float vK;varying vec4 vC;varying vec3 vL;varying vec3 vW;varying vec3 vWN;varying vec3 vLN;
-    void spin(inout vec3 p,inout vec3 n){if(aW.w<.5)return;if(aW.w>2.5){if(iC.w<.5)p=vec3(0.,.5,0.);return;}if(aW.w>1.5){float a=sin(iC.x*2.2+(aW.z>3.5?1.6:0.)+mod(aW.z,2.)*3.1416)*.42;float c=cos(a),s=sin(a);vec3 q=p-vec3(0.,aW.x,aW.y);p=vec3(p.x,aW.x+q.y*c-q.z*s,aW.y+q.y*s+q.z*c);return;}float a=iC.x,c=cos(a),s=sin(a);vec3 q=p-vec3(0.,aW.x,aW.y);q=vec3(q.x,q.y*c-q.z*s,q.y*s+q.z*c);n=vec3(n.x,n.y*c-n.z*s,n.y*s+n.z*c);if(aW.z>.5){float b=iC.y,d=cos(b),e=sin(b),x0=sign(q.x)*.8;q.x-=x0;q=vec3(q.x*d+q.z*e,q.y,-q.x*e+q.z*d);q.x+=x0;n=vec3(n.x*d+n.z*e,n.y,-n.x*e+n.z*d);}p=q+vec3(0.,aW.x,aW.y);}`,
+          `#include <common>\nattribute float aK;attribute vec4 aW;attribute vec4 iC;varying float vDm;uniform highp sampler2D tDent;
+    float crush(inout vec3 p,inout vec3 n,float row){float m=0.;vec3 o=vec3(0.),g=vec3(0.);for(int i=0;i<8;i++){vec4 d=texelFetch(tDent,ivec2(i,int(row)),0);if(d.w<.01)continue;vec2 k=vec2(sin(d.z),cos(d.z));vec3 q=p-vec3(d.x,.6,d.y);float r=.4+.8*d.w,w=exp(-(dot(q.xz,q.xz)+q.y*q.y*.75)/(r*r)),c=sin(p.y*21.+p.x*13.)*sin(p.z*17.+p.y*9.+p.x*5.);o+=(vec3(k.x,0.,k.y)*(1.+.34*c)+vec3(0.,p.y>.72?.42:-.12,0.))*d.w*w;g+=(q*(2./(r*r))*dot(n,vec3(k.x,0.,k.y))+vec3(c,c*.6,-c)*1.1)*w*d.w;m+=w*d.w;}float l=length(o);if(l>.55)o*=.55/l;p+=o;n=normalize(n+g*.85);return m;}
+    varying float vK;varying vec4 vC;varying vec3 vL;varying vec3 vW;varying vec3 vWN;varying vec3 vLN;
+    void spin(inout vec3 p,inout vec3 n){if(aW.w<.5)return;if(aW.w>2.5){if(mod(iC.w,2.)<.5)p=vec3(0.,.5,0.);return;}if(aW.w>1.5){float a=sin(iC.x*2.2+(aW.z>3.5?1.6:0.)+mod(aW.z,2.)*3.1416)*.42;float c=cos(a),s=sin(a);vec3 q=p-vec3(0.,aW.x,aW.y);p=vec3(p.x,aW.x+q.y*c-q.z*s,aW.y+q.y*s+q.z*c);return;}float a=iC.x,c=cos(a),s=sin(a);vec3 q=p-vec3(0.,aW.x,aW.y);q=vec3(q.x,q.y*c-q.z*s,q.y*s+q.z*c);n=vec3(n.x,n.y*c-n.z*s,n.y*s+n.z*c);if(aW.z>.5){float b=iC.y,d=cos(b),e=sin(b),x0=sign(q.x)*.8;q.x-=x0;q=vec3(q.x*d+q.z*e,q.y,-q.x*e+q.z*d);q.x+=x0;n=vec3(n.x*d+n.z*e,n.y,-n.x*e+n.z*d);}p=q+vec3(0.,aW.x,aW.y);}`,
         )
-        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normal;vec3 spP=position;spin(spP,objectNormal);')
+        .replace(
+          '#include <beginnormal_vertex>',
+          'vec3 objectNormal=normal;vec3 spP=position;spin(spP,objectNormal);vDm=0.;float dRo=floor(iC.w*.5+.01);if(dRo>.5&&aW.w<.5)vDm=crush(spP,objectNormal,dRo);',
+        )
         .replace(
           '#include <begin_vertex>',
-          'vec3 transformed=spP;vK=aK;vC=iC;vL=position;vW=(instanceMatrix*vec4(transformed,1.)).xyz;vWN=mat3(instanceMatrix)*objectNormal;vLN=normal;' +
+          'vec3 transformed=spP;vK=aK;vC=vec4(iC.xyz,mod(iC.w,2.));vL=position;vW=(instanceMatrix*vec4(transformed,1.)).xyz;vWN=mat3(instanceMatrix)*objectNormal;vLN=normal;' +
             (hi ? 'vD=aD;' : ''),
         );
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
-          `#include <common>\n${NOISE}\nvarying float vK;varying vec4 vC;varying vec3 vL;varying vec3 vW;varying vec3 vWN;varying vec3 vLN;
+          `#include <common>\n${NOISE}\nvarying float vK;varying float vDm;varying vec4 vC;varying vec3 vL;varying vec3 vW;varying vec3 vWN;varying vec3 vLN;
 #ifdef HI
 varying vec4 vD;
 #endif
@@ -336,6 +341,7 @@ for(int i=0;i<2;i++){vec2 q=vec2(vL.z-(i==0?.02:-.92),vL.y-.8);vec2 e=abs(q)-vec
     #endif
     #endif
     if(k==0||k==2){float dy=smoothstep(.62,.18,vL.y)*(.35+.65*vn(vec2(vL.z*3.1,vL.y*9.)+vC.x*0.))+.16*smoothstep(.55,.9,vn(vL.zx*2.3+7.))*smoothstep(.3,.9,vLN.y);dy*=.55*(1.-.8*uWet);c=mix(c,vec3(.2,.175,.14),dy*.55);gR=mix(gR,.75,dy*.8);gFl*=1.-dy;}
+    if(vDm>.02){float sf=vn(vL.zy*vec2(31.,23.)+vL.x*17.)*.6+vn(vL.zy*vec2(9.,70.))*.4,sc=smoothstep(.1,.3,vDm*(.35+sf));if(k==0){c=mix(c,mix(vec3(.2,.19,.18),vec3(.035),step(.62,sf)),sc*.8);gR=mix(gR,.62,sc);gFl*=1.-sc;}else if(k==4||k==5){gE*=1.-smoothstep(.09,.14,vDm);c*=1.-.6*sc;}else if(k==1){float ck=smoothstep(.09,.02,abs(fract(vn(vL.xy*9.+vL.z*7.)*4.)-.5));c=mix(c,vec3(.5),ck*smoothstep(.05,.2,vDm)*.7);gR=mix(gR,.5,ck);}}
     gR=mix(gR,gR*.55,uWet);diffuseColor.rgb=c;`,
         )
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')

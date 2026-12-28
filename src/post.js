@@ -127,7 +127,7 @@ export function post(R, lite, U) {
       if(mb>.01&&texture2D(m,v).a>.5){float z=texture2D(d,v).r;vec4 w=iv*vec4(v*2.-1.,z*2.-1.,1.);vec4 q=pv*(w/w.w);vec2 ve=(v-(q.xy/q.w*.5+.5))*mb;float l=length(ve);ve*=min(1.,.026/max(l,1e-5));if(length(ve/px)>1.2){float j=ig(gl_FragCoord.xy,mod(tm*60.,32.)),W=1.;vec3 s=k;for(int i=0;i<9;i++){vec2 u=v+ve*((float(i)+j)/9.-.5);float a=step(.5,texture2D(m,u).a);s+=min(S(u),vec3(20.))*a;W+=a;}k=s/W;}}
       vec3 g=texture2D(b,v).rgb,wd=texture2D(bw,v).rgb;k=mix(k,g,min(.2,bl*.16))+g*bl*.42+wd*vec3(.05,.012,.003)*(1.+wm);
       if(sun.z>.01){vec2 s=sun.xy-.5;vec3 f=vec3(0.);for(int i=0;i<5;i++){float a=float(i);vec2 p=c+s*(a==0.?.42:a==1.?.75:a==2.?1.25:a==3.?-.38:1.7);p.x*=as;float r=a==0.?.045:a==1.?.02:a==2.?.09:a==3.?.03:.14,l=length(p);f+=(smoothstep(r,r*.82,l)*.35+smoothstep(r*.16,0.,abs(l-r*.93))*.25)*mix(vec3(1.,.55,.25),vec3(.3,.7,1.),fract(a*.37+.1))*(a==4.?.3:1.);}vec2 h=v-sun.xy;f+=vec3(1.,.6,.32)*exp(-abs(h.y)*170.)*exp(-abs(h.x)*3.6)*1.1;k+=f*sun.z*.055;}
-      float av=exp(texture2D(e,vec2(.5)).r)*ex;k*=ex*mix(1.,clamp(pow(.21/max(av,.004),.62),.72,1.75),mix(1.,.45,ng));
+      float av=exp(texture2D(e,vec2(.5)).r)*ex;k*=ex*mix(1.,clamp(pow(.21/max(av,.004),.62),.72,mix(1.75,1.12,wm)),mix(1.,.45,ng));
       float l=dot(k,vec3(.25,.6,.15));k=mix(vec3(l),k,1.1+.1*wm);k*=mix(vec3(1.),vec3(1.05,1.,.94),wm);k=aces(k*1.62);
       float y=dot(k,vec3(.25,.6,.15));k+=mix(vec3(-.004,.006,.017),vec3(.006,.006,.012),wm)*(1.-smoothstep(0.,.42,y))*(1.-ng*.5);k=mix(k,k*k*(3.-2.*k),.26);k*=1.-.27*smoothstep(.3,.95,length(c*vec2(1.,.92)));k=pow(max(k,0.),vec3(1./2.2));k+=(fract(sin(dot(gl_FragCoord.xy+tm*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*(.013+.018*ng);gl_FragColor=vec4(k,1.);}`,
     ),

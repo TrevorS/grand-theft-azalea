@@ -4,7 +4,7 @@ const { min, max, abs, sin, cos, atan2, hypot, PI, exp, round } = Math,
   clamp = (x, a, b) => min(b, max(a, x)),
   wrap = (a) => atan2(sin(a), cos(a));
 
-export function drone({ scene, cam, solids, gy, down, input, snd, toast, $ }) {
+export function drone({ scene, cam, solids, gy, down, input, snd, toast, subject, $ }) {
   const p = new THREE.Vector3(),
     v = new THREE.Vector3(),
     a = new THREE.Vector3(),
@@ -24,6 +24,7 @@ export function drone({ scene, cam, solids, gy, down, input, snd, toast, $ }) {
       fov: 62,
       chase: false,
       orbit: null,
+      follow: null,
       back: 0,
       rec: null,
       t: 0,
@@ -42,7 +43,8 @@ export function drone({ scene, cam, solids, gy, down, input, snd, toast, $ }) {
     D.yr = D.roll = D.tilt = D.back = 0;
     D.pitch = -0.1;
     D.fov = 62;
-    D.orbit = null;
+    D.orbit = D.follow = null;
+    $('drL').setAttribute('aria-pressed', false);
     D.t = 0;
     chaseP.copy(p);
     $('dr').hidden = false;
@@ -73,7 +75,29 @@ export function drone({ scene, cam, solids, gy, down, input, snd, toast, $ }) {
     r = clamp(r + K('ArrowLeft') - K('ArrowRight'), -1, 1);
     D.pitch = clamp(D.pitch + ti * dt * 0.8 + (g.dy || 0), -1.5, 0.7);
     if (f || s || u) D.back = 0;
-    if (D.back) {
+    if (D.follow) {
+      // stay with the car: A and D swing round it, W and S closer or farther, Space and C up and down
+      const o = D.follow,
+        t = subject();
+      home.set(t.x, t.y, t.z);
+      o.yaw += wrap(t.yaw - o.yaw) * (1 - exp(-dt * 1.1));
+      o.a += (s * 0.9 + r * 0.9) * dt;
+      o.r = clamp(o.r - f * dt * (fast ? 24 : 9), 4, 90);
+      o.h = clamp(o.h + u * dt * (fast ? 18 : 7), 1.2, 80);
+      const w = o.yaw + PI + o.a,
+        X = t.x + sin(w) * o.r,
+        Z = t.z + cos(w) * o.r;
+      let Y = t.y + o.h;
+      // over the roofs and treetops in the way, not through them
+      for (const k of [0, 0.35, 0.7])
+        Y = max(Y, top(p.x + (t.x - p.x) * k * 0.6 + t.vx * k, p.z + (t.z - p.z) * k * 0.6 + t.vz * k) + 2.2);
+      a.set(t.vx + clamp((X - p.x) * 1.7, -30, 30), clamp((Y - p.y) * 1.6, -9, 16), t.vz + clamp((Z - p.z) * 1.7, -30, 30));
+      const lx = t.x + t.vx * 0.35 - p.x,
+        lz = t.z + t.vz * 0.35 - p.z;
+      D.yaw += wrap(atan2(lx, lz) - D.yaw) * min(1, dt * 5);
+      D.pitch += (atan2(t.y + 1.1 - p.y, hypot(lx, lz)) - D.pitch) * min(1, dt * 4);
+      r = 0;
+    } else if (D.back) {
       // fly home: climb clear, cross, come down
       const dx = home.x - p.x,
         dz = home.z - p.z,
@@ -113,7 +137,7 @@ export function drone({ scene, cam, solids, gy, down, input, snd, toast, $ }) {
     D.yr += (r * (fast ? 1.9 : 1.15) - D.yr) * (1 - exp(-dt * 5));
     D.yaw += D.yr * dt - (g.dx || 0);
     q.copy(v);
-    v.lerp(a, 1 - exp(-dt * ac));
+    v.lerp(a, 1 - exp(-dt * (D.follow ? 4.5 : ac)));
     // lean into the acceleration, like the real thing; the gimbal takes most of it out
     const ax = (v.x - q.x) / max(dt, 1e-3),
       az = (v.z - q.z) / max(dt, 1e-3),
@@ -175,10 +199,12 @@ export function drone({ scene, cam, solids, gy, down, input, snd, toast, $ }) {
     if (hT++ % 6) return;
     const n = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][((round((PI - D.yaw) / (PI / 4)) % 8) + 8) % 8];
     $('drN').innerHTML =
-      `<b>${round((p.y - gy(p.x, p.z)) * 3.281)}</b> ft<b>${round(sp * 2.237)}</b> mph<b>${n}</b>${D.orbit ? '<i>Orbit</i>' : D.back ? '<i>Going home</i>' : ''}${D.rec ? `<i class="on">Recording ${Math.floor((performance.now() - D.rec.t) / 1000)}s</i>` : ''}`;
+      `<b>${round((p.y - gy(p.x, p.z)) * 3.281)}</b> ft<b>${round(sp * 2.237)}</b> mph<b>${n}</b>${D.follow ? '<i>Following</i>' : D.orbit ? '<i>Orbit</i>' : D.back ? '<i>Going home</i>' : ''}${D.rec ? `<i class="on">Recording ${Math.floor((performance.now() - D.rec.t) / 1000)}s</i>` : ''}`;
   }
   // circle whatever is in the middle of the picture
   function orbit() {
+    D.follow = null;
+    $('drL').setAttribute('aria-pressed', false);
     if (D.orbit) {
       D.orbit = null;
       return;
@@ -246,8 +272,15 @@ export function drone({ scene, cam, solids, gy, down, input, snd, toast, $ }) {
   function key(k, draw) {
     if (k === 'v') D.chase = !D.chase;
     else if (k === 'o') orbit();
-    else if (k === 'k') {
+    else if (k === 'l') {
+      const t = subject();
       D.orbit = null;
+      D.back = 0;
+      D.follow = D.follow ? null : { yaw: t.yaw, a: 0, r: 13, h: 5.5 };
+      $('drL').setAttribute('aria-pressed', !!D.follow);
+    } else if (k === 'k') {
+      D.orbit = D.follow = null;
+      $('drL').setAttribute('aria-pressed', false);
       D.back = D.back ? 0 : 1;
     } else if (k === 'p' || k === 'Enter') photo(draw);
     else if (k === 'r') record();
