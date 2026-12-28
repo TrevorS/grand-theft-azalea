@@ -1,4 +1,5 @@
 // The Peach: a phone that does things. Rides, stays, a crab who knows the city, planes, the night sky, music, money and messages.
+import { rumble } from './feel.js';
 import { SPOTS } from './trips.js';
 const { min, max, hypot, round, floor, random, abs, PI, atan2, sin, cos } = Math,
   esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
@@ -614,7 +615,7 @@ export function phone(X) {
           ? head(`<button data-a="sub:" class="bk">‹ Settings</button>`) +
             `<ul class="ls">${TONES.map((n, i) => `<li>${bt('tone:' + i, `<b>${S.tone === i ? '✓ ' : ''}${n}</b><span>Tap to hear it</span>`)}</li>`).join('')}</ul>`
           : head('Settings') +
-            `<ul class="ls"><li>${bt('sub:wall', `<b>Wallpaper</b><span>${typeof S.wall === 'string' ? 'Your photo' : WALLS[S.wall][0]}</span>`)}</li><li>${bt('sub:tone', `<b>Ringtone</b><span>${TONES[S.tone]}</span>`)}</li><li>${bt('calls', `<b>Calls</b><span>${S.calls ? 'On' : 'Do not disturb'}</span>`)}</li><li>${bt('big', `<b>Bigger phone</b><span>${S.big ? 'On' : 'Off'}</span>`)}</li><li>${bt('mix', '<b>Game volume</b><span>Music, cars, city and bugs</span>')}</li><li>${bt('lapse', `<b>Time-lapse while the car drives</b><span>${X.lapse() ? 'On, five times faster' : 'Off'}</span>`)}</li><li>${bt('hud', '<b>Hide everything</b><span>Press H to bring it back</span>')}</li></ul><p class="dim">Peach OS 4</p>`,
+            `<ul class="ls"><li>${bt('sub:wall', `<b>Wallpaper</b><span>${typeof S.wall === 'string' ? 'Your photo' : WALLS[S.wall][0]}</span>`)}</li><li>${bt('rumb', `<b>Rumble</b><span>${rumble.on ? 'On' : 'Off'}</span>`)}</li><li>${bt('sub:tone', `<b>Ringtone</b><span>${TONES[S.tone]}</span>`)}</li><li>${bt('calls', `<b>Calls</b><span>${S.calls ? 'On' : 'Do not disturb'}</span>`)}</li><li>${bt('big', `<b>Bigger phone</b><span>${S.big ? 'On' : 'Off'}</span>`)}</li><li>${bt('mix', '<b>Game volume</b><span>Music, cars, city and bugs</span>')}</li><li>${bt('lapse', `<b>Time-lapse while the car drives</b><span>${X.lapse() ? 'On, five times faster' : 'Off'}</span>`)}</li><li>${bt('hud', '<b>Hide everything</b><span>Press H to bring it back</span>')}</li></ul><p class="dim">Peach OS 4</p>`,
   };
   // today's reading: the same all day, new tomorrow, and different for every sign
   const luck = (s) => {
@@ -953,6 +954,7 @@ export function phone(X) {
     } else if (k === 'ok') TR.accept();
     else if (k === 'no') TR.decline();
     else if (k === 'cx') TR.end(0);
+    else if (k === 'rumb') rumble.set(!rumble.on);
     else if (k === 'auto') X.AU().on ? 0 : X.AU().toggle();
     else if (k === 'skip') {
       if (X.skip()) close();

@@ -1,15 +1,29 @@
 // Sprites that start as models: twigs, blossom, moss and grass are built leaf by leaf in 3D,
 // then photographed once into an atlas that keeps tone, kind, depth shade and surface direction.
 import * as THREE from 'three';
+import { LITE, Grow, letGo } from './lean.js';
 const { sin, cos, PI, min, max, abs, sqrt, pow } = Math;
-export function sprites(R) {
+export function sprites(R, pre) {
+  if (pre) {
+    const t = pre.map((a) => {
+      const t = new THREE.DataTexture(a, 1024, 1024, THREE.RGBAFormat);
+      t.generateMipmaps = true;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      t.magFilter = THREE.LinearFilter;
+      t.anisotropy = 4;
+      t.needsUpdate = true;
+      return letGo(t);
+    });
+    t[0].name = 'leafA';
+    return { map: t[0], nrm: t[1], tris: 0 };
+  }
   let sd = 5;
   const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
     rr = (a, b) => a + (b - a) * r(),
-    P = [],
-    N = [],
-    K = [],
-    T = [];
+    P = new Grow(),
+    N = new Grow(Int8Array, 127),
+    K = new Grow(),
+    T = new Grow();
   const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
     mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s],
     nrm = (a) => {
@@ -266,10 +280,10 @@ export function sprites(R) {
     });
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-  g.setAttribute('k', new THREE.Float32BufferAttribute(K, 3));
-  g.setAttribute('t', new THREE.Float32BufferAttribute(T, 2));
+  g.setAttribute('position', new THREE.BufferAttribute(P.done, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N.done, 3, true));
+  g.setAttribute('k', new THREE.BufferAttribute(K.done, 3));
+  g.setAttribute('t', new THREE.BufferAttribute(T.done, 2));
   const m = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     side: THREE.DoubleSide,
@@ -278,10 +292,11 @@ export function sprites(R) {
     fragmentShader:
       'precision highp float;in vec3 vk,vn;in vec2 vt;layout(location=0) out vec4 a;layout(location=1) out vec4 b;void main(){vec3 n=normalize(vn);if(n.z<0.)n=-n;float tn=vk.x;if(vk.y<.3){tn*=.82+.3*smoothstep(.1,.0,abs(vt.y))+.1*smoothstep(.35,.5,abs(fract(vt.x*6.-abs(vt.y)*.9)-.5));}else if(vk.y>.6)tn*=.7+.42*vt.x;a=vec4(clamp(tn,0.,1.),vk.y,vk.z,1.);b=vec4(n*.5+.5,1.);}',
   });
-  const S = R.capabilities.maxTextureSize >= 4096 && !R.lite ? 2048 : 1024,
+  const S = R.capabilities.maxTextureSize >= 4096 && !LITE ? 2048 : 1024,
+    ms = new THREE.WebGLRenderTarget(S, S, { count: 2, samples: 4 }),
     rt = new THREE.WebGLRenderTarget(S, S, {
       count: 2,
-      samples: 4,
+      depthBuffer: false,
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,
       magFilter: THREE.LinearFilter,
@@ -295,13 +310,41 @@ export function sprites(R) {
     ca = R.getClearAlpha();
   R.getClearColor(cc);
   R.setClearColor(0, 0);
-  R.setRenderTarget(rt);
+  // drawn with smooth edges, then copied to a plain picture so the big working copy can go
+  R.setRenderTarget(ms);
   R.clear();
   R.render(sc, new THREE.Camera());
+  const cp = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.ShaderMaterial({
+        glslVersion: THREE.GLSL3,
+        uniforms: { a: { value: ms.textures[0] }, b: { value: ms.textures[1] } },
+        vertexShader: 'out vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+        fragmentShader:
+          'precision highp float;uniform sampler2D a,b;in vec2 v;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;void main(){o0=texture(a,v);o1=texture(b,v);}',
+        depthTest: false,
+        depthWrite: false,
+        blending: THREE.NoBlending,
+      }),
+    ),
+    sc2 = new THREE.Scene();
+  cp.frustumCulled = false;
+  sc2.add(cp);
+  R.setRenderTarget(rt);
+  R.clear();
+  R.render(sc2, new THREE.Camera());
+  ms.dispose();
+  cp.material.dispose();
   R.setRenderTarget(null);
   R.setClearColor(cc, ca);
   g.dispose();
   m.dispose();
+  if (globalThis.BAKE)
+    BAKE.sprite = [0, 1].map((i) => {
+      const a = new Uint8Array(S * S * 4);
+      R.readRenderTargetPixels(rt, 0, 0, S, S, a, undefined, i);
+      return a;
+    });
   rt.textures[0].name = 'leafA';
   return { map: rt.textures[0], nrm: rt.textures[1], rt, tris: P.length / 9 };
 }

@@ -3,6 +3,7 @@
 // outlines from Overture Maps; colour from the 2025 aerial photo. Windows, doors, porches and signs are drawn by rule.
 import * as THREE from 'three';
 import { bend, bendMat } from './fell.js';
+import { picture } from './lean.js';
 import { patch, NOISE, BUMP, U, b64, foliage, wood, palms } from './world.js';
 import { RTU } from './rt.js';
 import { addDoor, DOORS } from './inside.js';
@@ -3393,7 +3394,7 @@ export class South {
           if (!r.ok) throw Error(k);
           return r.json();
         }),
-        new THREE.TextureLoader().loadAsync(`data/so/${k}.jpg`),
+        picture(`data/so/${k}.jpg`, { max: 512 }),
       ]);
       this.q.push({ t, it: t.build(J, im), near: this.near0(t) });
     } catch (e) {

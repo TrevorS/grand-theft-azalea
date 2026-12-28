@@ -753,6 +753,13 @@ export function sound() {
           sf ? 0.7 : 0.5,
         );
     },
+    // for an iPhone, whose browser can't buzz: low enough to feel in the hand, high enough for its speaker to make
+    hum(v, d) {
+      if (!A) return;
+      const at = t();
+      tone(168, at, d + 0.05, v * 0.55, 'sine', out, 0.004, 128);
+      tone(214, at, d * 0.7 + 0.03, v * 0.2, 'triangle', out, 0.004, 150);
+    },
     // a thump, the panels folding, then whatever was hit: glass, bark or brick
     // wood giving way: a few sharp reports, then the groan of it coming over
     crack(k = 1, d = 0) {

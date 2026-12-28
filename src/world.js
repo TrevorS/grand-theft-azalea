@@ -4,6 +4,7 @@ import * as A from './arch.js';
 import { RTU, LIBA, LIBB } from './rt.js';
 import * as PR from './props.js';
 import './facade.js';
+import { LITE, TINY, lose, letGo, Grow } from './lean.js';
 import { GLOW } from './glow.js';
 import { FU, FELL, bend, bendMat } from './fell.js';
 import { churches, boxes as CB } from './church.js';
@@ -87,6 +88,12 @@ const dedupe = (f) => {
     return k.length ? `uniform ${t} ${k.join(',')};` : '';
   });
 };
+// phones: four taps of the shadow map and nothing that marches
+const SHADOW_S = `
+float dTap(sampler2D m,vec2 u){return unpackRGBAToDepth(textureLod(m,u,0.));}
+float sunShade(sampler2D m,vec2 sz,float bias,vec4 sc,vec3 w){vec3 q=sc.xyz/sc.w;q.z+=bias;float far=rtSun(w),cl=textureLod(tSunF,rtUv(w.xz),0.).b;vec2 e=min(q.xy,1.-q.xy);float in_=smoothstep(0.,.06,min(e.x,e.y))*step(q.z,1.);if(in_<=0.)return far;vec2 a=vec2(.7,1.3)/sz.x;float s=step(q.z,dTap(m,q.xy+a))+step(q.z,dTap(m,q.xy-a))+step(q.z,dTap(m,q.xy+vec2(-a.y,a.x)))+step(q.z,dTap(m,q.xy+vec2(a.y,-a.x)));return mix(far,s*.25*cl,in_);}
+float contact(vec3 w,vec3 n){return 1.;}
+`;
 const SHADOW = `
 float dTap(sampler2D m,vec2 u){return unpackRGBAToDepth(textureLod(m,u,0.));}
 // contact-hardening sun shadow: tight where things touch, soft far from what casts it
@@ -119,7 +126,7 @@ irradiance+=PI*rcI;
 #endif
 `;
 export function patch(m, fn) {
-  const rx = m.userData.rx;
+  const rx = LITE ? 0 : m.userData.rx;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, RTU);
     if (fn) fn(s);
@@ -140,7 +147,7 @@ export function patch(m, fn) {
         .replace(
           '#include <shadowmap_pars_fragment>',
           '#include <shadowmap_pars_fragment>\n#define rtSun(w) rtSunR(vec3((w).x,(w).y-rtH((w).xz),(w).z))\n' +
-            SHADOW +
+            (LITE ? SHADOW_S : SHADOW) +
             '#undef rtSun',
         )
         .replace(
@@ -153,7 +160,9 @@ export function patch(m, fn) {
         .replace('#include <lights_fragment_maps>', AMB(rx));
     }
     if (m.userData.dyn) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a=0.;');
-    s.fragmentShader = dedupe(f);
+    s.fragmentShader = dedupe(
+      LITE ? f.replace(/for\(int k=0;k<2;k\+\+\)\{vec(4 lp=lampAt|3 d=uHead)/g, 'for(int k=0;k<1;k++){vec$1') : f,
+    );
   };
   m.customProgramCacheKey = () => (fn ? fn.toString().length + ':' + (m.userData.k || '') : 'p') + m.type + (rx ? 'r' : '');
   return m;
@@ -312,33 +321,19 @@ export const archDepth = () =>
         .replace('#include <common>', `#include <common>\n${RISE}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>\n${RISEPOS}`);
   });
-const GC = new Float32Array(1024);
-for (let i = 0; i < 1024; i++) GC[i] = Math.sqrt(i / 1023) * 255;
-export function toGeometry(M) {
-  // 28 bytes a corner
-  const n = M.m.length,
+export function toGeometry(M, hold = 0) {
+  const n = M.len,
     g = new THREE.BufferGeometry(),
-    N = new Int8Array(n * 4),
-    K = new Uint8Array(n * 4),
-    Q = new Int16Array(n * 2),
-    I = new Int16Array(n * 2);
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < 3; j++) {
-      N[i * 4 + j] = M.n[i * 3 + j] * 127;
-      const c = M.c[i * 3 + j];
-      K[i * 4 + j] = Math.sqrt(Math.min(1, Math.max(0, c))) * 255 + 0.5;
-    }
-    K[i * 4 + 3] = M.m[i];
-    Q[i * 2] = Math.max(-32000, Math.min(32000, M.u[i * 2] * 100));
-    Q[i * 2 + 1] = Math.max(-32000, Math.min(32000, M.u[i * 2 + 1] * 100));
-    I[i * 2] = M.i[i];
-    I[i * 2 + 1] = M.b[i] * 100;
-  }
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(M.p), 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true));
-  g.setAttribute('aCM', new THREE.BufferAttribute(K, 4, true));
-  g.setAttribute('aUv', new THREE.BufferAttribute(Q, 2));
-  g.setAttribute('aIB', new THREE.BufferAttribute(I, 2));
+    put = (k, a, w, nz) => {
+      const b = new THREE.BufferAttribute(a.slice(0, n * w), w, nz);
+      if (!hold && k !== 'position') lose(b);
+      g.setAttribute(k, b);
+    };
+  put('position', M.p, 3);
+  put('normal', M.n, 4, true);
+  put('aCM', M.c, 4, true);
+  put('aUv', M.u, 2);
+  put('aIB', M.i, 2);
   g.computeBoundingSphere();
   return g;
 }
@@ -384,6 +379,27 @@ export function swap(o, lo, D) {
   duos.push(f);
 }
 export function duo(lo, hi, list, D = 34, far = 420) {
+  if (LITE) {
+    // one version only
+    const a = inst(lo, list);
+    a.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    if (list.length < 4) return [a];
+    const X = list.map((_, i) => {
+      const m = new THREE.Matrix4();
+      a.getMatrixAt(i, m);
+      return m;
+    });
+    duos.push((e) => {
+      let i = 0;
+      for (let k = 0; k < list.length; k++) {
+        const t = list[k];
+        if ((t[0] - e.x) ** 2 + (t[2] - e.z) ** 2 < 0.4 * far * far) a.setMatrixAt(i++, X[k]);
+      }
+      a.count = i;
+      a.instanceMatrix.needsUpdate = true;
+    });
+    return [a];
+  }
   const mk = (M, n) => {
       const o = inst(M, list.slice(0, n));
       o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -446,7 +462,103 @@ export function plan(D) {
     near,
   };
 }
+// Far away on a phone a house is its walls, its roof and a window for every bay. The real one is built when you get near.
+function plainHouse(M, b, D) {
+  const K = A.MAT,
+    h2 = (h) => new THREE.Color(h).convertSRGBToLinear().toArray(),
+    c = h2(b.c || '#a9a396'),
+    m = { brick: K.brick, stucco: K.stucco, wood: K.wood, stone: K.stone }[b.m] ?? K.stucco,
+    tr = [0.62, 0.58, 0.5],
+    gl = [0.05, 0.06, 0.07],
+    rf = [0.13, 0.125, 0.12],
+    quad = (a, e, y0, y1, n, m, c, L) => {
+      const P = [
+        [a[0], y0, a[1]],
+        [e[0], y0, e[1]],
+        [e[0], y1, e[1]],
+        [a[0], y1, a[1]],
+      ];
+      for (const [i, u, v] of [
+        [0, 0, 0],
+        [1, 1, 0],
+        [2, 1, 1],
+        [0, 0, 0],
+        [2, 1, 1],
+        [3, 0, 1],
+      ])
+        M.v(P[i], n, c, [u * L, v * (y1 - y0)], m);
+    };
+  for (const r of b.r) {
+    const [x0, v0, x1, v1, h] = r,
+      z0 = -v1,
+      z1 = -v0,
+      y = b.z || 0,
+      t = y + h;
+    for (const [a, e, n] of [
+      [
+        [x0, z1],
+        [x1, z1],
+        [0, 0, 1],
+      ],
+      [
+        [x1, z0],
+        [x0, z0],
+        [0, 0, -1],
+      ],
+      [
+        [x1, z1],
+        [x1, z0],
+        [1, 0, 0],
+      ],
+      [
+        [x0, z0],
+        [x0, z1],
+        [-1, 0, 0],
+      ],
+    ]) {
+      const L = Math.hypot(e[0] - a[0], e[1] - a[1]);
+      quad(a, e, y - 1, t, n, m, c, L);
+      const nb = Math.min(12, Math.floor(L / 2.6)),
+        nf = Math.min(9, Math.max(1, Math.round(h / 3.6)));
+      if (h < 4 && b.lane) continue;
+      for (let i = 0; i < nb; i++)
+        for (let f = 0; f < nf; f++) {
+          const s = (i + 0.5) / nb,
+            w = 0.5 / L,
+            y0 = y + (f + 0.28) * (h / nf),
+            y1 = y0 + (h / nf) * 0.5,
+            q = (k, o) => [a[0] + (e[0] - a[0]) * k + n[0] * o, a[1] + (e[1] - a[1]) * k + n[2] * o];
+          quad(q(s - w * 1.25, 0.03), q(s + w * 1.25, 0.03), y0 - 0.12, y1 + 0.12, n, K.paint, tr, 1);
+          quad(q(s - w, 0.05), q(s + w, 0.05), y0, y1, n, K.glass, gl, 1);
+        }
+    }
+    for (const [px, pz] of [
+      [x0, z1],
+      [x1, z1],
+      [x1, z0],
+      [x0, z1],
+      [x1, z0],
+      [x0, z0],
+    ])
+      M.v([px, t, pz], [0, 1, 0], rf, [px, pz], K.plain);
+  }
+}
 export function buildChunk(c, near, nw, yearOf, col) {
+  if (LITE) {
+    // where the walls and steps are, with nothing drawn; then the plain version to look at
+    const G = new A.Ghost(),
+      M = new Mesh();
+    G.col = col;
+    for (const b of c.l) {
+      G.id = M.id = b.i;
+      G.lite = true;
+      if (b.i >= nw && !b.lane) b.sidewin = 1;
+      A.building(G, b, near(b), yearOf(b) || 1900);
+      for (const r of b.r) col.push([r[0], -r[3], r[2], -r[1], b.i, b.z + r[4]]);
+      plainHouse(M, b);
+    }
+    return archMesh(M);
+  }
   const M = new Mesh();
   M.col = col;
   for (const b of c.l) {
@@ -460,7 +572,7 @@ export function buildChunk(c, near, nw, yearOf, col) {
 }
 
 // Full detail only for the houses around you, built a piece at a time and swapped in whole
-export function closeUp(D, near, nw, yearOf, scene) {
+export function closeUp(D, near, nw, yearOf, scene, walk) {
   const have = new Map(),
     Q = [],
     g = (b) =>
@@ -477,16 +589,21 @@ export function closeUp(D, near, nw, yearOf, scene) {
   };
   const make = (b) => {
     const M = new Mesh();
-    M.hi = true;
-    M.lite = false;
+    M.hi = !LITE;
+    M.lite = LITE;
     M.id = b.i + 2048;
     M.y0 = b.z;
     A.building(M, b, near(b), yearOf(b) || 1900);
     const o = new THREE.Mesh(toGeometry(M), archMaterial());
     o.receiveShadow = true;
     o.userData.arch = 1;
-    o.userData.n = M.m.length / 3;
+    o.userData.n = M.len / 3;
     tris += o.userData.n;
+    if (LITE) {
+      o.castShadow = true;
+      o.customDepthMaterial = dm;
+      walk?.add(o);
+    }
     scene.add(o);
     have.set(b.i, o);
     flag(b.i, 255);
@@ -504,12 +621,16 @@ export function closeUp(D, near, nw, yearOf, scene) {
       const L = [];
       for (const b of D.b) {
         const d = g(b);
-        if (d < ((b.big ??= b.r.reduce((q, r) => q + (r[2] - r[0] + r[3] - r[1]) * 2, 0) * (b.fl || 2) > 480) ? R * 0.5 : R))
+        if (
+          d <
+          ((b.big ??= b.r.reduce((q, r) => q + (r[2] - r[0] + r[3] - r[1]) * 2, 0) * (b.fl || 2) > 480) && !LITE ? R * 0.5 : R)
+        )
           L.push([d, b]);
         else if (have.has(b.i) && d > R * 1.35) {
           const o = have.get(b.i);
           flag(b.i, 0);
           scene.remove(o);
+          walk?.drop?.(o);
           o.geometry.dispose();
           tris -= o.userData.n;
           have.delete(b.i);
@@ -536,6 +657,7 @@ export function closeUp(D, near, nw, yearOf, scene) {
         const o = have.get(w);
         flag(w, 0);
         scene.remove(o);
+        walk?.drop?.(o);
         o.geometry.dispose();
         tris -= o.userData.n;
         have.delete(w);
@@ -1008,9 +1130,10 @@ const cross = () => {
 export function foliage(T, D, gy, full, SP) {
   // every clump sits on a laser return; fewer, larger clumps far away
   const ATLAS = SP.map,
-    p = b64(T.pb, Int16Array),
-    own = b64(T.own, Int16Array),
-    hg = b64(T.h, Uint8Array),
+    PRE = T.pre,
+    p = b64(T.pb || '', Int16Array),
+    own = b64(T.own || '', Int16Array),
+    hg = b64(T.h || '', Uint8Array),
     EV = /Holly|laurel|Citrus|Lorap/i,
     G = 56,
     C = {},
@@ -1043,7 +1166,9 @@ export function foliage(T, D, gy, full, SP) {
       id,
     ]);
   };
-  for (let i = 0; i < T.n; i++) {
+  const SK = TINY ? 5 : LITE ? 3 : 1,
+    BG = TINY ? 1.75 : LITE ? 1.45 : 1;
+  for (let i = 0; i < T.n; i += SK) {
     const t = T.trees[own[i]];
     let s = t[3];
     if (s === 2) continue;
@@ -1052,13 +1177,13 @@ export function foliage(T, D, gy, full, SP) {
       z = -p[i * 3 + 1] / 30 - 244,
       y = p[i * 3 + 2] / 40,
       iw = Math.abs(x) < 128 && z > -150 && z < 150,
-      k = iw ? 1 : 1.42;
+      k = (iw ? 1 : 1.42) * BG;
     put(x, y, z, s, t, k, own[i] + 1);
     if (s !== 1 && r() < (iw ? 0.5 : 0.75)) put(x + (r() - 0.5) * 1.7, y - r() * 1.1, z + (r() - 0.5) * 1.7, s, t, k, own[i] + 1);
     if (s === 0 && t[4] > 12 && hg[i] / 8 < t[6] * 0.74 && r() < (iw ? 0.16 : 0.34))
       y - t[2] > 4.6 && get(X, x, z, 84).push(x, y - 0.2, z, r());
   }
-  for (const [ti, t] of T.trees.entries())
+  for (const [ti, t] of PRE ? [] : T.trees.entries())
     if (t[7] === 0 && t[3] !== 2) {
       const h = Math.max(2.5, t[6] || t[5] || 4),
         f = [...t];
@@ -1102,8 +1227,8 @@ export function foliage(T, D, gy, full, SP) {
       ]);
     }
   };
-  for (const b of D.bushes) bush(...b);
-  {
+  if (!PRE) for (const b of D.bushes) bush(...b);
+  if (!LITE) {
     const H = new Map(),
       k = (x, y, z) => (Math.floor(x / 1.5) + 400) * 4e6 + (Math.floor(z / 1.5) + 900) * 2000 + Math.floor(y / 1.5) + 30;
     for (const l of Object.values(C))
@@ -1118,7 +1243,7 @@ export function foliage(T, D, gy, full, SP) {
         for (let a = -1; a < 2; a++)
           for (let b = -1; b < 2; b++)
             for (let c = -1; c < 2; c++) n += H.get(k(q[0] + a * 1.5, q[1] + b * 1.5, q[2] + c * 1.5)) || 0;
-        if (n > 11 || q[6] > 5.5 || (q[6] > 0.5 && q[6] < 1.5)) l[j++] = q;
+        if (LITE || n > 11 || q[6] > 5.5 || (q[6] > 0.5 && q[6] < 1.5)) l[j++] = q;
       }
       l.length = j;
     }
@@ -1130,7 +1255,7 @@ export function foliage(T, D, gy, full, SP) {
         for (let a = -1; a < 2; a++)
           for (let b = -1; b < 2; b++)
             for (let c = -1; c < 2; c++) n += H.get(k(l[i] + a * 1.5, l[i + 1] + b * 1.5, l[i + 2] + c * 1.5)) || 0;
-        if (n > 12) o.push(l[i], l[i + 1], l[i + 2], l[i + 3]);
+        if (LITE || n > 12) o.push(l[i], l[i + 1], l[i + 2], l[i + 3]);
       }
       X[key] = o;
     }
@@ -1209,28 +1334,36 @@ export function foliage(T, D, gy, full, SP) {
       return l;
     };
   let count = 0;
-  for (const l of Object.values(C)) {
-    if (!l.length) continue;
-    sh(l);
-    const n = l.length,
-      P = new Float32Array(n * 3),
-      N = new Int8Array(n * 4),
-      S = new Float32Array(n * 4),
-      K = new Float32Array(n),
+  for (const l of PRE ? PRE.leaves : Object.values(C)) {
+    let P, N, S, I;
+    if (PRE) ({ P, N, S, I } = l);
+    else {
+      if (!l.length) continue;
+      sh(l);
+      const n = l.length;
+      P = new Float32Array(n * 3);
+      N = new Int8Array(n * 4);
+      S = new Float32Array(n * 4);
       I = new Float32Array(n);
+      l.forEach((q, i) => {
+        P.set([q[0], q[1], q[2]], i * 3);
+        N.set([q[3] * 127, q[4] * 127, q[5] * 127], i * 4);
+        S.set([q[6], q[7], q[8], q[9]], i * 4);
+        I[i] = q[10] || 0;
+      });
+      globalThis.BAKE?.leaves.push({ P, N, S, I });
+    }
+    const n = I.length,
+      K = new Float32Array(n);
     let cx = 0,
       cy = 0,
       cz = 0;
-    l.forEach((q, i) => {
-      P.set([q[0], q[1], q[2]], i * 3);
-      N.set([q[3] * 127, q[4] * 127, q[5] * 127], i * 4);
-      S.set([q[6], q[7], q[8], q[9]], i * 4);
+    for (let i = 0; i < n; i++) {
       K[i] = i / n;
-      I[i] = q[10] || 0;
-      cx += q[0];
-      cy += q[1];
-      cz += q[2];
-    });
+      cx += P[i * 3];
+      cy += P[i * 3 + 1];
+      cz += P[i * 3 + 2];
+    }
     count += n;
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', pos);
@@ -1249,6 +1382,7 @@ export function foliage(T, D, gy, full, SP) {
     o.userData = { n, c: g.boundingSphere.center };
     out.push(o);
   }
+  for (const l of Object.values(C)) l.length = 0;
   // Spanish moss, live oaks only
   const ma = [],
     mu = [];
@@ -1309,7 +1443,8 @@ export function foliage(T, D, gy, full, SP) {
     ),
     mv = new THREE.Float32BufferAttribute(mu, 2);
   foliage.kit.moss = { mm, mp, mn, mv };
-  const moss = Object.entries(X).map(([k, l]) => {
+  if (globalThis.BAKE) BAKE.moss = Object.entries(X).map(([k, l]) => [k, new Float32Array(l)]);
+  const moss = (PRE ? PRE.moss : Object.entries(X)).map(([k, l]) => {
     const g = new THREE.InstancedBufferGeometry(),
       [x, z] = k.split(',').map(Number);
     g.setAttribute('position', mp);
@@ -1338,17 +1473,15 @@ export function foliage(T, D, gy, full, SP) {
   };
 }
 export function wood(T) {
-  const b = b64(T.b, Int16Array),
+  const PRE = T.pre,
+    b = b64(T.b || '', Int16Array),
     C = {},
     S = 84,
     get = (x, z) => {
       const k = Math.floor(x / S) + ',' + Math.floor(z / S);
       return (
         C[k] ||
-        (C[k] = [
-          [[], [], [], []],
-          [[], [], [], []],
-        ])
+        (C[k] = [0, 1].map(() => [new Grow(), new Grow(Int8Array, 127), new Grow(Uint8Array, 255), new Grow(Uint16Array)]))
       );
     };
   const tube = ([P, N, K, I], k, A, B, r0, r1, c, id = 0) => {
@@ -1384,7 +1517,7 @@ export function wood(T) {
   };
   const E = [],
     nd = new Map(),
-    ky = (p) => p.map((v) => Math.round(v * 40)).join(),
+    ky = (p) => ((Math.round(p[0] * 40) + 40000) * 120000 + Math.round(p[2] * 40) + 60000) * 4000 + Math.round(p[1] * 40) + 1000,
     V = {
       d: (a, b) => {
         const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
@@ -1397,7 +1530,9 @@ export function wood(T) {
         return d.map((x) => x / l);
       },
     };
-  for (let i = 0; i < T.nb; i++) {
+  const THIN = (LITE ? (TINY ? 0.11 : 0.07) : 0) * 1000;
+  for (let i = 0; i < (PRE ? 0 : T.nb); i++) {
+    if (b[i * 8 + 6] < THIN) continue;
     const o = i * 8,
       g = (j) => b[o + j] / 40,
       A = [g(0), g(2), (-g(1) * 4) / 3 - 244],
@@ -1436,16 +1571,22 @@ export function wood(T) {
       t1 = F.o ? V.n(e.d, F.o.d) : e.d,
       big = e.r0 > 0.2,
       foot = !S.i && e.A[1] < e.B[1] && big,
-      k = e.r0 > 0.25 ? 14 : e.r0 > 0.12 ? 8 : e.r0 > 0.075 ? 6 : 3,
-      ts = foot
-        ? [0, 0.05, 0.11, 0.2, 0.34, 0.52, 0.76, 1]
-        : e.r0 > 0.25
-          ? [0, 0.2, 0.4, 0.6, 0.8, 1]
+      k = LITE ? (e.r0 > 0.25 ? 7 : e.r0 > 0.12 ? 4 : 3) : e.r0 > 0.25 ? 14 : e.r0 > 0.12 ? 8 : e.r0 > 0.075 ? 6 : 3,
+      ts = LITE
+        ? foot
+          ? [0, 0.11, 0.4, 1]
           : e.r0 > 0.12
-            ? [0, 0.12, 0.3, 0.7, 0.88, 1]
-            : e.r0 > 0.075
-              ? [0, 0.2, 0.8, 1]
-              : [0, 0.5, 1],
+            ? [0, 0.5, 1]
+            : [0, 1]
+        : foot
+          ? [0, 0.05, 0.11, 0.2, 0.34, 0.52, 0.76, 1]
+          : e.r0 > 0.25
+            ? [0, 0.2, 0.4, 0.6, 0.8, 1]
+            : e.r0 > 0.12
+              ? [0, 0.12, 0.3, 0.7, 0.88, 1]
+              : e.r0 > 0.075
+                ? [0, 0.2, 0.8, 1]
+                : [0, 0.5, 1],
       ph = e.A[0] * 7.1 + e.A[2] * 3.3,
       wob = big ? 0 : L * 0.035,
       c = e.r0 > 0.12 ? [0.105, 0.088, 0.07] : [0.085, 0.072, 0.056];
@@ -1488,7 +1629,7 @@ export function wood(T) {
         return [n.map((v, j) => p[j] + v * r * lo), foot ? V.n(n, [0, fl * 0.55, 0]) : n];
       });
     });
-    if (e.r1 > 0.09) {
+    if (e.r1 > 0.09 && !LITE) {
       const T = t1,
         l = R[R.length - 1];
       for (const [z, q] of [
@@ -1526,10 +1667,11 @@ export function wood(T) {
       B2 = new Map(),
       bk = (x, z) => Math.floor(x / 6) + 4096 * Math.floor(z / 6);
     for (const e of E) (kids.get(e.a) || kids.set(e.a, []).get(e.a)).push(e);
-    T.trees.forEach((t, i) => {
-      const k = bk(t[0], -t[1]);
-      (B2.get(k) || B2.set(k, []).get(k)).push([t[0], -t[1], i + 1]);
-    });
+    if (!PRE)
+      T.trees.forEach((t, i) => {
+        const k = bk(t[0], -t[1]);
+        (B2.get(k) || B2.set(k, []).get(k)).push([t[0], -t[1], i + 1]);
+      });
     for (const e of E) {
       if (nd.get(e.a)?.i) continue;
       let d = 4,
@@ -1552,8 +1694,9 @@ export function wood(T) {
       }
     }
   }
+  if (LITE) for (let i = E.length; i--;) if (E[i].r0 < (TINY ? 0.11 : 0.07)) E.splice(i, 1);
   for (const e of E) limb(get(e.A[0], e.A[2])[e.r0 < 0.075 ? 1 : 0], e);
-  for (const [ti, t] of T.trees.entries()) {
+  for (const [ti, t] of PRE ? [] : T.trees.entries()) {
     const W = get(t[0], -t[1])[0];
     if (t[3] === 2) {
       const h = palmH(t);
@@ -1605,42 +1748,31 @@ export function wood(T) {
   wood.kit = bm;
   wood.dep = bendMat(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), 'id');
   const out = [];
-  for (const [k, L] of Object.entries(C))
-    L.forEach((l, th) => {
-      if (!l[0].length) return;
-      const [x, z] = k.split(',').map(Number),
-        g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(l[0], 3));
-      g.setAttribute(
-        'normal',
-        new THREE.BufferAttribute(
-          Int8Array.from(l[1], (v) => v * 127),
-          3,
-          true,
-        ),
-      );
-      g.setAttribute(
-        'color',
-        new THREE.BufferAttribute(
-          Uint8Array.from(l[2], (v) => v * 255),
-          3,
-          true,
-        ),
-      );
-      g.setAttribute('aT', new THREE.BufferAttribute(Float32Array.from(l[3]), 1));
-      g.computeBoundingSphere();
-      /* drop the lists */ l[0] = l[1] = l[2] = l[3] = null;
-      for (const a in g.attributes)
-        g.attributes[a].onUpload(function () {
-          this.array = null;
-        });
-      const o = new THREE.Mesh(g, bm);
-      o.customDepthMaterial = wood.dep;
-      o.castShadow = !th;
-      o.receiveShadow = true;
-      o.userData = { thin: th, c: V3((x + 0.5) * S, 6, (z + 0.5) * S) };
-      out.push(o);
-    });
+  const parts =
+    PRE?.wood ||
+    Object.entries(C).flatMap(([k, L]) =>
+      L.map((l, th) => ({ k, th, P: l[0].done, N: l[1].done, K: l[2].done, I: l[3].done })).filter((q) => q.P.length),
+    );
+  if (globalThis.BAKE) BAKE.wood = parts.map((q) => ({ ...q }));
+  for (const { k, th, P, N, K, I } of parts) {
+    const [x, z] = k.split(',').map(Number),
+      g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N, 3, true));
+    g.setAttribute('color', new THREE.BufferAttribute(K, 3, true));
+    g.setAttribute('aT', new THREE.BufferAttribute(I, 1));
+    g.computeBoundingSphere();
+    for (const a in g.attributes) lose(g.attributes[a]);
+    const o = new THREE.Mesh(g, bm);
+    o.customDepthMaterial = wood.dep;
+    o.castShadow = !th;
+    o.receiveShadow = true;
+    o.userData = { thin: th, c: V3((x + 0.5) * S, 6, (z + 0.5) * S) };
+    out.push(o);
+  }
+  parts.length = 0;
+  E.length = 0;
+  nd.clear();
   return {
     list: out,
     lod(e) {
@@ -2404,9 +2536,11 @@ export function sky() {
 }
 export function lampMap(D) {
   const c = document.createElement('canvas');
-  c.width = 1400;
-  c.height = 4096;
+  const LK = LITE ? 0.5 : 1;
+  c.width = 1400 * LK;
+  c.height = 4096 * LK;
   const x = c.getContext('2d');
+  x.scale(LK, LK);
   x.fillStyle = '#000';
   x.fillRect(0, 0, 1400, 4096);
   x.globalCompositeOperation = 'lighter';
@@ -2423,7 +2557,7 @@ export function lampMap(D) {
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  return LITE ? letGo(t) : t;
 }
 export function signTex() {
   const c = document.createElement('canvas');

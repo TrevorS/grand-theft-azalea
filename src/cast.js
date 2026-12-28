@@ -1,6 +1,7 @@
 // Real bodies: MakeHuman people and CC0 clothes, moved by the same recordings. Joints are worked out here, skinning runs on the graphics card.
 import * as THREE from 'three';
 import { U, NOISE, BUMP, patch } from './world.js';
+import { src, letGo, LITE as SM } from './lean.js';
 const depthOf = (m, body) =>
   patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), body);
 const { min, max, cos, sin, hypot, floor, random } = Math,
@@ -19,7 +20,7 @@ export async function loadCast(lite) {
             if (!r.ok) throw 0;
             return r.arrayBuffer();
           }),
-          new Promise((r, j) => tl.load('cast/' + n + '.webp', r, undefined, j)),
+          new Promise((r, j) => tl.load(src('cast/' + n + '.webp'), (t) => r(SM ? letGo(t) : t), undefined, j)),
         ]);
         t.flipY = false;
         t.colorSpace = THREE.SRGBColorSpace;

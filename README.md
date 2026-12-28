@@ -41,7 +41,23 @@ The phone has apps for picking up passengers or getting a ride (Goober), renting
 
 With the drone up, you hang from it. W A S D flies, Q and E turn, Space and C go up and down, Shift goes fast, the mouse or arrows aim the camera, the wheel zooms, L follows your car, O orbits, V switches view, P takes a photo, R records a video and K brings it back.
 
-On a phone, use the on-screen stick and buttons. A computer with a graphics card gives the best picture. The game lowers its own quality when frames run slow.
+### On a phone
+
+Put your left thumb down anywhere on that side to walk or steer. The buttons for whatever you are doing are under your right thumb, dragging the view looks around, and two fingers zoom. Menu, then Controls, has the rest:
+
+| Setting | Does |
+| --- | --- |
+| Tilt to drive and fly | Turn the phone like a wheel. In a plane, tilt to bank and bring the top edge toward you to climb. However you hold it on the runway is level |
+| Look by moving the phone | Turn the phone to look around, on foot or with the drone |
+| Shake for car or radio | On foot, calls your car. Driving, changes the station |
+| Rumble | Crashes, curbs, brick, thunder and landings. Vibration on Android, a low hum from the speaker on an iPhone |
+| Steering, gas pedal, buttons, look speed | Arrows instead of sliding, automatic gas, left-handed, slower or faster |
+
+To keep it on your Home Screen, open it in Safari, tap Share, then Add to Home Screen. In Chrome, use Install app. It then opens full screen, and once you have played a part of town it works there without a connection.
+
+A controller works too, and rumbles on a computer or an Android phone.
+
+A computer with a graphics card gives the best picture. The game lowers its own quality when frames run slow.
 
 ## Run it locally
 
@@ -58,6 +74,9 @@ Then go to http://localhost:8000. three.js loads from a CDN, so you need to be o
 | Path | Holds |
 | --- | --- |
 | `src/app.js` | Start-up, the main loop, the interface |
+| `src/touch.js`, `src/feel.js` | Touch controls, tilt, shake, and rumble |
+| `src/lean.js`, `m/` | The smaller version for phones: half-size pictures and trees grown ahead of time |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Home Screen app and offline play |
 | `src/world.js`, `src/rt.js`, `src/post.js` | Materials, traced light, film look |
 | `src/city.js`, `src/signals.js` | Street network, traffic, driving physics, collisions |
 | `src/auto.js` | Self-driving: the line, the speeds, and who goes first |
@@ -85,6 +104,7 @@ Then go to http://localhost:8000. three.js loads from a CDN, so you need to be o
 | `data/` | Map data, ready for the game |
 | `data/county.*`, `data/stars.json` | The wider county and the star catalog |
 | `tools/south/` | The scripts that made `data/so` from public downloads |
+| `tools/phone/` | `grow.py` remakes `m/`. Run `stamp.py` after changing any map, picture or model, so installed copies fetch it |
 | `tools/test/smoke.py` | Loads the game in headless Chrome and checks nothing broke |
 
 ## How the big effects work

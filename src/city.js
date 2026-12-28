@@ -5,6 +5,7 @@ const WET = WU.uWet,
 import { trolleyHi, carriageHi } from './props.js';
 // Streets that work: lanes, junctions, traffic, people on foot, the player on foot and at the wheel.
 import * as THREE from 'three';
+import { LITE } from './lean.js';
 import { U } from './world.js';
 import * as X from './actors.js';
 import { phase } from './signals.js';
@@ -275,6 +276,9 @@ export class Walk {
     if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
     const s = o.geometry.boundingSphere.clone().applyMatrix4(M || o.matrixWorld);
     this.m.push({ o, M, x: s.center.x, z: s.center.z, r: s.radius });
+  }
+  drop(o) {
+    this.m = this.m.filter((q) => q.o !== o);
   }
   add(o) {
     o.traverse((q) => {
@@ -584,7 +588,7 @@ export function sim(D, T, net, solids, gy, scene, opt) {
     HC = { sedan: 26, hatch: 20, suv: 26, pickup: 16, cabrio: 6, van: 12 },
     matH = X.carMaterial(0, 1),
     matG = X.carMaterial(0, 1, 1);
-  for (const t of types) {
+  for (const t of LITE ? ['cabrio'] : types) {
     const c = hiCar(SPEC[t]);
     HF[t] = X.fleet(c.body, HC[t], matH, { geo: c.glass, mat: matG });
     scene.add(HF[t]);
@@ -647,11 +651,16 @@ export function sim(D, T, net, solids, gy, scene, opt) {
   {
     const cell = new Map(),
       key = (x, z) => floor(x / 8) + floor(z / 8) * 4096;
+    // only the squares that have a parked car in or next to them matter
+    for (const c of cars) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) cell.set(key(c.x + i * 8, c.z + j * 8), []);
     for (const l of net.lanes)
       for (let s = 0; s <= l.len; s += 1.5) {
-        const p = laneAt(l, s),
-          k = key(p[0], p[1]);
-        (cell.get(k) || cell.set(k, []).get(k)).push(p);
+        const p = laneAt(l, s);
+        if (abs(p[0]) > 420 || p[1] > 860) {
+          s += 30;
+          continue;
+        }
+        cell.get(key(p[0], p[1]))?.push(p);
       }
     const ok = [];
     for (const c of cars) {

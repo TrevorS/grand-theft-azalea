@@ -32,9 +32,12 @@ import { dj } from './dj.js';
 import { peanuts } from './peanuts.js';
 import { hurricane } from './storm.js';
 import { selfDrive } from './auto.js';
+import { feel, rough, rumble } from './feel.js';
+import { LITE, TINY, TOUCH, SMALL, DIED, stage, survived, picture, src, grown } from './lean.js';
 import { Near, flow } from './flow.js';
 import { glow } from './glow.js';
 import { breakable } from './fell.js';
+import { touchUI } from './touch.js';
 import { lively } from './lively.js';
 import { title } from './title.js';
 import { gps } from './gps.js';
@@ -42,15 +45,22 @@ import { southPlaces } from './places_south.js';
 
 const $ = (i) => document.getElementById(i),
   Q = new URLSearchParams(location.search),
-  touch = matchMedia('(pointer:coarse)').matches,
-  small = Math.min(innerWidth, innerHeight) < 560,
-  LITE = touch && small,
+  touch = TOUCH,
+  small = SMALL,
   still = matchMedia('(prefers-reduced-motion:reduce)').matches,
   { sin, cos, PI, min, max, abs, hypot, atan2 } = Math,
   ss = THREE.MathUtils.smoothstep,
   lerp = THREE.MathUtils.lerp;
+const letGoNow = (t) => {
+  const s = t.source.data;
+  if (t.version > 0 && s) {
+    renderer.initTexture(t);
+    t.source.data = { width: s.width, height: s.height };
+  }
+};
 const say = (t, p) => {
     $('lt').textContent = t;
+    stage(t);
     document.querySelector('#load i').style.setProperty('--p', p + '%');
   },
   get = async (n) => {
@@ -67,7 +77,7 @@ renderer.shadowMap.autoUpdate = !LITE;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.info.autoReset = false;
-let pr = min(devicePixelRatio, LITE ? 1.5 : 1.75);
+let pr = min(devicePixelRatio, TINY ? 0.9 : LITE ? (small ? 1.25 : 1) : 1.75);
 const scene = new THREE.Scene(),
   cam = new THREE.PerspectiveCamera(58, 1, 0.12, 60000),
   orbit = new OrbitControls(cam, $('c'));
@@ -83,7 +93,7 @@ scene.fog = new THREE.FogExp2('#b9c8d2', 0.0016);
 const sun = new THREE.DirectionalLight('#fff', 3),
   hemi = new THREE.HemisphereLight('#bcd3e6', '#5c5443', 1);
 sun.castShadow = true;
-sun.shadow.mapSize.setScalar(LITE ? 2048 : 4096);
+sun.shadow.mapSize.setScalar(TINY ? 1024 : LITE ? 1536 : 4096);
 sun.shadow.bias = -0.0004;
 scene.add(sun, sun.target);
 const st = {
@@ -151,6 +161,7 @@ const boxes = [],
   snd = sound(),
   yearOf = (b) => b.j.hist?.y || b.j.parcel?.y || 0,
   rest = [];
+rumble.speaker(snd.hum);
 const P = {
   x: 33.5,
   z: -42.6,
@@ -610,7 +621,7 @@ async function county() {
   const pic = (n, srgb) =>
     new Promise((r, j) =>
       new THREE.TextureLoader().load(
-        'data/' + n,
+        src('data/' + n),
         (t) => {
           t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
           t.anisotropy = 8;
@@ -661,24 +672,11 @@ async function build() {
     }
   });
   const net = (NET = network(D));
-  const tl = new THREE.TextureLoader(),
-    tex = (n, srgb) =>
-      new Promise((r, j) =>
-        tl.load(
-          'img/' + n,
-          (t) => {
-            t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-            t.anisotropy = 8;
-            r(t);
-          },
-          undefined,
-          j,
-        ),
-      );
+  const tex = (n, srgb, hold) => picture('img/' + n, { srgb, hold });
   say('Loading the aerial photo', 14);
   [U.tAir.value, U.tGround.value, U.tSky.value, U.tZone.value] = await Promise.all([
     tex('aerial.jpg', 1),
-    tex('ground.png'),
+    tex('ground.png', 0, 1),
     tex('sky.png'),
     tex('zone.png'),
   ]);
@@ -736,12 +734,12 @@ async function build() {
       await tick();
     }
   }
-  near = K.closeUp(D, pl.near, D.nw, yearOf, scene);
+  near = K.closeUp(D, pl.near, D.nw, yearOf, scene, LITE ? walk : null);
   if (!LITE) {
     near.set(20, 45);
     near.tick(P, 14);
     await tick();
-  }
+  } else near.set(TINY ? 26 : 48, TINY ? 55 : 80);
   scene.add(walk.add(K.landmarks(D, gy, boxes)));
   for (const o of K.steeples(gy)) scene.add(walk.add(o));
   {
@@ -761,13 +759,17 @@ async function build() {
   scene.add(ground);
   for (const o of K.streets(D, gy)) scene.add(o);
   say('Growing trees from laser returns', 56);
-  T = await get('trees');
+  {
+    const pre = await grown();
+    T = pre ? { trees: pre.trees, pre, n: 0, nb: 0 } : await get('trees');
+  }
   await tick();
   field();
   await tick();
-  const SPR = sprites(renderer);
+  const SPR = sprites(renderer, T.pre?.sprite);
   leaf = K.foliage(T, D, gy, !LITE, SPR);
   wd = K.wood(T);
+  T.pre = T.pb = T.own = T.h = T.b = null;
   {
     const far = await tex('../data/so/far.jpg', 1);
     SO = new South({ J: D.J, D, net, gy0: E.g0, scene, LITE, tex, SPR, far });
@@ -825,6 +827,7 @@ async function build() {
   net.sig = new Map((D.sig || []).map((s, i) => [s.n, i]));
   {
     const f = surface(U.tGround.value.image);
+    if (LITE) letGoNow(U.tGround.value);
     D.surf = (x, z) => (z > 780 ? SO.soft(x, z) : f(x, z));
   }
   solids = new Solids(D, T, boxes);
@@ -870,12 +873,14 @@ async function build() {
   city.opt.onCrash = (k) => {
     if (BK?.hit(k)) k.felled = 1;
     const d = hypot(k.x - (P.car?.x ?? P.x), k.z - (P.car?.z ?? P.z));
+    if (d < 30) feel(k.J * 0.09 * (1 - d / 30), 90 + min(260, k.J * 32), [40, 30, min(160, 20 + k.J * 14)]);
     snd.crash(k.J / (1 + d * 0.05), k.c ? 'car' : k.s?.k === 't' ? 'tree' : k.s?.b || k.s?.o ? 'wall' : 'post');
     LV.crash(k);
   };
   city.opt.onKnock = (p, v) => {
     LV.knock(p);
     snd.crash(min(2, v * 0.2), 'post');
+    feel(min(0.6, v * 0.06), 70);
     PLAY.crash(v * 0.5);
   };
   city.opt.onDodge = (p) => LV.dodge(p);
@@ -908,7 +913,7 @@ async function build() {
   D.at = (n) => SO.at(n);
   {
     const c = document.createElement('canvas'),
-      im = (await tex('../data/so/map.jpg', 1)).image;
+      im = (await tex('../data/so/map.jpg', 1, 1)).image;
     c.width = im.width / 2;
     c.height = im.height / 2;
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
@@ -1008,6 +1013,15 @@ async function build() {
   });
   FW = flow({ R: renderer, near: NW, scene, patch: K.patch, U, solids });
   GL = glow({ R: renderer, near: NW });
+  if (touch)
+    TC = touchUI({
+      ...{ $, I, act, st, P, C, toast, still },
+      AU: () => AU,
+      PL: () => PL,
+      PLAY: () => PLAY,
+      DR: () => DR,
+      home: HOME,
+    });
   HU = hurricane({
     ...{ scene, cam, D, P, C, st, snd, toast, gy, solids, TR, PH, PLAY, $, city, RV, LITE, still },
     dark: () => 1 - ss(sunD.y, -0.12, 0.16),
@@ -1729,6 +1743,10 @@ addEventListener('keyup', (e) => {
   delete I.k[KEY(e)];
   I.k.Shift = e.shiftKey;
 });
+renderer.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  $('lost').hidden = false;
+});
 addEventListener('blur', () => {
   I.k = {};
   I.pads = {};
@@ -1806,7 +1824,7 @@ cv.addEventListener('pointerdown', (e) => {
 cv.addEventListener('pointermove', (e) => {
   const d = I.drag;
   if (!d || d[4] !== e.pointerId || st.mode === 'sky') return;
-  const k = touch ? 0.0062 : 0.0042;
+  const k = touch ? 0.0062 * (TC?.look || 1) : 0.0042;
   if (st.mode === 'drone') {
     DRG[0] += (e.clientX - d[2]) * k * 0.8;
     DRG[1] -= (e.clientY - d[3]) * k * 0.7;
@@ -1852,61 +1870,10 @@ cv.addEventListener(
   },
   { passive: false },
 );
-{
-  const s = $('stick'),
-    n = s.firstElementChild;
-  let id = null;
-  const mv = (e) => {
-    const r = s.getBoundingClientRect(),
-      R = r.width / 2;
-    let x = (e.clientX - r.left - R) / R,
-      y = (e.clientY - r.top - R) / R;
-    const l = hypot(x, y);
-    if (l > 1) {
-      x /= l;
-      y /= l;
-    }
-    I.sx = x;
-    I.sy = -y;
-    n.style.transform = `translate(${x * R * 0.62}px,${y * R * 0.62}px)`;
-  };
-  s.addEventListener('pointerdown', (e) => {
-    id = e.pointerId;
-    s.setPointerCapture(id);
-    snd.start();
-    mv(e);
-  });
-  s.addEventListener('pointermove', (e) => {
-    if (e.pointerId === id) mv(e);
-  });
-  const up = () => {
-    id = null;
-    I.sx = I.sy = 0;
-    n.style.transform = '';
-  };
-  s.addEventListener('pointerup', up);
-  s.addEventListener('pointercancel', up);
-  for (const b of $('pads').children) {
-    const k = b.dataset.k;
-    b.addEventListener('pointerdown', (e) => {
-      b.setPointerCapture(e.pointerId);
-      if (k === 'f') act('f');
-      else if (st.mode === 'plane') I.pads[{ turnL: 'up', turnR: 'down', run: 'brake' }[k]] = 1;
-      else I.pads[k === 'turnL' ? 'q' : k === 'turnR' ? 'e' : P.car && st.mode !== 'drone' ? 'space' : 'Shift'] = 1;
-    });
-    const u = () => {
-      delete I.pads.q;
-      delete I.pads.e;
-      delete I.pads.space;
-      delete I.pads.Shift;
-      delete I.pads.up;
-      delete I.pads.down;
-      delete I.pads.brake;
-    };
-    b.addEventListener('pointerup', u);
-    b.addEventListener('pointercancel', u);
-  }
-}
+let TC = null;
+// on its own site the game can live on the home screen and keep its files on the phone
+const HOME = top === self && /github\.io$|^localhost$|^127\./.test(location.hostname) && 'serviceWorker' in navigator;
+if (HOME && !Q.has('still') && !Q.has('nosw')) navigator.serviceWorker.register('sw.js').catch(() => {});
 const pad = () => {
   const g = [...(navigator.getGamepads?.() || [])].find(Boolean);
   if (!g) return null;
@@ -2107,19 +2074,12 @@ function ui() {
   $('bSky').hidden = dn;
   $('split').hidden = !k || !h;
   $('bSky').textContent = k ? 'Street view' : 'Sky view';
-  $('stick').hidden = $('pads').hidden = !(touch && (s || dn || st.mode === 'plane') && h);
   $('gauge').hidden = !P.car;
   $('dock').classList.toggle('drop', s);
   if (k && h) $('dock').hidden = false;
   else if (!h || !$('bMenu').ariaPressed || $('bMenu').ariaPressed === 'false') $('dock').hidden = true;
   $('bMenu').hidden = $('bGuide').hidden = $('bMap').hidden = k || dn;
   if (!s && PLAY?.S.photo) PLAY.photo(false);
-  const pb = $('pads').children;
-  const pl = st.mode === 'plane';
-  pb[0].textContent = pl ? 'Power' : dn ? 'Up' : 'Look left';
-  pb[1].textContent = pl ? 'Less' : dn ? 'Down' : 'Look right';
-  pb[2].textContent = pl ? 'Brake' : dn ? 'Fast' : P.car ? 'Brake' : 'Run';
-  pb[3].textContent = pl ? 'Get out' : dn ? 'Land' : P.car ? 'Get out' : 'Car';
   AU?.ui();
   hints();
 }
@@ -2448,8 +2408,10 @@ function street(dt) {
     slip = r.slip;
     U1.soft = r.soft;
     U1.brick = r.brick;
+    rough(r.brick ? 1 : r.soft ? 0.7 : 0, P.sp, dt);
     if (r.kick) {
       snd.step(1 + r.kick * 3);
+      feel(min(0.55, 0.15 + r.kick * 0.5), 45, 14, 0.7);
       if (!still) C.shake = min(0.5, C.shake + r.kick * 0.22);
     }
     if (r.impact > 1.2) {
@@ -2582,6 +2544,7 @@ function street(dt) {
     if (P.vy <= 0 && (P.y < g0 || (!P.air && P.y < g0 + 0.5))) {
       if (P.air && P.vy < -2.5) {
         snd.step(2);
+        feel(min(0.5, -P.vy * 0.05), 50);
         if (!still) C.dip = min(0.16, -P.vy * 0.024);
       }
       P.y = P.air || P.y < g0 - 0.6 ? g0 : max(g0 - 0.3, P.y + (g0 - P.y) * min(1, dt * 16));
@@ -2853,7 +2816,7 @@ const setQ = (v) => {
       g.geometry.instanceCount = 24000 * [0.3, 0.7, 1][v];
     });
   if (city) city.opt.hi = [20, 38, 50][v];
-  if (near) near.set([5, 20, 30][v], [16, 45, 62][v]);
+  if (near) LITE ? near.set(TINY ? 26 : 48, TINY ? 55 : 80) : near.set([5, 20, 30][v], [16, 45, 62][v]);
   sun.castShadow = true;
 };
 st.speed = 0;
@@ -2887,6 +2850,7 @@ function advance(dt, now) {
     }
   }
   honkT -= dt;
+  TC?.step(dt);
   let slip = 0;
   if (st.clock && st.mode !== 'intro' && st.mode !== 'title') {
     {
@@ -2932,7 +2896,10 @@ function advance(dt, now) {
   if (raining && (thT -= dt) < 0) {
     thT = (7 + Math.random() * 12) * (1 - 0.55 * hz);
     if (!still) flash = 1;
-    snd.thunder(0.4 + Math.random() * 0.6);
+    const k = 0.4 + Math.random() * 0.6;
+    snd.thunder(k);
+    // felt when it is heard, not when it flashes
+    if (k > 0.55) setTimeout(() => feel(k * 0.55, 700, [90, 60, 140, 80, 60]), (1 - k) * 3000 + 60);
   }
   flash *= Math.exp(-dt * 7);
   hemi.intensity = (LK.hemi ?? hemi.intensity) * (1 + flash * 5 * hz);
@@ -3475,6 +3442,9 @@ const skip = () => {
       return GL;
     },
     nearStep,
+    get TC() {
+      return TC;
+    },
     RT: RTU,
     get BK() {
       return BK;
@@ -3630,9 +3600,23 @@ const skip = () => {
   draw();
   say('Ready', 100);
   TI.ready();
+  if (DIED && LITE) {
+    const p = document.createElement('p');
+    p.id = 'tD';
+    p.textContent = `Last time the phone ran out of memory (“${DIED}”), so this is the lighter version.`;
+    $('tT').after(p);
+  }
   if (test) return;
   // the rest of the county arrives while you look at the title
-  setTimeout(() => county().catch((e) => console.error(e)), 1500);
+  setTimeout(
+    function go() {
+      // on a phone it waits until the game itself is up and settled
+      if (LITE && (st.mode === 'title' || st.mode === 'intro')) return setTimeout(go, 4000);
+      county().catch((e) => console.error(e));
+    },
+    LITE ? 9000 : 1500,
+  );
+  setTimeout(survived, 15000);
   requestAnimationFrame((t) => {
     last = t;
     loop(t);

@@ -1943,7 +1943,7 @@ export function places(D) {
 
 // ---- everything together
 export async function river(O, E, scene, LITE, tex) {
-  const map = await tex('outer.jpg', 1),
+  const map = await tex('outer.jpg', 1, 1),
     S = { E, map };
   map.anisotropy = 4;
   scene.add(land(E, map));

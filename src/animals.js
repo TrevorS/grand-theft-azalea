@@ -10,9 +10,15 @@ const geo = (f, extra) => {
   const M = new Mesh();
   f(M);
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(M.p, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(M.n, 3));
-  g.setAttribute('aK', new THREE.Float32BufferAttribute(M.m, 1));
+  g.setAttribute('position', new THREE.BufferAttribute(M.p.slice(0, M.len * 3), 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(M.n.slice(0, M.len * 4), 4, true));
+  g.setAttribute(
+    'aK',
+    new THREE.BufferAttribute(
+      Float32Array.from({ length: M.len }, (_, i) => M.c[i * 4 + 3]),
+      1,
+    ),
+  );
   return g;
 };
 function herd(g, n, vert, frag, key) {

@@ -1,6 +1,7 @@
 // The city comes apart. Trees go over from the root or snap at the trunk, poles lean and take the wires with them,
 // roofs shed shingles, and what lands in the water floats. Sixteen big things can be down at once; the bend is done on
 // the graphics card, so a tree of ten thousand leaves falls as cheaply as a signpost.
+import { feel } from './feel.js';
 import * as THREE from 'three';
 const { sin, cos, atan2, min, max, abs, hypot, random, PI, floor, exp, sqrt, asin } = Math,
   clamp = (x, a, b) => min(b, max(a, x)),
@@ -176,6 +177,7 @@ export function breakable({ scene, T, D, SO, gy, solids, P, C, city, cam, snd, F
       cs = cos(f.dir),
       len = (f.h - f.hb) * sin(f.a) * (f.kind === 'tree' ? 0.72 : 1);
     snd.crash(5 * big * exp(-d / 60), 'tree');
+    feel(big * exp(-d / 25) * 0.9, 380, [120, 40, 60]);
     if (!still) C.shake = max(C.shake, (0.7 * big) / (1 + d * 0.08));
     // the trunk is in the road now: for you, for the cars, and for the water
     if (f.a > 1)

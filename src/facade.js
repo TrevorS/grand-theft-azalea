@@ -973,9 +973,9 @@ HI.door = (M, F, o, q) => {
     g,
   );
   {
-    const n = M.u.length - 12,
+    const n = M.len * 2 - 12,
       u = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1];
-    for (let i = 0; i < 12; i++) M.u[n + i] = u[i];
+    if (n >= 0) for (let i = 0; i < 12; i++) M.u[n + i] = u[i] * 100;
   }
   const B = (p, r, y, z, d0, d1, m = paint, k = t) => box(M, F, p, r, y, z, d0, d1, m, k);
   if (dh < h1 - 0.1) {

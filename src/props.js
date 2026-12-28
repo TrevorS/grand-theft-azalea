@@ -55,13 +55,7 @@ export function sheet(M, R, m, c, o = {}) {
             [1, 1],
             [1, 0],
           ]) {
-        M.p.push(...R[i + y][j + x]);
-        M.n.push(...nr[i + y][j + x]);
-        M.c.push(...c);
-        M.u.push((j + x) * 0.1, (i + y) * 0.1);
-        M.m.push(m);
-        M.i.push(M.id);
-        M.b.push(M.base);
+        M.v(R[i + y][j + x], nr[i + y][j + x], c, [(j + x) * 0.1, (i + y) * 0.1], m);
       }
 }
 export const turn = (M, x, y, z, pr, n, m, c, fl) => {

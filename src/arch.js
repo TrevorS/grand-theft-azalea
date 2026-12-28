@@ -40,26 +40,50 @@ const rnd = () => {
   return seed / 2147483647;
 };
 
+const GR = new Uint8Array(1025);
+for (let i = 0; i < 1025; i++) GR[i] = Math.sqrt(i / 1024) * 255 + 0.5;
+const clamp16 = (v) => (v > 32000 ? 32000 : v < -32000 ? -32000 : v);
+// corners go straight into the form the graphics card reads, 28 bytes each
 export class Mesh {
-  constructor() {
-    this.p = [];
-    this.n = [];
-    this.c = [];
-    this.u = [];
-    this.m = [];
-    this.i = [];
+  constructor(n = 3072) {
+    this.len = 0;
     this.id = 0;
     this.base = 0;
-    this.b = [];
+    this.size(n);
+  }
+  size(n) {
+    const o = this,
+      g = (T, w, a) => {
+        const b = new T(n * w);
+        if (a) b.set(a.subarray(0, o.len * w));
+        return b;
+      };
+    o.p = g(Float32Array, 3, o.p);
+    o.n = g(Int8Array, 4, o.n);
+    o.c = g(Uint8Array, 4, o.c);
+    o.u = g(Int16Array, 2, o.u);
+    o.i = g(Int16Array, 2, o.i);
+    o.cap = n;
   }
   v(p, n, c, u, m) {
-    this.p.push(p[0], p[1], p[2]);
-    this.n.push(n[0], n[1], n[2]);
-    this.c.push(c[0], c[1], c[2]);
-    this.u.push(u[0], u[1]);
-    this.m.push(m);
-    this.i.push(this.id);
-    this.b.push(this.base);
+    const k = this.len;
+    if (k >= this.cap) this.size(Math.ceil(this.cap * 1.6));
+    this.len = k + 1;
+    const a = k * 3,
+      b = k * 4,
+      d = k * 2;
+    this.p[a] = p[0];
+    this.p[a + 1] = p[1];
+    this.p[a + 2] = p[2];
+    this.n[b] = n[0] * 127;
+    this.n[b + 1] = n[1] * 127;
+    this.n[b + 2] = n[2] * 127;
+    for (let j = 0; j < 3; j++) this.c[b + j] = GR[(Math.min(1, Math.max(0, c[j])) * 1024) | 0];
+    this.c[b + 3] = m;
+    this.u[d] = clamp16(u[0] * 100);
+    this.u[d + 1] = clamp16(u[1] * 100);
+    this.i[d] = this.id;
+    this.i[d + 1] = this.base * 100;
   }
   poly(pts, uvs, m, c) {
     // flat convex polygon, counter-clockwise from outside
@@ -1909,19 +1933,21 @@ export function lathe(M, x, y, z, pr, n, m, c, u = 1) {
         q = [p(b, r0, h0), p(a, r0, h0), p(a, r1, h1), p(b, r1, h1)];
       if (r0 < 1e-3) q.splice(0, 2, p(a, 0, h0));
       else if (r1 < 1e-3) q.splice(2, 2, p(a, 0, h1));
-      const s = M.n.length;
+      const s = M.len;
       M.poly(q, null, m, c);
       const dh = h1 - h0,
         dr = r1 - r0,
         l = Math.hypot(dh, dr) || 1;
-      for (let k = s; k < M.n.length; k += 3) {
+      for (let j = s; j < M.len; j++) {
+        const k = j * 3,
+          e = j * 4;
         const X = M.p[k] - x,
           Z = M.p[k + 2] - z,
           d = Math.hypot(X, Z),
           t = d < 1e-3 ? (a + b) / 2 : Math.atan2(Z, X);
-        M.n[k] = (Math.cos(t) * dh) / l;
-        M.n[k + 1] = -dr / l;
-        M.n[k + 2] = (Math.sin(t) * dh) / l;
+        M.n[e] = ((Math.cos(t) * dh) / l) * 127;
+        M.n[e + 1] = (-dr / l) * 127;
+        M.n[e + 2] = ((Math.sin(t) * dh) / l) * 127;
       }
     }
   }
@@ -2082,3 +2108,11 @@ export function column2(M, x, y, z, h, c, metal) {
   bar(M, F, [0.25, t - y + 1.35, 0], [0.55, t - y + 1.95, 0.1], 0.13, copper, metal || '#4f6a60');
 }
 export { col, P as at };
+
+// the same building work with nothing drawn, for the parts of it that are only about where the walls and steps are
+export class Ghost extends Mesh {
+  constructor() {
+    super(4);
+  }
+  v() {}
+}

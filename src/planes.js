@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Shape } from './shape.js';
 import { U } from './world.js';
+import { feel } from './feel.js';
 const { sin, cos, PI, hypot, atan2, max, min, abs, round, exp, sign, sqrt, asin } = Math,
   clamp = (x, a, b) => min(b, max(a, x)),
   wrap = (a) => atan2(sin(a), cos(a)),
@@ -426,6 +427,7 @@ export function planes({ scene, cam, CO, gy, solids, P, st, snd, toast, input, $
     shake = 1;
     wreckT.t = 1.2;
     snd.crash?.(9, 'car');
+    feel(1, 420, [160, 40, 120, 40, 60]);
     toast(why);
   }
   function step(dt) {
@@ -574,6 +576,7 @@ export function planes({ scene, cam, CO, gy, solids, P, st, snd, toast, input, $
       if (!o.gnd) {
         snd.tire?.(1);
         shake = max(shake, down * 0.12);
+        feel(0.25 + down * 0.1, 110, [30, 40, 20]);
         A.land = { v: round(down * 197), t: 5 };
         const r = R.find((r) => {
           const dx = x - r.p[0],
@@ -669,10 +672,18 @@ export function planes({ scene, cam, CO, gy, solids, P, st, snd, toast, input, $
     X.stroke();
     // what to do next, in a few words
     let m = '';
+    const { fly } = document.documentElement.dataset;
     if (o.gnd && sp < 3 && o.thr < 0.1)
-      m = matchMedia('(pointer:coarse)').matches ? 'Hold Power, then pull the stick down' : 'Hold <kbd>W</kbd> for power';
+      m = !fly ? 'Hold <kbd>W</kbd> for power' : fly === 'stick' ? 'Slide Power up, then pull the stick down' : 'Slide Power up';
     else if (o.gnd && sp < o.K.vs * 1.15) m = o.thr > 0.6 ? 'Keep it straight' : '';
-    else if (o.gnd) m = 'Pull up with <kbd>↓</kbd>';
+    else if (o.gnd)
+      m = !fly
+        ? 'Pull up with <kbd>↓</kbd>'
+        : fly === 'stick'
+          ? 'Pull the stick down'
+          : fly === 'toward'
+            ? 'Tip the top edge toward you'
+            : 'Tip the top edge away from you';
     else if (sp < o.K.vs * 1.08) m = '<b>Too slow.</b> Nose down, more power';
     else {
       let best = null,

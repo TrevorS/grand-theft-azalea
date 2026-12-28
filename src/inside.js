@@ -1,6 +1,7 @@
 // Rooms you can walk into: a hall with stairs, parlors and bedrooms for houses, a floor of trade for shops, a nave for churches.
 // Built on the spot behind the real front door, to the real floor heights and window openings, so the street stays in view.
 import * as THREE from 'three';
+import { LITE } from './lean.js';
 import { U } from './world.js';
 const { min, max, abs, sin, cos, PI, floor, hypot, round } = Math,
   cl = (x, a, b) => min(b, max(a, x)),
@@ -71,18 +72,18 @@ export function matArray(cb) {
   const a = new Image(),
     b = new Image();
   let n = 0;
-  const S = 512,
+  const S = LITE ? 256 : 512,
     go = () => {
       if (++n < 2) return;
-      const L = (a.height / S) | 0,
+      const L = (a.height / 512) | 0,
         k = document.createElement('canvas');
       k.width = S;
-      k.height = a.height;
+      k.height = L * S;
       const x = k.getContext('2d', { willReadFrequently: true });
-      x.drawImage(a, 0, 0);
-      const d = x.getImageData(0, 0, S, a.height).data;
-      x.drawImage(b, 0, 0, S, a.height);
-      const h = x.getImageData(0, 0, S, a.height).data;
+      x.drawImage(a, 0, 0, S, L * S);
+      const d = x.getImageData(0, 0, S, L * S).data;
+      x.drawImage(b, 0, 0, S, L * S);
+      const h = x.getImageData(0, 0, S, L * S).data;
       for (let i = 3; i < d.length; i += 4) d[i] = h[i - 3];
       const t = new THREE.DataArrayTexture(new Uint8Array(d.buffer), S, S, L);
       t.format = THREE.RGBAFormat;
