@@ -754,6 +754,37 @@ export function sound() {
         );
     },
     // a thump, the panels folding, then whatever was hit: glass, bark or brick
+    // wood giving way: a few sharp reports, then the groan of it coming over
+    crack(k = 1, d = 0) {
+      if (!A) return;
+      const at = t(),
+        g = Math.min(1, k) * Math.exp(-d / 70),
+        O = BUS.cars;
+      if (g < 0.02) return;
+      for (let i = 0, q = at; i < 7; i++) {
+        hit(q, 0.03 + Math.random() * 0.04, g * (0.5 + Math.random() * 0.6), 900 + Math.random() * 1900, 'bandpass', O);
+        q += 0.02 + Math.random() ** 2 * 0.34;
+      }
+      tone(130, at + 0.15, 1.1, g * 0.22, 'sawtooth', O, 0.2, 62);
+      hit(at + 0.5, 1.5, g * 0.35, 2600, 'highpass', O);
+    },
+    // a live wire on wet road
+    zap(d = 0) {
+      if (!A) return;
+      const at = t(),
+        g = Math.exp(-d / 45);
+      if (g < 0.03) return;
+      tone(120, at, 0.16, g * 0.5, 'square', BUS.cars, 0.002, 118);
+      for (let i = 0; i < 5; i++) hit(at + Math.random() * 0.16, 0.02, g * 0.6, 4200, 'highpass', BUS.cars);
+    },
+    // tin and slate coming down somewhere
+    clatter(d = 0) {
+      if (!A) return;
+      const at = t(),
+        g = 0.5 * Math.exp(-d / 40);
+      for (let i = 0; i < 6; i++)
+        hit(at + 0.6 + Math.random() * 0.9, 0.05, g * Math.random(), 1500 + Math.random() * 2500, 'bandpass', BUS.cars);
+    },
     crash(v, k = 'car') {
       if (!A) return;
       const at = t(),

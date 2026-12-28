@@ -2,6 +2,7 @@
 // Ground, bridge decks, roof heights and tree crowns come from the laser survey; streets from OpenStreetMap;
 // outlines from Overture Maps; colour from the 2025 aerial photo. Windows, doors, porches and signs are drawn by rule.
 import * as THREE from 'three';
+import { bend, bendMat } from './fell.js';
 import { patch, NOISE, BUMP, U, b64, foliage, wood, palms } from './world.js';
 import { RTU } from './rt.js';
 import { addDoor, DOORS } from './inside.js';
@@ -210,6 +211,7 @@ const houseMat = () =>
       userData: { k: 'shs' },
     }),
     (s) => {
+      bend(s, '');
       vin(s, 'attribute vec2 aU;attribute vec4 aT;varying vec2 vQ;varying vec4 vT;', 'vQ=aU;vT=aT;');
       s.fragmentShader = s.fragmentShader.replace(
         '#include <color_fragment>',
@@ -2984,7 +2986,7 @@ export class South {
         f.box(-0.12, 0.12, -2.7, -2.2, 9.0, 9.06, M.LAMP, WHT);
       }),
     });
-    K.wire = new THREE.LineBasicMaterial({ color: '#15181a', transparent: true, opacity: 0.55 });
+    K.wire = bendMat(new THREE.LineBasicMaterial({ color: '#15181a', transparent: true, opacity: 0.55 }), 'wire');
     const gc = document.createElement('canvas');
     gc.width = gc.height = 64;
     const X = gc.getContext('2d'),
@@ -3058,6 +3060,7 @@ export class South {
     K.crownM = patch(
       Object.assign(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), { userData: { ch: 1, k: 'scr' } }),
       (s) => {
+        bend(s, '');
         s.vertexShader = s.vertexShader
           .replace(
             '#include <common>',
@@ -3208,6 +3211,7 @@ export class South {
         );
       });
       o.computeBoundingSphere();
+      o.customDepthMaterial = wood.dep;
       o.castShadow = o.receiveShadow = true;
       b.m.add(o);
     }

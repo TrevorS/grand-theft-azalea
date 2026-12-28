@@ -1,6 +1,7 @@
 // The camera: temporal accumulation, lit air, contact shading, bloom, flare, auto exposure, motion blur, grading.
 import * as THREE from 'three';
 import { RTU, LIBA } from './rt.js';
+import { GLOW } from './glow.js';
 const IGN = `float ig(vec2 p,float f){return fract(52.9829189*fract(dot(p+5.588238*f,vec2(.06711056,.00583715))));}`;
 export function post(R, lite, U) {
   const H = THREE.HalfFloatType,
@@ -52,12 +53,13 @@ export function post(R, lite, U) {
     // air you can see: marched through the sun's shadow map, street lamps and headlights
     vol: mk(
       { d: null, iv: M4(), sm: null, sM: M4(), den: 0.01, night: 0, fg: new THREE.Color(), eye: new THREE.Vector3(), storm: 0 },
-      `#include <packing>\nuniform vec3 uHead[2],uHeadD;uniform float uHeadOn,uTime;${LIBA}\nuniform sampler2D d,sm;uniform mat4 iv,sM;uniform float den,night,storm;uniform vec3 eye;float hg(float c,float g){float k=1.+g*g-2.*g*c;return (1.-g*g)/(k*sqrt(k));}float nn(vec3 p){vec3 q=sin(p*.31+vec3(uTime*.13,0.,uTime*.09))+sin(p.zxy*.73-uTime*.11)*.5;return .75+.17*(q.x+q.y+q.z);}
+      `#include <packing>\nuniform vec3 uHead[2],uHeadD;uniform float uHeadOn,uTime;${LIBA}\n${GLOW}\nuniform sampler2D d,sm;uniform mat4 iv,sM;uniform float den,night,storm;uniform vec3 eye;float hg(float c,float g){float k=1.+g*g-2.*g*c;return (1.-g*g)/(k*sqrt(k));}float nn(vec3 p){vec3 q=sin(p*.31+vec3(uTime*.13,0.,uTime*.09))+sin(p.zxy*.73-uTime*.11)*.5;return .75+.17*(q.x+q.y+q.z);}
       void main(){float z=texture2D(d,v).r;vec4 q=iv*vec4(v*2.-1.,z*2.-1.,1.);vec3 P=q.xyz/q.w,r=P-eye;float L=length(r);r/=L;float far=min(L,uQ>1.5?150.:110.);int N=uQ>1.5?30:16;float j=ign(gl_FragCoord.xy),T=1.;vec3 s=vec3(0.);float ph=hg(dot(r,uSunD),.68)*.62+.38,t0=0.;for(int i=0;i<30;i++){if(i>=N)break;float a=(float(i)+1.)/float(N),t1=far*a*a*.85+far*a*.15,dt=t1-t0,t=t0+dt*j;t0=t1;vec3 p=eye+r*t;float gh=rtH(p.xz),y=max(0.,p.y-gh);float de=den*exp(-y*.055)*nn(p);
       vec4 c=sM*vec4(p,1.);c.xyz/=c.w;float sh;vec4 F=textureLod(tSunF,rtUv(p.xz),0.);if(min(min(c.x,c.y),min(1.-c.x,1.-c.y))>0.&&c.z<1.)sh=step(c.z-.0006,unpackRGBAToDepth(textureLod(sm,c.xy,0.)))*F.b;else sh=smoothstep(-.4,.6,y-F.r)*F.g*F.b;
       vec3 l=uSunI*.09*sh*ph+giR(vec3(p.x,y,p.z),vec3(0.))*.5;
       if(night>.01){for(int k=0;k<2;k++){vec4 lp=lampAt(p,k);vec3 e=lp.xyz-p;float d2=dot(e,e);if(d2<700.)l+=mix(vec3(1.,.58,.25)*62.,vec3(1.,.7,.4)*200.,lp.w)*night*.055/(d2+1.1)*(1.-d2/700.);}}
       if(uHeadOn>.01){for(int k=0;k<2;k++){vec3 e=p-uHead[k];float ln=length(e),cc=dot(e/ln,uHeadD);l+=vec3(1.,.93,.82)*smoothstep(.93,.995,cc)*7.*uHeadOn/(ln*ln*.12+6.)*smoothstep(70.,30.,ln);}}
+      if(uRC.w>0.){vec2 rd;l+=rcA(p.xz,rd).rgb*.85*exp(-max(0.,p.y-uRG-2.5)*.3);}
       float x=exp(-de*dt);s+=T*(1.-x)*l;T*=x;}gl_FragColor=vec4(s,T);}`,
       { ...RTU, uHead: U.uHead, uHeadD: U.uHeadD, uHeadOn: U.uHeadOn, uTime: U.uTime },
     ),

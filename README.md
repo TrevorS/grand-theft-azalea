@@ -8,6 +8,8 @@ There is a story, too. Your cousin Magnolia is getting married in Forsyth Park o
 
 **Play it:** https://trevors.github.io/grand-theft-azalea/
 
+**Weather does things here.** Rain runs down the gutters and pools in the low spots. The surge comes up River Street, bends around the buildings and floats the parked cars. In a gale, trees come down, power poles take their wires with them, and roofs lose shingles. You can also knock over a small tree or a lamp post with your car.
+
 It is a parody with no violence in it. People step out of the way, and nobody gets carjacked.
 
 ## Controls
@@ -59,6 +61,9 @@ Then go to http://localhost:8000. three.js loads from a CDN, so you need to be o
 | `src/world.js`, `src/rt.js`, `src/post.js` | Materials, traced light, film look |
 | `src/city.js`, `src/signals.js` | Street network, traffic, driving physics, collisions |
 | `src/auto.js` | Self-driving: the line, the speeds, and who goes first |
+| `src/flow.js` | Moving water: the shallow water equations, solved on the graphics card over the 384 m around you |
+| `src/glow.js` | Night light: every lamp, headlight and lit window, spread by radiance cascades |
+| `src/fell.js` | Falling trees and poles, roof debris, sparks, and things that float |
 | `src/wreck.js` | Dents, broken lamps, shaken trees and people tumbling |
 | `src/lively.js`, `src/talk.js` | Street life: pairs and groups, errands, parking, porches and yard work, onlookers, and what people say |
 | `src/storm.js` | The story, the hurricane, the surge and the wedding |
@@ -81,6 +86,15 @@ Then go to http://localhost:8000. three.js loads from a CDN, so you need to be o
 | `data/county.*`, `data/stars.json` | The wider county and the star catalog |
 | `tools/south/` | The scripts that made `data/so` from public downloads |
 | `tools/test/smoke.py` | Loads the game in headless Chrome and checks nothing broke |
+
+## How the big effects work
+
+- **Water.** A grid of 512 by 512 cells follows you. Each cell knows the ground height from the laser survey and whether a wall stands there. Every step works out how much water crosses each edge, so water speeds up in narrow streets and slows on open ground. The surge level, the river and the rain feed it, and cars push it.
+- **Light.** The street around you is drawn as a small plan of lights and obstacles. Short rays packed close together and long rays spread apart carry light across it, so a headlight throws a shadow behind a parked car. The cost stays the same however many lights there are. The method is Alexander Sannikov's [radiance cascades](https://github.com/Raikiri/RadianceCascadesPaper).
+- **The hurricane.** One shape in the sky, with an eye, a wall and spiral bands, turning around its own centre. The eye is about a mile across, so it is much smaller than a real one.
+- **Falling trees.** Every branch and leaf knows which tree it belongs to, and the graphics card tips the whole tree at once.
+
+The water and light need WebGL 2 with float textures. Where those are missing, the game uses a flat flood.
 
 The scripts for the downtown and county data are not here. They grew over many passes and read some city records that can't be shared.
 

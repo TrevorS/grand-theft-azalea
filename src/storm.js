@@ -29,6 +29,11 @@ export function hurricane(X) {
       rate: 0.05,
       dir: 0, // where the wind blows to, as an angle in the game's x and z
       surge: 0,
+      hk: 0,
+      hd: 17000,
+      hx: 1e5,
+      hz: 0,
+      hr: 0.6,
       lv: null,
       sr: 0.01,
       gust: 0,
@@ -144,6 +149,7 @@ export function hurricane(X) {
     return m;
   };
   // ---- the sea where it should not be
+  const O0 = { vx: 0, vz: 0 };
   const sea = (() => {
     const g = new THREE.PlaneGeometry(5200, 5200, 1, 1).rotateX(-PI / 2),
       m = patch(
@@ -157,11 +163,11 @@ export function hurricane(X) {
           s.fragmentShader = s.fragmentShader
             .replace(
               '#include <common>',
-              `#include <common>\nvarying vec3 vSg;uniform float uTime;float sh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh(i),sh(i+vec2(1,0)),f.x),mix(sh(i+vec2(0,1)),sh(i+vec2(1,1)),f.x),f.y);}float sw(vec2 p){return sn(p*.35+uTime*vec2(.7,.3))*.6+sn(p*1.1-uTime*vec2(.5,.9))*.3+sn(p*3.1+uTime*1.6)*.12;}`,
+              `#include <common>\nvarying vec3 vSg;uniform float uTime;uniform vec4 uFl;float sh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float sn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sh(i),sh(i+vec2(1,0)),f.x),mix(sh(i+vec2(0,1)),sh(i+vec2(1,1)),f.x),f.y);}float sw(vec2 p){return sn(p*.35+uTime*vec2(.7,.3))*.6+sn(p*1.1-uTime*vec2(.5,.9))*.3+sn(p*3.1+uTime*1.6)*.12;}`,
             )
             .replace(
               '#include <color_fragment>',
-              'float w0=sw(vSg.xz);diffuseColor.rgb*=.7+.5*w0;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.54,.5),smoothstep(.74,.86,w0)*.5);',
+              'if(uFl.w>.5){vec2 fq=vSg.xz-uFl.xy;if(min(fq.x,fq.y)>.4&&max(fq.x,fq.y)<uFl.z-.4)discard;}float w0=sw(vSg.xz);diffuseColor.rgb*=.7+.5*w0;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.54,.5),smoothstep(.74,.86,w0)*.5);',
             )
             .replace(
               '#include <normal_fragment_maps>',
@@ -890,7 +896,7 @@ export function hurricane(X) {
     wedding,
     word: () => (S.hint ? PLAN[S.ch].word : ''),
     // depth of water over the ground at a place
-    depth: (x, z) => (S.surge > 0.02 ? max(0, sea.position.y - gy(x, z)) : 0),
+    depth: (x, z) => S.flow?.depth(x, z) ?? (S.surge > 0.02 ? max(0, sea.position.y - gy(x, z)) : 0),
     step(dt) {
       S.t += dt;
       if (cT > 0 && (cT -= dt) <= 0) card.classList.remove('on');
@@ -903,6 +909,19 @@ export function hurricane(X) {
       if (S.film) S.s = S.film.s;
       else S.s += cl(S.to - S.s, -S.rate * dt, S.rate * dt);
       S.surge += cl((S.lv == null ? 0 : max(0, S.lv - RV.level - 12)) - S.surge, -S.sr * dt, S.sr * dt);
+      // where the middle of it is: out at sea, then bearing down, then right on top of you
+      {
+        const eye = S.film ? !!S.film.love : S.on && S.ch === 4,
+          far = eye ? 260 : 17000 - 14300 * min(1, S.s * 1.15),
+          p = cam.position;
+        S.hk += cl((eye || S.s > 0.14 ? 1 : 0) - S.hk, -dt * 0.25, dt * (S.film ? 9 : 0.25));
+        if (S.hk < 0.01) S.hd = far;
+        S.hd += (far - S.hd) * (1 - exp(-dt * (S.film ? 9 : 0.35)));
+        const b = -0.45 + S.dir;
+        S.hx = p.x + cos(b) * S.hd;
+        S.hz = p.z + sin(b) * S.hd;
+        S.hr -= dt * 0.011;
+      }
       const s = S.s,
         g = sin(S.t * 0.63) * 0.5 + sin(S.t * 1.7 + 1) * 0.3 + sin(S.t * 3.9 + 2) * 0.2;
       S.gust = s * (0.72 + 0.34 * g);
@@ -952,8 +971,11 @@ export function hurricane(X) {
       }
       if (P.car && S.deep > 0.12) {
         const k = exp(-dt * min(1.6, S.deep * 1.5));
-        P.car.vx *= k;
-        P.car.vz *= k;
+        // the current takes the car with it, more so the deeper it stands
+        const f = S.flow?.at || O0,
+          b = min(1, S.deep * 1.4);
+        P.car.vx = f.vx * b + (P.car.vx - f.vx * b) * k;
+        P.car.vz = f.vz * b + (P.car.vz - f.vz * b) * k;
       }
       if (!P.car && !P.in && st.mode === 'street') {
         const k = max(0, S.gust - 0.35) * 1.7 * dt;
@@ -966,6 +988,12 @@ export function hurricane(X) {
         if (S.deep > 0.3) {
           P.vx *= exp(-dt * S.deep * 4);
           P.vz *= exp(-dt * S.deep * 4);
+          const f = S.flow?.at || O0,
+            k = min(1, S.deep) * 0.7 * dt;
+          if (!solids.push(P.x + f.vx * k, P.z + f.vz * k, 0.35)) {
+            P.x += f.vx * k;
+            P.z += f.vz * k;
+          }
         }
       }
       // most people have better sense than you

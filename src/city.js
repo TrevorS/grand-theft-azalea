@@ -397,7 +397,12 @@ export class Solids {
   near(x, z) {
     const L = this.near0(x, z),
       q = this.rails?.near(x, z);
-    return q?.length ? L.concat(q) : L;
+    let F = q?.length ? L.concat(q) : L;
+    if (this.fell?.length) {
+      const f = this.fell.filter((o) => abs(o.x - x) < 9 && abs(o.z - z) < 9);
+      if (f.length) F = F.concat(f);
+    }
+    return F;
   }
   near0(x, z) {
     if (this.county?.out(x, z)) return this.county.near(x, z);

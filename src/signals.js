@@ -91,6 +91,7 @@ export function signals(D, gy, boxes) {
     o.rotation.set(0, q.h + Math.PI, 0);
     o.updateMatrix();
     const p = new THREE.Vector3(q.x, q.y, q.z).applyMatrix4(o.matrix);
+    q.w = [p.x - sin(q.h) * 0.7, p.z - cos(q.h) * 0.7, q.i];
     o.position.copy(p);
     o.updateMatrix();
     m.setMatrixAt(i, o.matrix);
@@ -120,6 +121,9 @@ export function signals(D, gy, boxes) {
         m.setColorAt(i, K.setRGB(c[0] * b, c[1] * b, c[2] * b));
       });
       m.instanceColor.needsUpdate = true;
+      this.on = H.filter(
+        (q, i) => q.y > 3.5 && (phase(t, q.k, q.ax) === 0 ? q.i === 2 : phase(t, q.k, q.ax) === 1 ? q.i === 1 : q.i === 0),
+      ).map((q) => q.w);
     },
   };
 }

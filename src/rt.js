@@ -13,6 +13,9 @@ export const RTU = {
   tSkyE: u(null),
   tPrev: u(null),
   tLP2: u(null),
+  tRC: u(null),
+  uRC: u(new THREE.Vector4(0, 0, 192, 0)),
+  uRG: u(0),
   uLW: u(V3(1e6, 0, 1024)),
   uPVP: u(new THREE.Matrix4()),
   uPrevOn: u(0),
@@ -22,7 +25,7 @@ export const RTU = {
   uFr: u(0),
 };
 export const LIBA = `
-uniform highp sampler2D tSunF,tG0,tG1,tSkyE,tPrev,tLP,tLP2;uniform vec3 uLW;uniform mat4 uPVP;uniform float uPrevOn,uQ,uFr;uniform vec3 uSunD,uSunI;
+uniform highp sampler2D tSunF,tG0,tG1,tSkyE,tPrev,tLP,tRC;uniform vec4 uRC;uniform float uRG;uniform vec3 uLW;uniform mat4 uPVP;uniform float uPrevOn,uQ,uFr;uniform vec3 uSunD,uSunI;
 vec3 rtP=vec3(0.);
 float ign(vec2 p){return fract(52.9829189*fract(dot(p+5.588238*uFr,vec2(.06711056,.00583715))));}
 float rth(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -39,7 +42,7 @@ vec2 e=max(vec2(-350.,-1268.)-q,q-vec2(350.,780.));return smoothstep(-6.,14.,max
 vec3 giO(vec3 n){vec3 s=rtSky(normalize(vec3(n.x,max(n.y,0.)*.8+.55,n.z)),6.);vec3 g=vec3(.16,.16,.12)*(uSunI*.3183*max(uSunD.y,0.)+rtSky(vec3(0.,1.,0.),6.)*.8);s=mix(vec3(dot(s,vec3(.3,.59,.11))),s,.42)*vec3(1.05,1.,.94);return mix(g*1.25,s,.5+.5*n.y)*.92;}
 vec3 gi(vec3 p,vec3 n){float o=rtOut(p.xz);if(o>.999)return giO(n);vec3 q=p;q.y-=rtH(p.xz);vec3 g=giR(q,n);return o>0.?mix(g,giO(n),o):g;}
 float rtSunR(vec3 p){vec4 s=textureLod(tSunF,rtUv(p.xz),0.);return mix(smoothstep(-.4,.6,p.y-s.r)*mix(s.g,1.,smoothstep(7.,14.,p.y)),1.,rtOut(p.xz))*s.b;}
-vec4 lampAt(vec3 w,int k){if(w.z>780.){vec2 l=(w.xz-uLW.xy)/uLW.z;if(k>0||min(l.x,l.y)<0.||max(l.x,l.y)>=1.)return vec4(1e5);vec4 t=texelFetch(tLP2,ivec2(l*256.),0);return vec4(t.xyz,step(.7,t.w));}vec2 q=clamp(rtUv(w.xz),vec2(0.),vec2(.9999))*vec2(350.,1024.);ivec2 c=ivec2(q);vec4 t=texelFetch(tLP,c,0);vec2 o=k==0?t.xy:t.zw;float b=step(50.,o.x);o.x-=100.*b;return vec4(float(c.x)*2.-349.+o.x,rtH(w.xz)+mix(3.62,8.,b),779.-float(c.y)*2.+o.y,b);}
+vec4 lampAt(vec3 w,int k){if(w.z>780.){vec2 l=(w.xz-uLW.xy)/uLW.z;if(k>0||min(l.x,l.y)<0.||max(l.x,l.y)>=1.)return vec4(1e5);ivec2 li=ivec2(l*256.);int lk=li.y*256+li.x;vec4 t=texelFetch(tRC,ivec2(lk&511,256+(lk>>9)),0);t.xz+=uLW.xy+(vec2(li)+.5)*uLW.z/256.;return vec4(t.xyz,step(.7,t.w));}vec2 q=clamp(rtUv(w.xz),vec2(0.),vec2(.9999))*vec2(350.,1024.);ivec2 c=ivec2(q);vec4 t=texelFetch(tLP,c,0);vec2 o=k==0?t.xy:t.zw;float b=step(50.,o.x);o.x-=100.*b;return vec4(float(c.x)*2.-349.+o.x,rtH(w.xz)+mix(3.62,8.,b),779.-float(c.y)*2.+o.y,b);}
 `;
 export const LIBB = `
 uniform highp sampler2D tW;uniform sampler2D tWC;
@@ -263,6 +266,14 @@ function noise3() {
 }
 const CLOUD = `uniform highp sampler3D tN;uniform float uCT,uCov;
 float cden(vec3 p,bool hi){float h=clamp((p.y-1050.)/1500.,0.,1.);vec3 q=p+vec3(uCT*9.,0.,uCT*3.);float wx=textureLod(tN,vec3(q.xz/15000.,.31),0.).r*.6+textureLod(tN,vec3(q.xz/5200.,.72),0.).r*.55;float cv=smoothstep(1.-uCov,1.35-uCov,wx);if(cv<.01)return 0.;float g=smoothstep(0.,.09,h)*smoothstep(.25+.75*cv,.12+.3*cv,h);vec4 n=textureLod(tN,q/2600.,0.);float b=n.r*.75+n.g*.35;float d=clamp((b*g-(1.-cv)*.52-.2)*2.6,0.,1.);if(hi&&d>0.){vec4 e=textureLod(tN,q/520.+vec3(0.,-uCT*.004,0.),0.);d=clamp(d-(1.-(e.g*.6+e.b*.4))*.34*(1.-d),0.,1.);}return d;}`;
+// The hurricane, as a shape in the air. It turns around its own centre: an eye open to the sky, a wall around it that
+// leans back as it climbs, and long arms of cloud winding out for miles. Scaled down so the eye is about a mile across.
+const HUR = `uniform vec4 uHur;uniform vec3 uCamP;uniform float uHk;
+float hden(vec3 p,bool hi){vec2 q=p.xz-uHur.xy;float r=length(q)+1.,h=p.y;if(h>9400.||h<0.)return 0.;float th=atan(q.y,q.x)-uHur.z,lr=log(r/900.),cs=cos(uHur.z),sn=sin(uHur.z);vec2 q2=vec2(q.x*cs+q.y*sn,-q.x*sn+q.y*cs);
+vec4 n=textureLod(tN,vec3(lr*.8+h*.00005,h/3100.+th*.09,th*.1591549*4.),0.);float ri=980.+h*.46+n.g*420.;float inn=smoothstep(ri-90.,ri+200.,r);if(inn<=0.)return 0.;
+float top=mix(9200.,5200.,smoothstep(.7,2.6,lr)),bs=mix(-420.,620.,smoothstep(.8,1.7,lr))+n.b*160.;float g=smoothstep(bs,bs+320.,h)*smoothstep(top,top*.7,h);if(g<=0.)return 0.;
+float arm=.5+.5*cos(2.*th-lr*4.6),wall=smoothstep(1.5,.7,lr-h*.00009),cv=max(wall,smoothstep(.18,.8,arm)*.92);
+float d=clamp((n.r*.85+n.b*.35)*g*inn*1.25-(1.-cv)*.62-.2,0.,1.);if(hi&&d>0.){vec4 e=textureLod(tN,vec3(q2/1500.,h/780.+uCT*.0006),0.),f=textureLod(tN,vec3(q2/430.,h/300.-uCT*.003),0.);d=clamp(d-(1.-(e.g*.55+e.b*.25+f.g*.2))*.62*(1.-d*.6),0.,1.);}return min(1.,d*2.4);}`;
 export function rays(R, skySrc, tex) {
   // everything that updates light, a slice per frame
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1),
@@ -302,6 +313,9 @@ export function rays(R, skySrc, tex) {
       uAmbB: u(V3()),
       uHor: u(V3()),
       uFlash: u(0),
+      uHur: u(new THREE.Vector4(1e5, 0, 0, 0)),
+      uHk: u(0),
+      uCamP: u(V3()),
     },
     sunF = rt(700, 2048),
     gi = [0, 1].map(() => rt(176, 3078, { count: 2 })),
@@ -327,9 +341,14 @@ export function rays(R, skySrc, tex) {
     ),
     cl: mk(
       { ...RTU, ...cu },
-      `${LIB}\n${CLOUD}\nuniform float uStorm,uLow,uDay,uFlash;uniform vec3 uAmbT,uAmbB,uHor;float hg(float c,float g){float k=1.+g*g-2.*g*c;return (1.-g*g)/(12.566*k*sqrt(k));}void main(){float az=(v.x-.5)*6.2831853,el=v.y*v.y*1.5708;vec3 d=vec3(cos(az)*cos(el),sin(el),sin(az)*cos(el));if(d.y<.012){o0=vec4(0.);return;}const float E=900000.;float a=E*d.y,t0=sqrt(a*a+2.*E*1050.)-a,t1=sqrt(a*a+2.*E*2550.)-a;t1=min(t1,t0+9000.);vec3 L=uSunD;float st=(t1-t0)/44.,t=t0+st*ign(gl_FragCoord.xy),T=1.;vec3 c=vec3(0.);float co=dot(d,L),ph=mix(hg(co,.72),hg(co,-.2),.35)*3.2+.09;float dd=0.,wt=0.;
+      `${LIB}\n${CLOUD}\n${HUR}\nuniform float uStorm,uLow,uDay,uFlash;uniform vec3 uAmbT,uAmbB,uHor;float hg(float c,float g){float k=1.+g*g-2.*g*c;return (1.-g*g)/(12.566*k*sqrt(k));}
+    vec4 storm3(vec3 d){vec3 o=vec3(uCamP.x,max(uCamP.y,2.),uCamP.z),L=uSunD,c=vec3(0.);float j=ign(gl_FragCoord.xy),T=1.,far=min(19000.,(9400.-o.y)/max(d.y,.02)),co=dot(d,L),ph=mix(hg(co,.7),hg(co,-.2),.4)*3.2+.09,dd=0.,wt=0.;
+    for(int i=0;i<72;i++){float a=(float(i)+j)/72.,t=far*pow(a,1.55),st=far*1.55*pow(max(a,.004),.55)/72.;vec3 p=o+d*t;p.y+=t*t/1.8e6;float e=hden(p,true);if(e>.004){float s=0.,h=170.;vec3 q=p;for(int k=0;k<5;k++){q+=L*h;s+=hden(q,false)*h;h*=1.8;}float be=exp(-s*.0024)*.75+exp(-s*.0005)*.25,y=clamp(p.y/9000.,0.,1.);vec3 S=uSunI*be*(1.-.5*exp(-e*4.))*ph+mix(uAmbB*.42,uAmbT*1.15,smoothstep(.02,.75,y))*(.4+.6*y)+vec3(.03,.037,.056)*(1.-uDay)*(.2+.8*y)*exp(-s*.0009);float x=exp(-e*st*.0052);c+=T*(1.-x)*S;dd+=T*(1.-x)*t;wt+=T*(1.-x);T*=x;if(T<.015){T=0.;break;}}}
+    float fa=wt>0.?1.-exp(-(dd/wt)*.00004):0.;return vec4(mix(c,uHor*(1.-T),fa*.8),1.-T);}
+    vec4 fair(vec3 d);void main(){float az=(v.x-.5)*6.2831853,el=v.y*v.y*1.5708;vec3 d=vec3(cos(az)*cos(el),sin(el),sin(az)*cos(el));if(d.y<.004){o0=vec4(0.);return;}o0=uHk>.995?storm3(d):uHk<.005?fair(d):mix(fair(d),storm3(d),uHk);}
+    vec4 fair(vec3 d){if(d.y<.012)return vec4(0.);const float E=900000.;float a=E*d.y,t0=sqrt(a*a+2.*E*1050.)-a,t1=sqrt(a*a+2.*E*2550.)-a;t1=min(t1,t0+9000.);vec3 L=uSunD;float st=(t1-t0)/44.,t=t0+st*ign(gl_FragCoord.xy),T=1.;vec3 c=vec3(0.);float co=dot(d,L),ph=mix(hg(co,.72),hg(co,-.2),.35)*3.2+.09;float dd=0.,wt=0.;
     for(int i=0;i<44;i++){vec3 p=d*t;p.y=1050.+(t-t0)/(t1-t0)*1500.;float e=cden(p,true);if(e>.004){float s=0.,h=60.;vec3 q=p;for(int k=0;k<5;k++){q+=L*h;s+=cden(q,false)*h;h*=1.7;}float be=exp(-s*.0105)*.72+exp(-s*.0026)*.28,pw=1.-.55*exp(-e*5.);float y=(p.y-1050.)/1500.;vec3 S=uSunI*be*pw*ph+mix(uAmbB,uAmbT,smoothstep(0.,.8,y))*(.55+.45*y);float x=exp(-e*st*.0135);c+=T*(1.-x)*S;dd+=T*(1.-x)*t;wt+=T*(1.-x);T*=x;if(T<.02){T=0.;break;}}t+=st;}
-    float fa=wt>0.?1.-exp(-(dd/wt)*.000055):0.;c=mix(c,uHor*(1.-T),fa*.85);o0=vec4(c,1.-T);}`,
+    float fa=wt>0.?1.-exp(-(dd/wt)*.000055):0.;c=mix(c,uHor*(1.-T),fa*.85);return vec4(c,1.-T);}`,
     ),
     mix: mk(
       { t: u(null), a: u(1) },

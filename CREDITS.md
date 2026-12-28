@@ -44,6 +44,13 @@ If you look after one of these sources and something here should change, please 
 
 The title art is original. It is drawn over the game's own pictures by `tools/art/title_art.py`.
 
+## Methods
+
+No code was copied for these. The ideas are from:
+
+- Radiance cascades, by Alexander Sannikov, for light at night.
+- The simplified shallow water scheme of Bates, Horritt and Fewtrell (2010), used in flood mapping, for moving water.
+
 ## d3-celestial license
 
 Copyright (c) 2015, Olaf Frohn. All rights reserved.

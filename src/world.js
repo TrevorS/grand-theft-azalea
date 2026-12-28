@@ -4,6 +4,8 @@ import * as A from './arch.js';
 import { RTU, LIBA, LIBB } from './rt.js';
 import * as PR from './props.js';
 import './facade.js';
+import { GLOW } from './glow.js';
+import { FU, FELL, bend, bendMat } from './fell.js';
 import { churches, boxes as CB } from './church.js';
 const { Mesh, frame, box, bar, MAT, lathe } = A;
 export const EX = [-350, -780, 350, 1268],
@@ -48,6 +50,8 @@ export const U = {
   uPud: u(0),
   tMat: u(null),
   uMat: u(0),
+  uFl: u(new THREE.Vector4(0, 0, 384, 0)),
+  ...FU,
   uInA: u(new THREE.Vector3(1e6, 0, 0)),
   uInZ: u(new THREE.Vector3(-1e6, 0, 0)),
   uInL: u(new THREE.Vector3()),
@@ -102,10 +106,13 @@ const LFB = C.lights_fragment_begin.replace(
 const LIT = (r) => `vec3 rtN=(vec4(normal,0.)*viewMatrix).xyz;rtP=cameraPosition+(vec4(-vViewPosition,0.)*viewMatrix).xyz;
 ${LFB}
 if(uNight>.01){IncidentLight L;L.visible=true;for(int k=0;k<2;k++){vec4 lp=lampAt(rtP,k);vec3 d=lp.xyz-rtP;float l2=dot(d,d),R=mix(24.,40.,lp.w);if(l2<R*R){float w=1.-l2/(R*R);float l=sqrt(l2);L.direction=normalize((viewMatrix*vec4(d,0.)).xyz);L.color=mix(vec3(1.,.6,.27)*46.,vec3(1.,.72,.42)*190.,lp.w)*uNight*w*w/(l2+.35)*smoothstep(-.98,-.55,rtP.y>lp.y+.2?-1.:-.2);RE_Direct(L,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}}}
-if(uHeadOn>.01){IncidentLight L;L.visible=true;for(int k=0;k<2;k++){vec3 d=uHead[k]-rtP;float l=length(d);d/=l;float c=dot(-d,uHeadD);if(c>.7&&l<90.){L.direction=normalize((viewMatrix*vec4(d,0.)).xyz);L.color=vec3(1.,.94,.84)*(smoothstep(.8,.985,c)*.9+smoothstep(.965,.996,c)*2.2)*1100./(l*l+14.)*uHeadOn*(1.-smoothstep(55.,90.,l))*.4;RE_Direct(L,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}}}`;
+if(uHeadOn>.01){IncidentLight L;L.visible=true;for(int k=0;k<2;k++){vec3 d=uHead[k]-rtP;float l=length(d);d/=l;float c=dot(-d,uHeadD);if(c>.7&&l<90.){L.direction=normalize((viewMatrix*vec4(d,0.)).xyz);L.color=vec3(1.,.94,.84)*(smoothstep(.8,.985,c)*.9+smoothstep(.965,.996,c)*2.2)*1100./(l*l+14.)*uHeadOn*(1.-smoothstep(55.,90.,l))*.4;RE_Direct(L,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}}}
+vec3 rcI=vec3(0.);
+if(uRC.w>0.){vec2 rd;vec4 rl=rcA(rtP.xz+rtN.xz*1.2,rd);if(rl.a>0.){float dl=min(1.,length(rd)*1.15);rl.rgb*=exp(-max(0.,rtP.y-uRG-3.5)*.17);rcI=rl.rgb*.62*(1.-.72*dl);if(dl>.02){IncidentLight L;L.visible=true;L.direction=normalize((viewMatrix*vec4(normalize(vec3(rd.x,.34*length(rd),rd.y)),0.)).xyz);L.color=rl.rgb*dl*3.4;RE_Direct(L,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);}}}`;
 const AMB = (r) => `#if defined(RE_IndirectDiffuse)
 irradiance=PI*gi(rtP,rtN);if(all(greaterThan(inq(rtP),uInA))&&all(lessThan(inq(rtP),uInZ)))irradiance=PI*uInL*(.62+.38*rtN.y);
 if(hallIn(rtP))irradiance=PI*vec3(.5,.47,.42)*(.78+.22*rtN.y);
+irradiance+=PI*rcI;
 #endif
 #if defined(RE_IndirectSpecular)
 {vec3 V=normalize(rtP-cameraPosition),D=reflect(V,rtN);float rr=material.roughness;${r ? 'if(rr<.52)radiance=mix(rtRefl(rtP+rtN*.03,D,rr,gl_FragCoord.xy),gi(rtP,D),smoothstep(.36,.52,rr));else' : 'if(rr<.4)radiance=mix(mix(rtSky(D,rr*6.),gi(rtP,D),.45),gi(rtP,D),rr*2.);else'} radiance=gi(rtP,D);iblIrradiance=irradiance;irradiance=vec3(0.);}
@@ -125,6 +132,7 @@ export function patch(m, fn) {
             (m.userData.ch ? '#define RT_CHEAP\n#define CONTACT true\n' : '#define CONTACT false\n') +
             '#include <common>\n#include <packing>\nuniform float uNight,uHeadOn,uShR,uShK;uniform vec3 uHead[2],uHeadD,uInA,uInZ,uInL;uniform float uHall;uniform vec4 uInR;bool hallIn(vec3 p){if(uHall<-1e5||p.y<uHall-1.||p.y>uHall+9.6)return false;vec2 d=p.xz-vec2(194.,7818.),q=vec2(dot(d,vec2(.677,-.736)),dot(d,vec2(-.736,-.677)));return (abs(q.y)<17.&&q.x>-141.&&q.x<93.)||(abs(q.x)<17.&&q.y>-151.&&q.y<67.)||(q.x>-126.&&q.x<-72.&&q.y>-91.&&q.y<-5.);}vec3 inq(vec3 p){vec2 d=p.xz-uInR.xy;return vec3(uInR.x+d.x*uInR.z+d.y*uInR.w,p.y,uInR.y-d.x*uInR.w+d.y*uInR.z);}' +
             LIBA +
+            GLOW +
             (rx ? LIBB : '') +
             '//LIB',
         )
@@ -225,6 +233,7 @@ export function archMaterial() {
   m.userData.rx = 1;
   U.tHi.value = U.tHi.value || hiFlags();
   return (archMat = patch(m, (s) => {
+    bend(s, '');
     s.vertexShader = s.vertexShader
       .replace(
         '#include <common>',
@@ -1012,7 +1021,7 @@ export function foliage(T, D, gy, full, SP) {
       const k = Math.floor(x / g) + ',' + Math.floor(z / g);
       return o[k] || (o[k] = []);
     };
-  const put = (x, y, z, s, t, k) => {
+  const put = (x, y, z, s, t, k, id = 0) => {
     const cx = t[0],
       cz = -t[1],
       h = Math.max(t[6], 3),
@@ -1031,6 +1040,7 @@ export function foliage(T, D, gy, full, SP) {
       r(),
       Math.min(1, l),
       k * Math.min(1, Math.max(0.45, (y - t[2] - 0.6) / 4)),
+      id,
     ]);
   };
   for (let i = 0; i < T.n; i++) {
@@ -1043,12 +1053,12 @@ export function foliage(T, D, gy, full, SP) {
       y = p[i * 3 + 2] / 40,
       iw = Math.abs(x) < 128 && z > -150 && z < 150,
       k = iw ? 1 : 1.42;
-    put(x, y, z, s, t, k);
-    if (s !== 1 && r() < (iw ? 0.5 : 0.75)) put(x + (r() - 0.5) * 1.7, y - r() * 1.1, z + (r() - 0.5) * 1.7, s, t, k);
+    put(x, y, z, s, t, k, own[i] + 1);
+    if (s !== 1 && r() < (iw ? 0.5 : 0.75)) put(x + (r() - 0.5) * 1.7, y - r() * 1.1, z + (r() - 0.5) * 1.7, s, t, k, own[i] + 1);
     if (s === 0 && t[4] > 12 && hg[i] / 8 < t[6] * 0.74 && r() < (iw ? 0.16 : 0.34))
       y - t[2] > 4.6 && get(X, x, z, 84).push(x, y - 0.2, z, r());
   }
-  for (const t of T.trees)
+  for (const [ti, t] of T.trees.entries())
     if (t[7] === 0 && t[3] !== 2) {
       const h = Math.max(2.5, t[6] || t[5] || 4),
         f = [...t];
@@ -1064,6 +1074,7 @@ export function foliage(T, D, gy, full, SP) {
           t[3] === 4 && EV.test(t[8]) ? 5 : t[3],
           f,
           1,
+          ti + 1,
         );
       }
     }
@@ -1131,7 +1142,7 @@ export function foliage(T, D, gy, full, SP) {
       3,
     ),
     uva = new THREE.Float32BufferAttribute(uv, 2);
-  const HEAD = `attribute vec3 iP;attribute vec4 iN;attribute vec4 iS;attribute float iR;uniform float uTime,uWind,uMonth,uDens;uniform vec3 uEye;varying vec4 vS;varying vec3 vT3,vB3;${SWAY}
+  const HEAD = `${FELL}attribute float iT;attribute vec3 iP;attribute vec4 iN;attribute vec4 iS;attribute float iR;uniform float uTime,uWind,uMonth,uDens;uniform vec3 uEye;varying vec4 vS;varying vec3 vT3,vB3;${SWAY}
   float season(float s){float m=uMonth;if(s<.5||s>4.5||abs(s-3.)<.5)return 1.;return smoothstep(3.,4.2,m)*(1.-smoothstep(10.8,12.,m));}`;
   const POS = `float dd=distance(iP,uEye),lod=clamp(1.12-(dd-40.)/190.,.13,1.)*uDens;float sz=(iS.x<.5?1.95:iS.x<1.5?1.3:iS.x<3.5?1.75:iS.x>5.5?1.2:1.8)*(.78+.44*iS.y)*season(iS.x)*iS.w*(1./sqrt(max(lod,.16)))*(1.-smoothstep(lod-.05,lod,iR))*(iS.x>5.5?smoothstep(.15,.6,dd):smoothstep(.9,3.2,dd));float an=iS.y*6.283,cn=cos(an),sn=sin(an);float tl=(fract(iS.y*7.)-.5)*1.3,ct=cos(tl),st=sin(tl);mat3 Mx=mat3(vec3(cn,-sn*st,sn*ct),vec3(0.,ct,st),vec3(-sn,-cn*st,cn*ct));vec3 tl0=abs(position.z)>.01?vec3(0.,0.,1.):vec3(1.,0.,0.);vec3 bow=cross(tl0,vec3(0.,1.,0.));vec3 transformed=iP+Mx*((position+bow*(.16-dot(position,position)*.5))*sz)+sway(iP,iS.y,.05)+vec3(0.,1.,0.)*sin(uTime*(2.+iS.y*2.)+iP.x*3.+position.x*4.)*.012*uWind;vS=iS;vT3=Mx*tl0;vB3=Mx*vec3(0.,1.,0.);`;
   const UVX = `#include <uv_vertex>\n{float s=iS.x,h=fract(iS.y*13.7);vec2 q=s<.5?vec2(floor(h*3.),0.):s<1.5?vec2(h<.72?0.:1.,1.):s<3.5?vec2(h<.8?2.:3.,1.):s<4.5?vec2(h<.5?0.:1.,2.):s<5.5?(h<.5?vec2(3.,0.):vec2(2.,3.)):vec2(h<.55?2.:3.,2.);vec2 c=fract(iS.y*31.)<.5?vec2(1.-uv.x,uv.y):uv;vMapUv=(q+.012+c*.976)*.25;}`;
@@ -1149,7 +1160,7 @@ export function foliage(T, D, gy, full, SP) {
         .replace('#include <common>', `#include <common>\n${HEAD}\nvarying vec3 vW;varying float vIn;`)
         .replace('#include <uv_vertex>', UVX)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=normalize(iN.xyz+vec3(0.,.15,0.));')
-        .replace('#include <begin_vertex>', POS + 'vW=transformed;vIn=iS.z;');
+        .replace('#include <begin_vertex>', POS + 'transformed+=fellC(iP,iT)-iP;vW=transformed;vIn=iS.z;');
       s.fragmentShader = s.fragmentShader
         .replace(
           '#include <common>',
@@ -1185,7 +1196,7 @@ export function foliage(T, D, gy, full, SP) {
       s.vertexShader = s.vertexShader
         .replace('#include <common>', `#include <common>\n${HEAD}`)
         .replace('#include <uv_vertex>', UVX)
-        .replace('#include <begin_vertex>', POS);
+        .replace('#include <begin_vertex>', POS + 'transformed+=fellC(iP,iT)-iP;');
     },
   );
   foliage.kit = { m, d, pos, nor, uva };
@@ -1205,7 +1216,8 @@ export function foliage(T, D, gy, full, SP) {
       P = new Float32Array(n * 3),
       N = new Int8Array(n * 4),
       S = new Float32Array(n * 4),
-      K = new Float32Array(n);
+      K = new Float32Array(n),
+      I = new Float32Array(n);
     let cx = 0,
       cy = 0,
       cz = 0;
@@ -1214,6 +1226,7 @@ export function foliage(T, D, gy, full, SP) {
       N.set([q[3] * 127, q[4] * 127, q[5] * 127], i * 4);
       S.set([q[6], q[7], q[8], q[9]], i * 4);
       K[i] = i / n;
+      I[i] = q[10] || 0;
       cx += q[0];
       cy += q[1];
       cz += q[2];
@@ -1227,6 +1240,7 @@ export function foliage(T, D, gy, full, SP) {
     g.setAttribute('iN', new THREE.InstancedBufferAttribute(N, 4, true));
     g.setAttribute('iS', new THREE.InstancedBufferAttribute(S, 4));
     g.setAttribute('iR', new THREE.InstancedBufferAttribute(K, 1));
+    g.setAttribute('iT', new THREE.InstancedBufferAttribute(I, 1));
     g.instanceCount = n;
     g.boundingSphere = new THREE.Sphere(V3(cx / n, cy / n, cz / n), 48);
     const o = new THREE.Mesh(g, m);
@@ -1263,13 +1277,13 @@ export function foliage(T, D, gy, full, SP) {
       s.vertexShader = s.vertexShader
         .replace(
           '#include <common>',
-          `#include <common>\nattribute vec4 iM;uniform float uTime,uWind;varying float vR;varying vec3 vW;${SWAY}`,
+          `#include <common>\n${FELL}attribute vec4 iM;uniform float uTime,uWind;varying float vR;varying vec3 vW;${SWAY}`,
         )
         .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=(vec2(fract(iM.w*9.)<.55?0.:1.,3.)+.01+uv*.98)*.25;')
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
         .replace(
           '#include <begin_vertex>',
-          `float an=iM.w*6.283;vec3 lp=position*vec3(.8+.7*iM.w,1.1+2.2*fract(iM.w*5.),.8+.7*iM.w);lp=vec3(lp.x*cos(an)-lp.z*sin(an),lp.y,lp.x*sin(an)+lp.z*cos(an));vec3 transformed=iM.xyz+lp+sway(iM.xyz,iM.w,.16)*(-position.y)*(-position.y);vR=iM.w;vW=transformed;`,
+          `float an=iM.w*6.283;vec3 lp=position*vec3(.8+.7*iM.w,1.1+2.2*fract(iM.w*5.),.8+.7*iM.w);lp=vec3(lp.x*cos(an)-lp.z*sin(an),lp.y,lp.x*sin(an)+lp.z*cos(an));vec3 transformed=iM.xyz+lp+sway(iM.xyz,iM.w,.16)*(-position.y)*(-position.y)+fellM(iM.xyz)-iM.xyz;vR=iM.w;vW=transformed;`,
         );
       s.fragmentShader = s.fragmentShader
         .replace(
@@ -1332,12 +1346,12 @@ export function wood(T) {
       return (
         C[k] ||
         (C[k] = [
-          [[], [], []],
-          [[], [], []],
+          [[], [], [], []],
+          [[], [], [], []],
         ])
       );
     };
-  const tube = ([P, N, K], k, A, B, r0, r1, c) => {
+  const tube = ([P, N, K, I], k, A, B, r0, r1, c, id = 0) => {
     const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]],
       l = Math.hypot(...d) || 1,
       t = d.map((x) => x / l),
@@ -1364,6 +1378,7 @@ export function wood(T) {
         P.push(...V[j][0]);
         N.push(...V[j][1]);
         K.push(...c);
+        I.push(id);
       }
     }
   };
@@ -1413,7 +1428,7 @@ export function wood(T) {
         if (p && p.o === e) p.o = null;
       }
     }
-  const limb = ([P, N, K], e) => {
+  const limb = ([P, N, K, I], e) => {
     const S = nd.get(e.a),
       F = nd.get(e.b),
       L = e.d[3],
@@ -1502,10 +1517,43 @@ export function wood(T) {
           P.push(...v[0]);
           N.push(...v[1]);
           K.push(...c);
+          I.push(e.id || 0);
         }
   };
+  // which tree each branch belongs to: find the trunks, then follow the wood up
+  {
+    const kids = new Map(),
+      B2 = new Map(),
+      bk = (x, z) => Math.floor(x / 6) + 4096 * Math.floor(z / 6);
+    for (const e of E) (kids.get(e.a) || kids.set(e.a, []).get(e.a)).push(e);
+    T.trees.forEach((t, i) => {
+      const k = bk(t[0], -t[1]);
+      (B2.get(k) || B2.set(k, []).get(k)).push([t[0], -t[1], i + 1]);
+    });
+    for (const e of E) {
+      if (nd.get(e.a)?.i) continue;
+      let d = 4,
+        id = 0;
+      for (let i = -1; i < 2; i++)
+        for (let j = -1; j < 2; j++)
+          for (const q of B2.get(bk(e.A[0] + i * 6, e.A[2] + j * 6)) || []) {
+            const l = Math.hypot(q[0] - e.A[0], q[1] - e.A[2]);
+            if (l < d) {
+              d = l;
+              id = q[2];
+            }
+          }
+      const st = [e];
+      while (st.length) {
+        const g = st.pop();
+        if (g.id != null) continue;
+        g.id = id;
+        for (const c of kids.get(g.b) || []) st.push(c);
+      }
+    }
+  }
   for (const e of E) limb(get(e.A[0], e.A[2])[e.r0 < 0.075 ? 1 : 0], e);
-  for (const t of T.trees) {
+  for (const [ti, t] of T.trees.entries()) {
     const W = get(t[0], -t[1])[0];
     if (t[3] === 2) {
       const h = palmH(t);
@@ -1522,10 +1570,20 @@ export function wood(T) {
       }
     } else if (t[7] === 0) {
       const h = Math.max(2.5, t[6] || t[5] || 4);
-      tube(W, 5, [t[0], t[2], -t[1]], [t[0], t[2] + h * 0.75, -t[1]], Math.max(0.03, t[4] * 0.0127), 0.02, [0.12, 0.1, 0.08]);
+      tube(
+        W,
+        5,
+        [t[0], t[2], -t[1]],
+        [t[0], t[2] + h * 0.75, -t[1]],
+        Math.max(0.03, t[4] * 0.0127),
+        0.02,
+        [0.12, 0.1, 0.08],
+        ti + 1,
+      );
     }
   }
   const bm = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }), (q) => {
+    bend(q, 'id');
     q.vertexShader = q.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vW;varying vec3 vNW;varying float vTh;')
       .replace(
@@ -1545,6 +1603,7 @@ export function wood(T) {
       .replace('#include <emissivemap_fragment>', '');
   });
   wood.kit = bm;
+  wood.dep = bendMat(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), 'id');
   const out = [];
   for (const [k, L] of Object.entries(C))
     L.forEach((l, th) => {
@@ -1568,13 +1627,15 @@ export function wood(T) {
           true,
         ),
       );
+      g.setAttribute('aT', new THREE.BufferAttribute(Float32Array.from(l[3]), 1));
       g.computeBoundingSphere();
-      /* drop the lists */ l[0] = l[1] = l[2] = null;
+      /* drop the lists */ l[0] = l[1] = l[2] = l[3] = null;
       for (const a in g.attributes)
         g.attributes[a].onUpload(function () {
           this.array = null;
         });
       const o = new THREE.Mesh(g, bm);
+      o.customDepthMaterial = wood.dep;
       o.castShadow = !th;
       o.receiveShadow = true;
       o.userData = { thin: th, c: V3((x + 0.5) * S, 6, (z + 0.5) * S) };
@@ -1953,7 +2014,7 @@ export function water(gy, a) {
   return { mesh: o, u: x };
 }
 // a sprite that stands in the scene's light: sun or shade, bounce, nearest lamp
-const LITP = `${LIBA}\nuniform float uNight;vec3 lit(vec3 w,float g){vec3 l=gi(w,vec3(0.,1.,0.))*1.05;vec3 q=vec3(w.x,w.y-rtH(w.xz),w.z);l+=uSunI*rtSunR(q)*g;if(uNight>.01){vec4 p=lampAt(w,0);vec3 d=p.xyz-w;l+=vec3(1.,.6,.27)*46.*uNight*.09/(dot(d,d)+.6);}return l;}`;
+const LITP = `${LIBA}\n${GLOW}uniform float uNight;vec3 lit(vec3 w,float g){vec3 l=gi(w,vec3(0.,1.,0.))*1.05;vec3 q=vec3(w.x,w.y-rtH(w.xz),w.z);l+=uSunI*rtSunR(q)*g;if(uNight>.01){vec4 p=lampAt(w,0);vec3 d=p.xyz-w;l+=vec3(1.,.6,.27)*46.*uNight*.09/(dot(d,d)+.6);if(uRC.w>0.){vec2 rd;l+=rcA(w.xz,rd).rgb*1.2;}}return l;}`;
 const PU = (o) => ({
   ...RTU,
   uTime: U.uTime,

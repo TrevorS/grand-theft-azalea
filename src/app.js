@@ -32,6 +32,9 @@ import { dj } from './dj.js';
 import { peanuts } from './peanuts.js';
 import { hurricane } from './storm.js';
 import { selfDrive } from './auto.js';
+import { Near, flow } from './flow.js';
+import { glow } from './glow.js';
+import { breakable } from './fell.js';
 import { lively } from './lively.js';
 import { title } from './title.js';
 import { gps } from './gps.js';
@@ -209,7 +212,11 @@ let CO = null,
   NET = null,
   PW = null,
   PN = null,
-  HU = null;
+  HU = null,
+  NW = null,
+  FW = null,
+  GL = null,
+  BK = null;
 // ---------- the phone and everything it can do
 const fwdDay = (h) => {
   if (h >= 24) st.day = (st.day + floor(h / 24)) % 7;
@@ -861,6 +868,7 @@ async function build() {
   });
   LV = lively({ D, net, city, LF, gy, P, st, snd, cam, solids, SO, scene, LITE, $ });
   city.opt.onCrash = (k) => {
+    if (BK?.hit(k)) k.felled = 1;
     const d = hypot(k.x - (P.car?.x ?? P.x), k.z - (P.car?.z ?? P.z));
     snd.crash(k.J / (1 + d * 0.05), k.c ? 'car' : k.s?.k === 't' ? 'tree' : k.s?.b || k.s?.o ? 'wall' : 'post');
     LV.crash(k);
@@ -986,6 +994,20 @@ async function build() {
   PW = solids.rails = parkway({ scene, D, SO, gy, LITE });
   SK = nightSky({ scene, J: await get('stars'), st });
   PH = phoneUp();
+  NW = new Near({
+    solids,
+    ground: (x, z) =>
+      x > -350 && x < 350 && z > -1268 && z < 780
+        ? E.g0(x, z)
+        : CO?.out(x, z)
+          ? CO.gr(x, z)
+          : z > 780
+            ? SO.ground(x, z)
+            : gy(x, z, -999),
+    lit: litWall,
+  });
+  FW = flow({ R: renderer, near: NW, scene, patch: K.patch, U, solids });
+  GL = glow({ R: renderer, near: NW });
   HU = hurricane({
     ...{ scene, cam, D, P, C, st, snd, toast, gy, solids, TR, PH, PLAY, $, city, RV, LITE, still },
     dark: () => 1 - ss(sunD.y, -0.12, 0.16),
@@ -3024,6 +3046,7 @@ function advance(dt, now) {
   P.hang = st.mode === 'drone' && DR.man.on ? DR.hang : null;
   hailed(sdt);
   HU?.step(sdt);
+  BK?.step(sdt);
   if (PN && st.mode !== 'title' && !P.in) {
     const f = st.mode === 'plane' ? PL.on?.p : st.mode === 'drone' ? DR.hang || DR.p : P;
     if (f) PN.step(sdt, f.x, f.y, f.z, st.mode === 'plane' ? 9 : P.car ? 2.6 : 2);
@@ -3169,9 +3192,101 @@ const seen = () => {
   }
   return (fl += (v - fl) * 0.15);
 };
+// which walls have a light on behind the glass, and what colour it is: tens digit the colour, the rest how bright
+// the water and the things that break need the storm, so they are joined up once it exists
+const litWall = (o, x, z) => {
+  const c = o.o
+      ? [o.o[0], o.o[1], max(o.o[4], o.o[5]) * 2]
+      : [(o.b[0] + o.b[2]) / 2, (o.b[1] + o.b[3]) / 2, max(o.b[2] - o.b[0], o.b[3] - o.b[1])],
+    h = (a, b) => {
+      const v = sin(a * 12.9898 + b * 78.233) * 43758.5453;
+      return v - Math.floor(v);
+    },
+    r = h(Math.round(c[0]), Math.round(c[1]) + Math.floor((x + z) / 7)),
+    k = h(Math.round(c[1]), Math.round(c[0]) + 5);
+  if (r > (c[2] > 26 ? 0.75 : 0.5)) return 0;
+  const hue = c[2] > 26 ? 3 : k > 0.93 ? 4 : k > 0.88 ? 5 : k > 0.85 ? 6 : k > 0.5 ? 1 : k > 0.25 ? 0 : 2;
+  return (hue + 0.25 + 0.7 * h(r * 91, k * 17)) / 10;
+};
+const SGC = [
+  [2.6, 0.14, 0.07],
+  [2.2, 1.1, 0.12],
+  [0.16, 1.9, 0.75],
+];
+// everything that shines or stands in the way, for the light to be worked out from
+const gather = (g) => {
+  const x = cam.position.x,
+    z = cam.position.z,
+    nt = U.uNight.value,
+    dkn = HU?.out || 0;
+  if (dkn < 0.5) {
+    if (z < 900) for (const l of D.lamps) g.light(l[0], -l[1], 0.9, 1.5 * nt, 0.86 * nt, 0.36 * nt);
+    if (z > 660)
+      for (const t of SO.T.values())
+        if (t.g && Math.abs(t.x0 + 512 - x) < 640 && Math.abs(t.z0 + 512 - z) < 640)
+          for (const l of t.lamps) if (l[1] > -100) g.light(l[0], l[2], 1.1, 1.8 * nt, 1.15 * nt, 0.6 * nt);
+    if (sigs && z < 900) for (const q of sigs.on || []) g.light(q[0], q[1], 0.6, ...SGC[q[2]]);
+  }
+  BK?.lights(g);
+  for (const c of city.cars) {
+    const d = hypot(c.x - x, c.z - z);
+    if (d > 120) continue;
+    const sn = sin(c.yaw),
+      cs = cos(c.yaw),
+      hh = c.h || 2.3,
+      on = c.traffic || c === P.car || c.on;
+    if (d < 70) g.block(c.x, c.z, 0.9, hh - 0.1, c.yaw, 0.6);
+    if (!on) continue;
+    for (const s of [-0.62, 0.62]) {
+      if (c !== P.car)
+        g.light(c.x + sn * (hh + 0.7) + cs * s, c.z + cs * (hh + 0.7) - sn * s, 0.75, 7.5 * nt, 6.9 * nt, 5.8 * nt, sn, cs, 1);
+      const b = (c.brake ? 1.1 : 0.28) * nt;
+      g.light(c.x - sn * (hh + 0.55) + cs * s, c.z - cs * (hh + 0.55) - sn * s, 0.6, b, b * 0.07, b * 0.04, -sn, -cs, 0.6);
+    }
+  }
+  if (!P.car && !P.in) g.block(P.x, P.z, 0.42, 0.42, 0, 0.75);
+  for (const p of city.peds) if (!p.hide && hypot(p.x - x, p.z - z) < 45) g.block(p.x, p.z, 0.42, 0.42, 0, 0.7);
+};
+let glT = 0;
+const FLT = renderer.extensions.has('EXT_color_buffer_float');
+const nearStep = () => {
+  if (!NW || !HU) return;
+  HU.flow = FW;
+  HU.base = RV.level;
+  BK ||= breakable({ scene, T, D, SO, gy, solids, P, C, city, cam, snd, FL: FW, NW, HU, U, still });
+  const x = cam.position.x,
+    z = cam.position.z,
+    low = cam.position.y - gy(x, z) < 130 && !P.in && st.mode !== 'sky',
+    lvl = RV.level + HU.surge,
+    rain = U.uRainA.value,
+    wat = low && (HU.surge > 0.03 || rain > 0.03 || FW.on),
+    nt = U.uNight.value > 0.02 && low;
+  if (wat || nt) NW.step(x, z);
+  FW.step(min(cdt, 0.05), {
+    on: low && FLT,
+    show: 1,
+    level: lvl,
+    base: RV.level,
+    rain,
+    gale: HU.s,
+    wx: HU.wx || 0,
+    wz: HU.wz || 0,
+    cars: P.car ? [P.car, ...city.cars.filter((c) => c !== P.car)] : city.cars,
+    P: P.car || P,
+  });
+  if (!nt || glT++ % [3, 2, 1][ql] === 0 || !RTU.uRC.value.w)
+    GL.step({ on: nt, x, z, y: gy(P.x, P.z), k: 1, windows: 1.15 * U.uNight.value * (1 - (HU.out || 0)), fill: gather });
+};
 function draw() {
   renderer.info.reset();
+  nearStep();
   RTU.uFr.value = (RTU.uFr.value + 1) % 61;
+  {
+    const q = gR.cu;
+    q.uHk.value = HU?.hk || 0;
+    if (HU) q.uHur.value.set(HU.hx, HU.hz, HU.hr, 0);
+    q.uCamP.value.copy(cam.position);
+  }
   gR.step(cdt, {
     wind: 1 + st.speed + 7 * (HU?.s || 0),
     sunEvery: 0.5,
@@ -3350,6 +3465,20 @@ const skip = () => {
   } catch {}
   setQ(LITE ? 0 : ql);
   window.V = {
+    get FW() {
+      return FW;
+    },
+    get NW() {
+      return NW;
+    },
+    get GL() {
+      return GL;
+    },
+    nearStep,
+    RT: RTU,
+    get BK() {
+      return BK;
+    },
     SO,
     get PH() {
       return PH;
