@@ -444,7 +444,7 @@ export function gps({ D, P, st, PLAY, snd, hh }) {
       const eta = left / max(9, (R.len / max(1, R.time)) * 0.82),
         m = Math.ceil(eta / 60);
       put(
-        `<div class="nv${d < 45 && T.k !== 'end' ? ' now' : ''}">${icon(T.k)}<div><b>${T.k === 'end' ? dist(d) : dist(d)}</b><span>${esc(T.k === 'end' ? G.name : T.w)}</span></div></div>${nx ? `<p>${icon(nx.k)}<span>Then ${esc(nx.k === 'end' ? 'arrive' : nx.w[0].toLowerCase() + nx.w.slice(1))}</span></p>` : ''}${PLAY().S.job?.st === 'drop' ? `<p class="say">${esc(PLAY().S.job.say)}</p>` : ''}<footer><span><b>${m}</b> min</span><span><b>${dist(left)}</b></span><button id="navV" aria-pressed="${S.voice}" aria-label="Spoken directions">${S.voice ? 'Voice on' : 'Voice off'}</button><button id="navX">End</button></footer>`,
+        `<div class="nv${d < 45 && T.k !== 'end' ? ' now' : ''}">${icon(T.k)}<div><b>${T.k === 'end' ? dist(d) : dist(d)}</b><span>${esc(T.k === 'end' ? G.name : T.w)}</span></div></div>${nx ? `<p>${icon(nx.k)}<span>Then ${esc(nx.k === 'end' ? 'arrive' : nx.w[0].toLowerCase() + nx.w.slice(1))}</span></p>` : ''}${PLAY().S.job?.line ? `<p class="say">${esc(PLAY().S.job.line)}</p>` : ''}<footer><span><b>${m}</b> min</span><span><b>${dist(left)}</b></span><button id="navV" aria-pressed="${S.voice}" aria-label="Spoken directions">${S.voice ? 'Voice on' : 'Voice off'}</button><button id="navX">End</button></footer>`,
       );
     },
   };

@@ -6,6 +6,7 @@ import { patch, NOISE, BUMP, U, b64, foliage, wood, palms } from './world.js';
 import { RTU } from './rt.js';
 import { addDoor, DOORS } from './inside.js';
 import { phase } from './signals.js';
+import { laneAt } from './city.js';
 import { pave, fitStreets, curbAt, u8 } from './pave.js';
 import { M } from './kinds.js';
 import { spots } from './spots.js';
@@ -164,7 +165,7 @@ const groundMat = (map, mask, k) =>
 
 // asphalt, paint, curbs. aR: across, along, half width, distance to the nearest junction; aQ: class, lanes, one-way, signal
 let RM;
-const roadMat = () =>
+export const roadMat = () =>
   (RM ||= patch(
     Object.assign(new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), { userData: { k: 'srd' } }),
     (s) => {
@@ -895,6 +896,37 @@ class Tile {
       b = floor(z - this.z0);
     return !this.hard || a < 0 || b < 0 || a > 1023 || b > 1023 ? 0 : this.hard[b * 1024 + a];
   }
+  // is this spot in a lane somebody drives in? A 1 m grid, painted once per tile from the lanes themselves
+  lane(x, z) {
+    let g = this.lg;
+    if (!g) {
+      g = this.lg = new Uint8Array(1024 * 1024);
+      const set = new Set(this.S.net.near(this.x0 + 512, this.z0 + 512, 760));
+      for (const l of set) {
+        if (l.e.h) continue;
+        const L = laneAt(l, 0) && l.len;
+        for (let s = -9; s <= L + 9; s += 0.8) {
+          const q = laneAt(l, min(max(s, 0), L)),
+            k = s < 0 ? s : s > L ? s - L : 0,
+            a = q[0] + q[2] * k - this.x0,
+            b = q[1] + q[3] * k - this.z0;
+          for (const o of [-1.25, -0.4, 0.4, 1.25]) {
+            const i = floor(a - q[3] * o),
+              j = floor(b + q[2] * o);
+            if (i >= 0 && j >= 0 && i < 1024 && j < 1024) g[j * 1024 + i] = 1;
+          }
+        }
+      }
+    }
+    const i = floor(x - this.x0),
+      j = floor(z - this.z0);
+    return i >= 0 && j >= 0 && i < 1024 && j < 1024 && g[j * 1024 + i];
+  }
+  // the nearest standing room outside the lanes, stepping away from the road
+  aside(u, v, nu, nv, far = 6) {
+    for (let k = 0; k <= far; k += 0.5) if (!this.lane(u + nu * k, -v - nv * k)) return [u + nu * k, v + nv * k];
+    return null;
+  }
   *build(J, im) {
     const S = this.S,
       x0 = this.x0,
@@ -1021,7 +1053,7 @@ class Tile {
     const y = (u, v) => S.ground(u, -v, this),
       clear = (u, v) => {
         const k = this.paved(u, -v);
-        return k < 1 || k > 4;
+        return (k < 1 || k > 4) && !this.lane(u, -v);
       };
     for (const ei of E) {
       if (yieldEvery(60, n++)) yield;
@@ -1272,8 +1304,11 @@ class Tile {
           tx = q[2] * d,
           tv = q[3] * d,
           ax = abs(tv) > abs(tx) ? 1 : 0,
-          px = q[0] + tv * (cr + 1.3),
-          pv = q[1] - tx * (cr + 1.3),
+          [px, pv] = this.aside(q[0] + tv * (cr + 1.3), q[1] - tx * (cr + 1.3), tv, -tx) ||
+            this.aside(q[0] + tv * (cr + 1.3), q[1] - tx * (cr + 1.3), tv - tx, -tx - tv, 9) || [
+              q[0] + tv * (cr + 1.3),
+              q[1] - tx * (cr + 1.3),
+            ],
           yw = y(px, pv),
           th = atan2(tx, -tv),
           f = new Fr(C, px, -pv, yw, th);
@@ -2106,9 +2141,24 @@ class Tile {
     }
     // lattice towers, their arms and the long wires
     for (const [a, b, d] of X.T || []) {
-      const x = x0 + a / 10,
-        z = z0 + b / 10,
-        g = y(x, z),
+      let x = x0 + a / 10,
+        z = z0 + b / 10;
+      // both feet of the tower stand clear of the lanes
+      const foot = (x, z) =>
+        [0, 1.6, 2.9].some((r) =>
+          [0, 1, 2, 3, 4, 5, 6, 7].some((k) => this.lane(x + cos(k * 0.785) * r, z + sin(k * 0.785) * r)),
+        );
+      for (let r = 1; foot(x, z) && r < 14; r++)
+        for (let k = 0; k < 12; k++) {
+          const p = x0 + a / 10 + cos(k * 0.524) * r,
+            q = z0 + b / 10 + sin(k * 0.524) * r;
+          if (!foot(p, q)) {
+            x = p;
+            z = q;
+            break;
+          }
+        }
+      const g = y(x, z),
         H = 27,
         th = (d * PI) / 180,
         f = new Fr(B, x, z, g, th),
@@ -2229,7 +2279,7 @@ class Tile {
       done = new Set();
     for (const ei of S.byTile.get(this.key) || []) {
       const e = N.e[ei];
-      if (e.hc >= 12 && e.len > 90) {
+      if (e.hc > 12 && e.len > 90) {
         for (const o of S.at(e.b)) {
           const r = N.e[o];
           if (r.a !== e.b || !(r.hc === 13 || r.hc === 11) || r === e) continue;
@@ -2305,6 +2355,24 @@ class Tile {
       P = new Build();
     X.textAlign = 'center';
     X.textBaseline = 'middle';
+    for (const [q] of rows)
+      if (!q.as) {
+        q.as = 1;
+        const c = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+          [0.7, 0.7],
+          [-0.7, 0.7],
+          [0.7, -0.7],
+          [-0.7, -0.7],
+        ]
+          .map(([a, b]) => this.aside(q.u, q.v, a, b, 7))
+          .filter(Boolean)
+          .sort((a, b) => hypot(a[0] - q.u, a[1] - q.v) - hypot(b[0] - q.u, b[1] - q.v))[0];
+        if (c) [q.u, q.v] = c;
+      }
     rows.forEach(([q, t, d], i) => {
       const x = (i % 4) * CW,
         y = (i >> 2) * CH;
@@ -2504,6 +2572,7 @@ class Tile {
         R = max(1.2, rd[i] / 30),
         y = this.y(x, z),
         o = [x, y, z, hh, R, ts[i], tc[i], i];
+      if (this.lane(x, z)) continue;
       (B[floor((x - this.x0) / 128) + ',' + floor((z - this.z0) / 128)] ||= []).push(o);
       if (hh > 4) this.solid({ x, z, r: clamp(hh * 0.016, 0.12, 0.42), k: 't' }, 1);
     }
@@ -2572,8 +2641,8 @@ const M4B = new THREE.Matrix4();
 
 // ---------------------------------------------------------------- the whole south side
 export class South {
-  constructor({ J, D, gy0, scene, LITE, tex, SPR, far }) {
-    Object.assign(this, { J, D, gy0, scene, LITE, SPR });
+  constructor({ J, D, net, gy0, scene, LITE, tex, SPR, far }) {
+    Object.assign(this, { J, D, net, gy0, scene, LITE, SPR });
     [this.u0, this.v1, this.ts, this.nx, this.ny] = J.ext;
     this.N = D.all;
     this.u1 = this.u0 + this.nx * this.ts;
@@ -2814,14 +2883,14 @@ export class South {
   }
   // what stops you: the seam, the edge of the map, bridge barriers, open water
   push(x, z, r, fy) {
-    if (z < ZN + 3 && abs(x) > 349.5 - r) {
+    if (z < ZN + 3 && abs(x) > 349.5 - r && !(this.county && (x < -1700 || x > 1300))) {
       if (abs(x) < 352 && z < ZN) return { x: sign(x) * (349.5 - r), z, nx: -sign(x), nz: 0 };
       return { x, z: ZN + 3, nx: 0, nz: 1 };
     }
     if (z < ZN) return null;
     const X = clamp(x, this.u0 + 12, this.u1 - 12),
       Z = min(z, -this.v0 - 12);
-    if (X !== x || Z !== z) return { x: X, z: Z, nx: sign(X - x), nz: sign(Z - z) };
+    if (!this.county && (X !== x || Z !== z)) return { x: X, z: Z, nx: sign(X - x), nz: sign(Z - z) };
     if (fy != null || this.ref != null) {
       const f = fy ?? this.ref,
         d = this.deck(x, z, f, 1.4);
@@ -3225,7 +3294,15 @@ export class South {
     const x = mode === 'sky' ? (P.lookX ?? cam.position.x) : P.x, // the drone passes its own place as P
       z = mode === 'sky' ? (P.lookZ ?? cam.position.z) : P.z;
     this.on = z > ZN - 1500;
-    const R = this.LITE ? 420 : mode === 'sky' ? 1300 : mode === 'drone' ? clamp(900 + cam.position.y * 4, 900, 1500) : 900,
+    const R = this.LITE
+        ? 420
+        : mode === 'sky'
+          ? 1300
+          : mode === 'plane' && cam.position.y > 90
+            ? 200
+            : mode === 'drone'
+              ? clamp(900 + cam.position.y * 4, 900, 1500)
+              : 900,
       away = { x: P.car?.vx || 0, z: P.car?.vz || 0 };
     let want = null,
       wd = 1e9;
@@ -3296,7 +3373,7 @@ export class South {
         t.float.position.y = this.tide ?? -12;
         t.float.updateMatrix();
       }
-    if (this.reeds) this.reeds.visible = this.on && z > ZN && cam.position.y < 30;
+    if (this.reeds) this.reeds.visible = ((this.on && z > ZN) || !!this.county?.out(x, z)) && cam.position.y < 30;
     this.kit().glow.opacity = U.uNight.value * 0.85;
     this.light(x, z);
     this.carpet(cam.position.x, cam.position.z);
@@ -3336,6 +3413,7 @@ export class South {
     const T = ['sedan', 'sedan', 'suv', 'suv', 'hatch', 'pickup', 'suv', 'van'];
     const lim = this.LITE ? 0.4 : 1;
     for (const [x, z, yaw, q, home] of t.cars) {
+      if (t.lane(x, z)) continue;
       if (q > lim) continue;
       if (city.solids.push(x, z, 1)) continue;
       const n = this.D.nearest(x, -z, 12, 2);
@@ -3396,7 +3474,8 @@ export class South {
   }
   // height, grass and shade for the 128 m around you
   carpet(x, z) {
-    if (z < ZN - 80 || (hypot(x - this.cc[0], z - this.cc[1]) < 14 && !this.cd)) return;
+    const co = this.county?.out(x, z) ? this.county : null;
+    if ((z < ZN - 80 && !co) || (hypot(x - this.cc[0], z - this.cc[1]) < 14 && !this.cd)) return;
     this.cd = 0;
     this.cc = [x, z];
     const n = 128,
@@ -3417,6 +3496,7 @@ export class South {
         for (let i = max(0, floor(q[0] - x0 - R)); i <= min(n - 1, q[0] - x0 + R); i++)
           if (hypot(i + x0 - q[0], j + z0 - q[2]) < R) sh[j * n + i] = 1;
     }
+    const kp = co && co.keep(x0, z0, n);
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
         const X = x0 + i + 0.5,
@@ -3430,7 +3510,16 @@ export class South {
           g = t.lawn[clamp(((Z - t.z0) / 2) | 0, 0, 511) * 512 + clamp(((X - t.x0) / 2) | 0, 0, 511)] / 255;
           if (g > 0.05 && t.kind(X, Z)) g = 0;
         }
-        A[k] = h(this.ground(X, Z));
+        let y = 0;
+        if (co && !t) {
+          y = co.gr(X, Z);
+          if (!kp[j * n + i] && co.land(X, Z, 2) < 0.4) {
+            mr = co.land(X, Z, 1) > 0.5 ? 1 : 0;
+            // lawns inland, bare sand by the sea
+            g = mr || X > 23800 ? 0 : 0.8 * (1 - co.land(X, Z, 0) * 0.7);
+          }
+        } else y = this.ground(X, Z);
+        A[k] = h(y);
         A[k + 1] = h(g);
         A[k + 2] = h(sh[j * n + i]);
         A[k + 3] = h(mr);
@@ -3484,6 +3573,7 @@ export class South {
   }
   // wait until the ground around a point is standing, for jumps across town
   async arrive(x, z, city, cam, P) {
+    if (x < this.u0 || x > this.u1 || z < -this.v1 || z > -this.v0) return;
     this.hurry = 1;
     for (let i = 0; i < 900; i++) {
       this.step(0.016, cam, P, city, 'street');

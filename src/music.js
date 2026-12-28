@@ -12,6 +12,8 @@ export const STATIONS = [
   'Starland 106, college rock',
   'Swamp 107, Savannah sludge',
   'La Norwood 1520, cumbia',
+  'Night Heron 92.7, late synth',
+  'Pine Straw 104.5, country',
 ];
 const { floor, round, max, min, abs, sin, PI } = Math;
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 },
@@ -655,6 +657,433 @@ const SONGS = {
         });
     },
   },
+  skillet: {
+    bpm: 106,
+    sw: 0.06,
+    g: 1.05,
+    ch: { a: 'Em7 Em7 A9 Em7', b: 'Cmaj7 B7#9 Em7 A9', c: 'G A9 Em7 B7#9' },
+    form: 'iaabaacbaabo',
+    t: {
+      h: tune('4.4.1 6.4.1 7.6.3|2.7.1 3.6.1 5.4.2 14.3.2|4.4.1 6.4.1 7.8.4|0.7.2 3.6.2 6.4.6', 64, DOR),
+      s: tune('0.9.3 3.8.1 4.7.4 10.6.2 12.7.3|0.6.6 8.5.2 10.6.2 12.4.4|0.4.2 2.6.2 4.7.4 8.9.6|0.10.4 6.8.2 8.7.6', 64, DOR),
+    },
+    play(x) {
+      const { s, k, c, sec, d, n, r, last } = x,
+        b = near(c.r, 38);
+      if (has(s, 0, 3, 10)) k.kick(s ? 0.42 : 0.56);
+      if (has(s, 4, 12)) k.snare(0.42);
+      else if (has(s, 7, 9, 15) && r(1) < 0.7) k.snare(0.07);
+      if (s === 14) k.ohat(0.07);
+      else k.hat(s % 4 === 2 ? 0.09 : s % 2 ? 0.03 : 0.06);
+      if (last && s > 11) k.tom(57 - s, 0.28);
+      const l = { 0: 0, 2: 0, 3: 10, 6: 12, 8: 0, 10: 3, 11: 5, 14: 7 }[s];
+      if (l !== undefined) k.bass(b + l, d * (s ? 1 : 1.7), s ? 0.34 : 0.46);
+      if (has(s, 2, 3, 6, 11, 14)) for (const m of voice(c, 71).slice(1)) k.wah(m, 0.08);
+      if (s % 2 && !has(s, 1, 9)) for (const m of voice(c, 66).slice(1, 3)) k.gtr(m, 0.07, 0.1, 5000, 0.4);
+      if (s === 0 && sec !== 'a') for (const m of voice(c, 62)) k.organ(m, d * 14, 0.045);
+      if (sec === 'a' && n % 4 > -1)
+        x.hits('h', (m, len) => [0, -3, -7].forEach((o, i) => k.brass(m + o, d * len, 0.075 - i * 0.014, (i - 1) * 0.5)));
+      if (has(sec, 'b', 'c')) x.hits('s', (m, len) => k.sax(m, d * len, 0.13));
+    },
+  },
+  moss: {
+    bpm: 58,
+    st: 12,
+    g: 1.4,
+    ch: { a: 'Dm9 G13 Cmaj9 A7b9 Dm9 G13 Em7,A7b9 Dm9', b: 'Fmaj9 Fm6 Cmaj9 A7b9 Dm9 D9 Dm9 G13' },
+    form: 'iabasabao',
+    t: {
+      a: tune(
+        '0.4.5 6.3.2 9.1.3|0.6.7 9.4.3|0.4.9|0.5.4 6.4.2 9.2.3|0.8.5 6.7.2 9.5.3|0.6.6 9.8.3|0.7.4 5.6.1 6.4.5|0.5.8',
+        60,
+        MAJ,
+      ),
+      b: tune('0.7.6 6.9.3 9.8.3|0.8.9|0.6.5 6.7.3 9.8.3|0.9.8|0.8.5 6.5.3 9.4.3|0.9.6 9.8.3|0.7.5 6.8.3 9.5.3|0.6.10', 60, MAJ),
+    },
+    play(x) {
+      const { s, k, c, sec, d, r } = x;
+      if (s === 0) k.upright(near(c.b, 36), d * 5.6, 0.44);
+      if (s === 6) k.upright(near((c.r + 7) % 12, 38), d * 4, 0.34);
+      if (s === 11 && r(1) < 0.5) k.upright(near(x.next.r, 36) - 1, d, 0.24);
+      if (s % 3 === 0) k.brush(s % 6 ? 0.05 : 0.03);
+      else if (s % 3 === 2) k.brush(0.018);
+      if (s === 0 || (s === 5 && r(2) < 0.4)) voice(c, 60).forEach((m) => k.piano(m, d * 7, 0.075));
+      if (r(3) < 0.1) k.piano(voice(c, 79)[floor(r(4) * 3)], d * 3, 0.06);
+      if (has(sec, 'a', 'b')) x.hits(sec, (m, len) => k.sax(m, d * len, 0.13));
+      if (sec === 's') x.solo('trumpet', 62, 80, 0.4, 0.07);
+    },
+  },
+  juke: {
+    bpm: 128,
+    st: 12,
+    g: 1.25,
+    ch: { a: 'E7 A7 E7 E7 A7 A7 E7 E7 B7 A7 E7 B7', s: 'E7 A7 E7 E7 A7 A7 E7 E7 B7 A7 E7 B7' },
+    form: 'iasassao',
+    t: {
+      a: tune(
+        '0.4.2 2.5.1 3.7.4 9.6.3|0.5.5 6.4.3|0.4.2 2.5.1 3.7.3 6.8.5|3.7.2 5.6.1 6.4.5|0.7.2 2.8.1 3.7.4 9.5.3|0.5.8|0.4.2 2.5.1 3.4.3 6.2.5|0.0.8|0.8.3 3.7.3 6.6.5|0.7.3 3.6.3 6.4.5|0.4.2 2.2.1 3.1.2 5.0.6|3.0.2 5.2.1 6.4.5',
+        64,
+        BLU,
+      ),
+    },
+    play(x) {
+      const { s, k, c, sec, d, n, last } = x,
+        b = near(c.r, 38);
+      if (has(s, 0, 6) || (n % 2 && s === 5)) k.kick(0.5);
+      if (has(s, 3, 9)) k.snare(0.4);
+      if (s % 3 !== 1) k.ride(s % 3 ? 0.05 : 0.09);
+      if (last && s > 5) k.tom(54 - s, 0.28);
+      // a walking boogie
+      if (s % 3 === 0) k.upright(b + [0, c.q[1], 7, 9][s / 3], d * 2.5, 0.5);
+      if (s % 3 === 2 && s !== 5) k.upright(b + [0, c.q[1], 7, 10][(s - 2) / 3], d * 0.9, 0.2);
+      if (s % 3 !== 1) for (const o of [0, s % 6 < 3 ? 7 : 9]) k.gtr(near(c.r, 45) + o, 0.13, 0.2, 2200, 0.35, 0, -0.3);
+      if (has(s, 2, 5, 11)) for (const m of voice(c, 67)) k.piano(m, d * 0.9, 0.09);
+      if (sec === 'a') x.hits('a', (m, len) => k.slide(m, d * len, 0.3));
+      if (sec === 's')
+        x.solo(
+          'slide',
+          64,
+          86,
+          0.62,
+          0.28,
+          BLU.map((q) => q + 4),
+        );
+    },
+  },
+  bayslow: {
+    bpm: 84,
+    sw: 0.22,
+    g: 1.6,
+    ch: { a: 'Dm9 G13 Cmaj9 Am7', b: 'Fmaj9 Em7 Dm9 G13' },
+    form: 'iaabbaabbao',
+    t: {
+      a: tune('0.8.3 3.7.1 4.5.5|6.4.2 8.5.2 10.7.5|0.9.3 4.8.2 6.7.6|8.4.2 10.5.2 12.7.4', 72, MAJ),
+      b: tune('0.4.4 6.5.2 8.7.6|0.6.4 6.4.2 8.2.6|0.3.4 6.4.2 8.5.6|0.6.10', 72, MAJ),
+    },
+    play(x) {
+      const { s, k, c, sec, d, n, r } = x;
+      if (has(s, 0, 7, 10) && !(n % 2 && s === 7)) k.kick(0.55);
+      if (has(s, 4, 12)) {
+        k.snare(0.28);
+        k.rim(0.08);
+      }
+      if (s % 2 === 0) k.hat(s % 4 ? 0.075 : 0.05);
+      else if (r(1) < 0.25) k.hat(0.03);
+      if (r(5) < 0.22) k.crackle(0.028);
+      const l = { 0: 0, 3: 7, 6: 0, 10: 5, 11: 7, 14: -2 }[s];
+      if (l !== undefined) k.upright(near(c.r, 34) + l, d * (s ? 1.6 : 2.8), 0.52);
+      if (has(s, 0, 3, 10)) for (const m of voice(c, 62)) k.ep(m, d * (s ? 3 : 2.6), 0.06);
+      if (sec === 'a') x.hits('a', (m, len) => k.vib(m, d * len * 1.4, 0.11));
+      if (sec === 'b') x.hits('b', (m, len) => k.flute(m, d * len, 0.07));
+      if (sec === 'b' && s === 0) for (const m of voice(c, 58)) k.choir(m, d * 15, 0.024);
+    },
+  },
+  carry: {
+    bpm: 94,
+    sw: 0.12,
+    g: 0.95,
+    ch: { a: 'C C/E F F#dim C/G A7 Dm7,G7 C', b: 'F C/E Dm7,G7 C F C/E D7 G7' },
+    form: 'iaabaabbaao',
+    t: {
+      a: tune(
+        '0.4.3 4.4.2 6.5.2 8.7.6|0.9.3 4.8.2 6.7.8|0.7.3 4.8.2 6.9.8|0.8.4 6.7.2 8.5.6|0.7.3 4.9.2 6.7.8|0.8.4 6.7.2 8.5.6|0.8.3 4.7.2 8.6.4 12.8.4|0.7.12',
+        60,
+        MAJ,
+      ),
+      b: tune(
+        '0.12.6 8.11.2 10.9.5|0.11.6 8.9.6|0.10.4 4.9.4 8.8.6|0.7.12|0.12.6 8.11.2 10.9.5|0.11.6 8.9.6|0.11.4 6.10.2 8.8.6|0.8.6 8.9.2 10.8.6',
+        60,
+        MAJ,
+      ),
+    },
+    play(x) {
+      const { s, k, c, sec, d, last, r } = x,
+        b = near(c.b, 36),
+        v = voice(c, 65);
+      if (has(s, 0, 6, 8)) k.kick(0.45);
+      if (has(s, 4, 12)) {
+        k.snare(0.3);
+        k.clap(0.17);
+      }
+      if (s % 4 === 2) k.tamb(0.09);
+      k.hat(s % 2 ? 0.02 : 0.05);
+      if (last && s > 11) k.tom(60 - s, 0.25);
+      const l = { 0: 0, 6: 7, 8: 0, 11: 9, 14: 7 }[s];
+      if (l !== undefined) k.bass(b + l, d * (s ? 1.8 : 4), 0.4);
+      if (has(s, 0, 3, 6, 10, 14)) for (const m of voice(c, 60)) k.piano(m, d * 2.2, 0.1);
+      if (s % 8 === 0) for (const m of v) k.organ(m, d * 7.6, 0.05);
+      if (r(1) < 0.12) k.organ(v[floor(r(2) * v.length)] + 12, d * 1.6, 0.06);
+      if (has(sec, 'a', 'b'))
+        x.hits(sec, (m, len) => {
+          k.choir(m, d * len, 0.1, 1, sec === 'a');
+          if (sec === 'b') for (const o of [1, 2]) k.choir(near((c.r + c.q[o]) % 12, m - 4 * o), d * len, 0.045, 1);
+        });
+    },
+  },
+  landing: {
+    bpm: (b) => min(98, 80 + b * 0.4),
+    g: 1.9,
+    ch: { a: 'D D A D', b: 'G D A D' },
+    form: 'abababbaababbo',
+    t: {
+      a: tune('0.4.4 6.5.2 8.4.4|0.2.4 6.1.2 8.0.5|0.1.4 6.2.2 8.4.4|0.2.4 6.1.2 8.0.5', 50, PMA),
+      b: tune('0.7.6 8.6.4|0.5.4 6.4.2 8.2.5|0.4.4 6.5.2 8.4.2 10.2.4|0.0.8', 50, PMA),
+    },
+    play(x) {
+      const { s, k, c, sec, d, r, n } = x;
+      // the stroke of the oars: down on one, wood on the gunwale after
+      if (has(s, 0, 8)) {
+        k.stomp(0.4);
+        k.wave(d * 7, 0.035);
+      }
+      if (has(s, 3, 11)) k.stick(0.24);
+      if (has(s, 4, 12)) for (let i = 0; i < 3; i++) k.clap(0.08, r(i + 3) * 0.02);
+      if (has(s, 6, 14) && r(1) < 0.7) k.stick(0.12);
+      if (sec !== 'o') x.hits(sec, (m, len) => k.choir(m + 12, d * len, 0.17, 1, 1));
+      // everybody on the answer
+      if (has(s, 12, 14) && sec === 'b') for (const m of voice(c, 57)) k.choir(m, d * (s === 14 ? 2.6 : 1.7), 0.07, 1);
+      if (sec === 'b' && s === 0 && n % 2 === 0) k.choir(near(c.r, 40), d * 14, 0.05);
+    },
+  },
+  broughton: {
+    bpm: 164,
+    st: 8,
+    g: 0.92,
+    ch: { a: 'G G Em Em', b: 'C D G Em', c: 'C G D Em C G D D' },
+    form: 'iaabbccaabbccco',
+    t: {
+      c: tune(
+        '0.4.3 3.5.1 4.7.4|0.8.4 4.7.4|0.6.3 3.7.1 4.8.4|0.7.6|0.4.3 3.5.1 4.7.4|0.9.4 4.8.4|0.8.3 3.7.1 4.6.4|0.8.8',
+        67,
+        MAJ,
+      ),
+      a: tune('0.2.1 1.4.1 2.5.1 3.4.1 4.7.3|0.5.2 2.4.2 4.2.3|0.2.1 1.4.1 2.5.1 3.4.1 4.8.3|0.7.2 2.5.2 4.4.4', 67, MAJ),
+    },
+    play(x) {
+      const { s, k, c, sec, d, n, last } = x,
+        b = near(c.r, 40);
+      if (has(s, 0, 5) || (sec === 'c' && s === 4)) k.kick(0.5);
+      if (has(s, 2, 6)) k.snare(0.42);
+      if (sec === 'c') {
+        if (s % 2 === 0) k.ride(0.12);
+      } else k.hat(s % 2 ? 0.05 : 0.09);
+      if (n === 0 && s === 0) k.crash(0.13);
+      if (last && s > 3) k.tom(56 - s * 2, 0.3);
+      k.bass(b + (s === 7 ? 7 : 0), d * 0.95, 0.36);
+      if (sec === 'b' ? s % 2 === 0 : true)
+        for (const o of [0, 7, 12]) k.dist(near(c.r, 48) + o, d * 0.8, sec === 'c' ? 0.08 : 0.045, sec === 'c' ? 0.6 : -0.5);
+      if (sec === 'a') x.hits('a', (m, len) => k.gtr(m + 12, 0.24, d * len + 0.4, 4800, 0, 0, 0.3));
+      if (sec === 'c')
+        x.hits(
+          'c',
+          (m, len) => (k.choir(m, d * len, 0.12, 1, 1), k.choir(m + 4 - ((m + 4 - 67) % 12 === 10 ? 1 : 0), d * len, 0.04, 1)),
+        );
+    },
+  },
+  gator: {
+    bpm: 108,
+    st: 12,
+    g: 0.76,
+    ch: { a: 'E5 E5 G5 E5', b: 'C5 D5 E5 E5', q: 'Em C Am D' },
+    form: 'qaaaabbaaqbbbbo',
+    t: {
+      r: tune(
+        '0.0.2 2.0.1 3.0.2 5.0.1 6.2.2 8.1.1 9.0.3|0.0.2 2.0.1 3.0.2 5.0.1 6.3.3 9.2.3|0.0.2 2.0.1 3.0.2 5.0.1 6.4.2 8.3.1 9.2.3|0.1.3 3.2.3 6.0.6',
+        28,
+        PMI,
+      ),
+      l: tune('0.7.4 4.9.2 6.7.6|0.8.4 4.10.2 6.8.6|0.9.3 3.11.3 6.9.6|0.7.3 3.8.3 6.9.6', 64, MIN),
+      q: tune('0.4.6 6.6.3 9.7.3|0.4.6 6.2.6|0.3.6 6.4.3 9.5.3|0.6.10', 64, MIN),
+    },
+    play(x) {
+      const { s, k, c, sec, d, n, last } = x;
+      if (sec === 'q') {
+        const v = voice(c, 57);
+        k.gtr(s % 3 ? v[s % v.length] : near(c.r, 45), 0.2, 1.4, 2400, 0, 0, s % 2 ? 0.3 : -0.3);
+        x.hits('q', (m, len) => k.slide(m, d * len, 0.2));
+        if (s === 0) for (const m of v) k.strings(m, d * 12, 0.02);
+        return;
+      }
+      if (sec === 'b' ? s % 3 === 0 : has(s, 0, 2, 3, 5, 6, 9)) k.kick(0.5);
+      if (has(s, 3, 9)) k.snare(0.5);
+      if (s % 3 === 0) (sec === 'b' ? k.crash : k.ride)(sec === 'b' ? 0.05 : 0.12);
+      if (last && s > 5) k.tom(55 - s * 1.4, 0.4);
+      const pw = (m, len, v) => {
+        for (const p of [-0.7, 0.7]) for (const o of [0, 7]) k.dist(m + 12 + o, d * len * 0.92, v, p);
+        k.bass(m + 12 > 40 ? m : m + 12, d * len, 0.42);
+      };
+      if (sec === 'b') {
+        if (s % 6 === 0) pw(near(c.r, 33) - 12, 5.6, 0.15);
+        x.hits(
+          'l',
+          (m, len) => (
+            k.lead(m, d * len, 0.1, -0.3),
+            k.lead(m + 3 + (MIN.includes((m + 3 - 64) % 12) ? 0 : 1), d * len, 0.08, 0.3)
+          ),
+        );
+      } else x.hits('r', (m, len) => pw(m, len, 0.17));
+    },
+  },
+  playa: {
+    bpm: 102,
+    g: 1,
+    ch: { a: 'C C G7 G7 G7 G7 C C', b: 'F C G7 C F C G7 C' },
+    form: 'iaabbaabbaao',
+    t: {
+      a: tune(
+        '0.7.2 2.8.2 4.9.2 6.7.4 12.4.2 14.5.2|0.6.2 2.7.6|0.6.2 2.7.2 4.8.2 6.6.4 12.4.2 14.5.2|0.6.2 2.8.6|0.8.2 2.9.2 4.10.2 6.8.4 12.6.2 14.7.2|0.8.2 2.10.6|0.9.2 2.8.2 4.7.2 6.6.2 8.5.2 10.6.2|0.7.8',
+        60,
+        MAJ,
+      ),
+      b: tune(
+        '0.12.6 8.10.2 10.12.4|0.11.8|0.10.6 8.8.2 10.10.4|0.9.8|0.12.4 6.11.2 8.10.2 10.9.4|0.11.6 8.9.4|0.10.2 2.9.2 4.8.2 6.6.4|0.7.8',
+        60,
+        MAJ,
+      ),
+    },
+    play(x) {
+      const { s, k, c, sec, d, n, last } = x,
+        b = near(c.r, 38);
+      if (s % 4 === 0) k.kick(0.3);
+      if (s % 4 === 0) k.guiro(0.11, d * 1.7);
+      if (has(s % 4, 2, 3)) k.guiro(0.06, d * 0.6);
+      if (has(s, 3, 6, 11, 14)) k.conga(60, 0.2);
+      if (has(s, 7, 15)) k.conga(54, 0.26);
+      if (s % 4 === 2) k.cowbell(0.05);
+      if (last && s > 11) k.conga(64 - s, 0.24);
+      if (has(s, 0, 6, 8, 14)) k.bass(b + { 0: 0, 6: 7, 8: 0, 14: 4 }[s], d * 1.9, 0.42);
+      if (s % 4 === 2) for (const m of voice(c, 64)) k.gtr(m, 0.1, 0.2, 3400, 0.2);
+      if (has(sec, 'a', 'b'))
+        x.hits(sec, (m, len) =>
+          sec === 'a'
+            ? (k.reed(m + 12, d * len, 0.1), k.reed(m + 8 + (has((m - 60) % 12, 0, 5, 7) ? 0 : 1), d * len, 0.055))
+            : (k.trumpet(m, d * len, 0.09), n % 2 && k.trumpet(m - 5, d * len, 0.05)),
+        );
+    },
+  },
+  neon: {
+    bpm: 102,
+    g: 0.9,
+    ch: { a: 'Am F C G', b: 'Dm Am F G', c: 'F G Am Am F G C E7' },
+    form: 'iaabbccaabbcccco',
+    t: {
+      a: tune('0.7.3 3.8.1 4.9.6 12.8.2 14.7.2|0.5.10|0.4.3 3.5.1 4.7.6 12.9.4|0.8.10', 69, MIN),
+      c: tune(
+        '0.9.6 6.8.2 8.7.6|0.8.6 6.7.2 8.6.6|0.7.12|8.4.2 10.5.2 12.7.4|0.9.6 6.10.2 8.11.6|0.10.6 6.9.2 8.8.6|0.9.12|0.8.8 8.6.8',
+        69,
+        MIN,
+      ),
+    },
+    play(x) {
+      const { s, k, c, sec, d, n, last } = x,
+        b = near(c.r, 33),
+        v = voice(c, 64);
+      if (sec !== 'i' && s % 8 === 0) k.kick(0.6);
+      if (sec !== 'i' && has(s, 4, 12)) k.gated(0.42);
+      if (s % 2 === 0) k.hat(s % 4 ? 0.07 : 0.035);
+      if (last && s > 11) k.tom(58 - s, 0.42);
+      if (s % 2 === 0) k.syn(b + (s % 4 ? 12 : 0), d * 1.4, 0.34, 900, 0);
+      k.syn([v[0], v[1], v[2], v[1] + 12, v[2], v[1], v[0] + 12, v[2]][s % 8], d * 0.9, 0.05, 3400, s % 2 ? 0.5 : -0.5);
+      if (s === 0) for (const m of v) k.pad(m, d * 16, 0.05);
+      if (has(sec, 'a', 'c'))
+        x.hits(sec, (m, len) => (k.syn(m, d * len, 0.13, 5200, 0), sec === 'c' && k.syn(m - 12, d * len, 0.07, 3000, 0.2)));
+      if (sec === 'b' && n % 2 === 1 && s === 0) k.crash(0.06);
+    },
+  },
+  causeway: {
+    bpm: 80,
+    g: 1.1,
+    ch: { a: 'Fmaj9 Em7 Dm9 Am7', b: 'Dm9 Em7 Fmaj9 G' },
+    form: 'iaabbssabbssao',
+    t: { b: tune('0.4.6 8.7.6|0.6.6 8.4.6|0.7.6 8.9.6|0.8.12', 69, MIN) },
+    play(x) {
+      const { s, k, c, sec, d, r } = x,
+        v = voice(c, 62);
+      if (has(s, 0, 10)) k.kick(0.5);
+      if (s === 8) k.gated(0.26);
+      if (s % 4 === 2) k.shaker(0.045);
+      if (s % 2 === 0 && r(1) < 0.8) k.syn(v[(s / 2) % v.length] + 12, d * 1.6, 0.045, 2600, s % 4 ? 0.5 : -0.5);
+      if (has(s, 0, 6, 10)) k.syn(near(c.r, 33) + (s === 10 ? 7 : 0), d * (s ? 3 : 5), 0.3, 600, 0);
+      if (s === 0) for (const m of v) k.pad(m, d * 17, 0.06);
+      if (sec === 'b') x.hits('b', (m, len) => k.vib(m + 12, d * len, 0.1));
+      if (sec === 's') x.solo('sax', 62, 84, 0.34, 0.12);
+    },
+  },
+  ogeechee: {
+    bpm: 132,
+    g: 1.35,
+    ch: { a: 'G G C G G G D G', b: 'C G D G C G D G' },
+    form: 'aabbaabbaabo',
+    t: {
+      a: tune(
+        '0.7.2 2.8.2 4.9.4 8.11.4 12.9.4|0.8.2 2.9.2 4.8.2 6.7.2 8.4.6|0.10.2 2.11.2 4.12.4 8.10.4 12.9.4|0.11.4 4.9.4 8.7.6|0.7.2 2.8.2 4.9.4 8.11.4 12.9.4|0.8.2 2.9.2 4.8.2 6.7.2 8.4.6|0.8.2 2.9.2 4.8.2 6.6.2 8.4.4 12.6.4|0.7.10',
+        55,
+        MAJ,
+      ),
+      b: tune(
+        '0.12.4 4.14.4 8.12.4 12.10.4|0.11.4 4.9.4 8.7.6|0.8.4 4.6.4 8.8.4 12.10.4|0.9.10|0.12.4 4.14.4 8.12.4 12.10.4|0.11.4 4.9.4 8.7.6|0.8.2 2.9.2 4.8.2 6.6.2 8.4.4 12.6.4|0.7.10',
+        55,
+        MAJ,
+      ),
+    },
+    play(x) {
+      const { s, k, c, sec, d, n } = x,
+        v = voice(c, 67);
+      if (s % 8 === 0) k.upright(near((c.r + (s ? 7 : 0)) % 12, 38), d * 4, 0.5);
+      if (s % 8 === 4) for (const m of voice(c, 64)) k.gtr(m, 0.13, 0.13, 5200, 0.5, 0, -0.4);
+      // three-finger roll on the banjo
+      const R = [0, 1, 2, 3, 1, 2, 0, 3][s % 8];
+      k.gtr(R === 3 ? 79 : v[R % v.length], sec === 'a' && n < 4 ? 0.11 : 0.2, 0.3, 6400, 0, 0, 0.35);
+      if (s % 4 === 0) k.stomp(s % 8 ? 0.08 : 0.22);
+      if (has(sec, 'a', 'b'))
+        x.hits(
+          sec,
+          (m, len) => (
+            k.fiddle(m + 12, d * len, 0.1),
+            sec === 'b' && k.fiddle(m + 7 + (has((m - 55) % 12, 0, 5, 7) ? 0 : 1), d * len, 0.05)
+          ),
+        );
+    },
+  },
+  tailgate: {
+    bpm: 116,
+    st: 6,
+    g: 1.15,
+    ch: { a: 'D D G D D Bm7 Em7 A7', b: 'G A7 D Bm7 G A7 D D' },
+    form: 'iababsbbao',
+    t: {
+      a: tune('0.4.4 4.5.2|0.4.2 2.2.4|0.5.4 4.7.2|0.4.6|0.4.4 4.5.2|0.8.4 4.7.2|0.5.4 4.4.2|0.1.6', 62, MAJ),
+      b: tune('0.7.4 4.9.2|0.8.4 4.6.2|0.9.4 4.7.2|0.8.6|0.7.4 4.9.2|0.8.2 2.7.2 4.6.2|0.7.6|', 62, MAJ),
+    },
+    play(x) {
+      const { s, k, c, sec, d, bar, r } = x;
+      if (s === 0) {
+        k.bass(near((c.r + (bar % 2 ? 7 : 0)) % 12, 38), d * 1.9, 0.4);
+        k.kick(0.28);
+      }
+      if (has(s, 2, 4)) {
+        k.brush(0.07);
+        for (const m of voice(c, 62)) k.gtr(m, 0.12, 0.7, 3600, 0, m * 0.0002, -0.25);
+      }
+      if (s === 0 && r(1) < 0.6) for (const m of voice(c, 69)) k.organ(m, d * 5.6, 0.02);
+      if (sec === 'a' || sec === 'b')
+        x.hits(sec, (m, len) =>
+          sec === 'a'
+            ? k.slide(m + 12, d * len, 0.24)
+            : (k.choir(m, d * len, 0.12, 1, 1),
+              k.choir(m + 4 - (has((m + 4 - 62) % 12, 1, 3, 6, 8, 10) ? 1 : 0), d * len, 0.05, 1)),
+        );
+      if (sec === 's')
+        x.solo(
+          'fiddle',
+          66,
+          86,
+          0.5,
+          0.1,
+          MAJ.map((q) => q + 2),
+        );
+    },
+  },
   // the mall plays the metal band's tune, very politely
   mall: {
     bpm: 112,
@@ -683,16 +1112,52 @@ const SONGS = {
 };
 export const SETS = [
   [],
-  ['redclay', 'macon'],
-  ['bop', 'river'],
-  ['twelve', 'jam'],
-  ['dungeon', 'port'],
-  ['sunday', 'shoutchurch'],
-  ['ring', 'marsh'],
-  ['jangle', 'beach'],
-  ['sludge', 'tide'],
-  ['cumbia', 'vals'],
+  ['redclay', 'macon', 'skillet'],
+  ['bop', 'river', 'moss'],
+  ['twelve', 'jam', 'juke'],
+  ['dungeon', 'port', 'bayslow'],
+  ['sunday', 'shoutchurch', 'carry'],
+  ['ring', 'marsh', 'landing'],
+  ['jangle', 'beach', 'broughton'],
+  ['sludge', 'tide', 'gator'],
+  ['cumbia', 'vals', 'playa'],
+  ['neon', 'causeway'],
+  ['ogeechee', 'tailgate'],
 ];
+
+export const TITLES = {
+  redclay: 'Red Clay Strut',
+  macon: 'Macon by Midnight',
+  bop: 'Bop on Broughton',
+  river: 'River Street Waltz',
+  twelve: 'Twelve Bars to Tybee',
+  jam: 'Peach Jam',
+  dungeon: 'Basement on Bull',
+  port: 'Crane Lights',
+  sunday: 'Sunday on Abercorn',
+  shoutchurch: 'Get On Up and Shout',
+  ring: 'Praise House Ring',
+  marsh: 'Marsh Hen Morning',
+  jangle: 'Starland Summer',
+  beach: 'South End Sand',
+  sludge: 'Low Country Low',
+  tide: 'Mud at Low Tide',
+  cumbia: 'Cumbia de la Norwood',
+  vals: 'Vals del Jalapeño',
+  skillet: 'Skillet Hot',
+  moss: 'Moss and Moonlight',
+  juke: 'Juke on Jefferson',
+  bayslow: 'Bay Street Slow',
+  carry: 'Carry Me Over the Bridge',
+  landing: 'Pull for the Landing',
+  broughton: 'Broughton at Two',
+  gator: 'Gator Hymn',
+  playa: 'La Playa de Tybee',
+  neon: 'Neon on Victory',
+  causeway: 'Causeway, 2 AM',
+  ogeechee: 'Ogeechee Road Breakdown',
+  tailgate: 'Tailgate Moon',
+};
 
 // ---------------------------------------------------------------- the band
 export function band(A, dest) {
@@ -777,6 +1242,9 @@ export function band(A, dest) {
       brass: [1, 0.2, 0.16, 0.02],
       horn: [1, -0.08, 0.2, 0.05],
       reed: [1, 0.15, 0.1, 0.04],
+      pad: [1, 0, 0.45, 0.06],
+      syn: [1, 0, 0.18, 0.22],
+      fiddle: [1, -0.12, 0.2, 0.02],
       vib: [1, 0.2, 0.28, 0.12, 'trem'],
     },
     chans = {};
@@ -1171,6 +1639,56 @@ export function band(A, dest) {
           [1500, 2, 4],
         ],
       }),
+    // a drum in a tiled room with the door slammed on it
+    gated(v) {
+      const g = G(0),
+        c = chan('snare');
+      noise(0.05, v * 0.7, 'highpass', 1700, 0.7, c);
+      thud(210, 150, 0.14, v * 0.7, c, 'triangle');
+      const s = A.createBufferSource();
+      s.buffer = nz;
+      g.gain.setValueAtTime(v * 0.34, T);
+      g.gain.setValueAtTime(v * 0.26, T + 0.19);
+      g.gain.linearRampToValueAtTime(0, T + 0.23);
+      s.connect(F('bandpass', 1500, 0.4))
+        .connect(g)
+        .connect(c);
+      s.start(T, Math.random(), 0.3);
+    },
+    // two saws and a filter that opens and shuts
+    syn(m, d, v, br, p = 0) {
+      const f = F('lowpass', br, 3),
+        g = env(T, 0.006, d, v, 0.09, 0.7),
+        e = T + d + 0.12;
+      f.frequency.setValueAtTime(min(9000, br * 1.6), T);
+      f.frequency.exponentialRampToValueAtTime(max(200, br * 0.45), T + max(0.1, d));
+      const o = [osc('sawtooth', hz(m), T, e, f, -8), osc('sawtooth', hz(m), T, e, f, 8)];
+      if (d > 0.5) vibr(5, 9, T, d, o);
+      f.connect(g).connect(chan('syn', p));
+    },
+    pad(m, d, v) {
+      const f = F('lowpass', 500, 1),
+        g = env(T, min(0.7, d * 0.3), d, v, 0.8),
+        e = T + d + 0.9;
+      f.frequency.setValueAtTime(420, T);
+      f.frequency.linearRampToValueAtTime(1700, T + d * 0.6);
+      f.frequency.linearRampToValueAtTime(600, T + d);
+      for (const q of [-12, 0, 11]) osc('sawtooth', hz(m), T, e, f, q);
+      f.connect(g).connect(chan('pad'));
+    },
+    fiddle: (m, d, v) =>
+      hornlike(m, d, v, chan('fiddle'), {
+        a: 0.035,
+        b: 9,
+        w: 'sawtooth',
+        scoop: 45,
+        vib: 20,
+        fm: [
+          [480, 2, 5],
+          [1300, 1.6, 3],
+          [2900, 1.4, 6],
+        ],
+      }),
     flute: (m, d, v) =>
       hornlike(m, d, v * 1.6, chan('horn', 0.1), { a: 0.06, b: 3, w: 'triangle', scoop: 25, vib: 12, breath: 0.1 }),
     reed(m, d, v) {
@@ -1200,6 +1718,7 @@ export function band(A, dest) {
     },
   };
   // ---------------------------------------------------------------- playing a song
+  let onNext = null;
   let S = null,
     id = null,
     set = null,
@@ -1236,7 +1755,9 @@ export function band(A, dest) {
       bar = floor(I / st),
       s = I % st;
     if (bar >= S.map.length) {
+      const was = id;
       if (set) open(set[(si = (si + 1) % set.length)]);
+      onNext?.(was, id, P);
       I = 0;
       P += 0.9;
       return;
@@ -1312,6 +1833,9 @@ export function band(A, dest) {
     },
     stop() {
       S = null;
+    },
+    set next(f) {
+      onNext = f;
     },
     get song() {
       return S && id;

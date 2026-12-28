@@ -912,7 +912,7 @@ export function crowd(n, NH = 14) {
     },
     hand(i, k, o) {
       const K = kind[i];
-      if (CM && seenAt[i] && i < 360) {
+      if (CM && seenAt[i] && i < 420) {
         const s = k === 0 || k === 4 ? 'R' : 'L',
           j = s === 'R' ? 4 : 6;
         return k === 2
@@ -1008,7 +1008,7 @@ export function crowd(n, NH = 14) {
         if (!again) fr++;
         for (const r of L) for (const l of r) l.n = 0;
         ds.length = 0;
-        for (let i = 0; i < n && i < 360; i++) {
+        for (let i = 0; i < n && i < 420; i++) {
           const y = A.iPos.getY(i),
             h = A.iAn.getW(i);
           if (y < -40 || h <= 0 || !kind[i]) {

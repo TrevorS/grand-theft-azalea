@@ -93,6 +93,7 @@ export class Edge {
   }
   y(x, z, ref = this.ref) {
     if (this.main(x, z)) return this.g0(x, z);
+    if (this.county?.out(x, z)) return this.county.y(x, z, ref);
     if (z >= 780 && this.south) return this.south.y(x, z, ref);
     const r = this.road(x, z);
     return r ? r.y : this.dem(x, z);
@@ -1872,21 +1873,21 @@ export function places(D) {
     [150, 1206],
     10,
     'River Street',
-    'The paving is ballast stone, unloaded by ships that came in light and left heavy with cotton. The rails were laid for freight.',
+    'The paving is ballast stone, unloaded by ships that came to pick up cotton. The rails were laid for freight.',
     'SAH Archipedia; Savannah visitor guides',
   );
   L(
     [-110, 1216],
     11,
     'The river and its tide',
-    'The water here rises and falls by about two metres, twice a day. Its level follows six terms of NOAA’s tide tables for Fort Pulaski, worked out for the 15th of the month you pick. The big ships take the line a real one took on March 17, 2023, at about its speed.',
+    'The water here rises and falls about seven feet, twice a day. Its level follows six terms of NOAA’s tide tables for Fort Pulaski, worked out for the 15th of the month you pick. The big ships take the line a real one took on March 17, 2023, at about its speed.',
     'NOAA CO-OPS station 8670870; MarineCadastre ship positions',
   );
   L(
     [-250, 1238],
     11,
     'Talmadge Memorial Bridge',
-    'Finished in 1991, with a main span of 335 metres and 56 metres of clearance for ships. The deck, both pairs of towers and the lines of the cables were read from the laser survey. Take Oglethorpe Avenue west to drive over it.',
+    'Finished in 1991, with a main span of 1,100 feet and 185 feet of clearance for ships. The deck, both pairs of towers and the lines of the cables were read from the laser survey. Take Oglethorpe Avenue west to drive over it.',
     'USGS laser survey 2018-19; Structurae',
   );
   L(
@@ -1928,7 +1929,7 @@ export function places(D) {
     [-22, 630],
     11,
     'Independent Presbyterian Church',
-    'The first church burned in 1889 and was rebuilt to the old design. The laser survey puts the top of the steeple 63 metres above the street.',
+    'The first church burned in 1889 and was rebuilt to the old design. The steeple is 207 feet tall in the laser survey.',
     'USGS laser survey; National Register',
   );
   L(

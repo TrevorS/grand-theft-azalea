@@ -2,7 +2,9 @@
 
 ![Title screen: the riverfront at sunset, framed by azaleas and Spanish moss](docs/title.jpg)
 
-A drivable, walkable Savannah, Georgia that runs in a browser tab. It covers River Street and the Talmadge Bridge, the squares, Forsyth Park, Truman Parkway, Oglethorpe Mall, the Armstrong campus, Savannah Mall, Sandfly and Isle of Hope. Streets, buildings, trees and hills come from maps, aerial photos and laser surveys.
+Savannah, Georgia and the rest of Chatham County, in a browser tab. You can walk it, drive it, fly over it or let the car do the work. The map runs from River Street and the squares to the Southside, Sandfly and Isle of Hope, and out to Tybee Island, Pooler, the port and the airport. Streets, buildings, trees and hills come from maps, aerial photos and laser surveys.
+
+There is a story, too. Your cousin Magnolia is getting married in Forsyth Park on Saturday, and Hurricane Magnolia is due the same day. It has seven chapters. Start it from the title screen or from the Weather app on your phone.
 
 **Play it:** https://trevors.github.io/grand-theft-azalea/
 
@@ -16,20 +18,26 @@ It is a parody with no violence in it. People step out of the way, and nobody ge
 | Shift | Run |
 | Space | Jump, or handbrake |
 | Q, E or mouse | Turn the camera |
-| F | Get in or out of a parked car |
+| F | Get in or out of a car, open a door, or do what the button on screen says |
 | Z | Self-driving on or off. On foot, calls your car to you |
 | N | GPS: search for somewhere to go |
+| K | Skip ahead: jump to the place on your GPS and move the clock on |
+| I | Phone |
 | M | Map, routes and quick travel |
 | V | Change the camera |
 | X | Launch or land the drone |
 | J | Read about a place, or join in |
-| B | City guide: events, rides, photos |
-| R, G | Radio (nine stations), horn |
+| B | City guide: events and photos |
+| R, G | Radio (eleven stations), horn |
 | H | Hide everything on screen |
 
 Self-driving follows the GPS, or cruises if you have not set a place. Steer, brake or press Space to take over, and hold the gas to hurry it. **Sound** opens a mixer for music, cars, city, bugs and birds, and the GPS voice.
 
-With the drone up: W A S D flies, Q and E turn, Space and C go up and down, Shift goes fast, the mouse or arrows aim the camera, the wheel zooms, L follows your car, O orbits, V switches view, P takes a photo, R records a video and K brings it back.
+The phone has apps for picking up passengers or getting a ride (Goober), renting a place to sleep (Y'allBnB), planes, maps, messages, radio, photos, horoscopes, the night sky and the weather. Clawd, the crab, takes typed requests.
+
+**Planes** are at the airport. W adds power, the arrows climb and bank, Q and E turn the nose, Space brakes and V changes the view.
+
+With the drone up, you hang from it. W A S D flies, Q and E turn, Space and C go up and down, Shift goes fast, the mouse or arrows aim the camera, the wheel zooms, L follows your car, O orbits, V switches view, P takes a photo, R records a video and K brings it back.
 
 On a phone, use the on-screen stick and buttons. A computer with a graphics card gives the best picture. The game lowers its own quality when frames run slow.
 
@@ -53,20 +61,28 @@ Then go to http://localhost:8000. three.js loads from a CDN, so you need to be o
 | `src/auto.js` | Self-driving: the line, the speeds, and who goes first |
 | `src/wreck.js` | Dents, broken lamps, shaken trees and people tumbling |
 | `src/lively.js`, `src/talk.js` | Street life: pairs and groups, errands, parking, porches and yard work, onlookers, and what people say |
+| `src/storm.js` | The story, the hurricane, the surge and the wedding |
+| `src/county.js` | The rest of Chatham County: ground, 185,000 buildings, roads and trees |
+| `src/parkway.js` | Guardrail, exit signs and mile posts on the parkways and interstates |
+| `src/sights.js`, `src/planes.js` | Tybee light and pier, Fort Pulaski, the port, the airport, and the planes |
+| `src/phone.js`, `src/trips.js` | The phone, and passengers |
+| `src/stars.js` | Real stars, planets and moon |
+| `src/dj.js` | Radio hosts |
 | `src/title.js` | Title film and the places you can start |
 | `src/south.js` | Everything south of the Victorian District, streamed in 1,024 m tiles |
 | `src/pave.js`, `src/homes.js`, `src/kinds.js` | Southside road surfaces, houses and shops |
 | `src/spots.js`, `src/mall.js` | Places built by hand: Jalapeños, Jenkins, the Isle of Hope marina, and Oglethorpe Mall inside and out |
 | `src/drone.js` | The drone, photos and video |
-| `src/music.js`, `src/sound.js` | Nineteen original songs, played by a small synthesizer band, and every other sound |
+| `src/music.js`, `src/sound.js` | Thirty-two original songs, played by a small synthesizer band, and every other sound |
 | `src/gps.js` | Routing, turn-by-turn directions and the voice |
 | `src/cars.js`, `src/cast.js`, `src/people.js` | Car bodies, people and how they move |
 | `src/arch.js`, `src/church.js`, `src/river.js`, `src/park.js` | Houses, churches, riverfront and bridge, Forsyth Park |
 | `data/` | Map data, ready for the game |
+| `data/county.*`, `data/stars.json` | The wider county and the star catalog |
 | `tools/south/` | The scripts that made `data/so` from public downloads |
 | `tools/test/smoke.py` | Loads the game in headless Chrome and checks nothing broke |
 
-The scripts for the downtown data are not here. They grew over many passes and read some city records that can't be shared.
+The scripts for the downtown and county data are not here. They grew over many passes and read some city records that can't be shared.
 
 ## Licenses
 

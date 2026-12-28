@@ -25,6 +25,8 @@ export function drone({ scene, cam, solids, gy, down, input, snd, toast, subject
       chase: false,
       orbit: null,
       follow: null,
+      man: { on: 0, x: 0, z: 0, wx: 0, wz: 0 },
+      hang: null,
       back: 0,
       rec: null,
       t: 0,
@@ -33,8 +35,11 @@ export function drone({ scene, cam, solids, gy, down, input, snd, toast, subject
   scene.add(body.g);
   const chaseP = new THREE.Vector3();
 
-  function launch(x, y, z, yaw) {
+  function launch(x, y, z, yaw, man = 0) {
     D.on = true;
+    Object.assign(D.man, { on: man, x: 0, z: 0, wx: 0, wz: 0 });
+    D.chase = !!man;
+    D.hang = null;
     // step up and back, so the pilot is in the first frame
     p.set(x + sin(yaw) * 0.6, y + 2.2, z + cos(yaw) * 0.6);
     home.set(x, y, z);
@@ -171,15 +176,40 @@ export function drone({ scene, cam, solids, gy, down, input, snd, toast, subject
       p.y = 600;
       v.y = min(0, v.y);
     }
+    // you, holding the bar underneath, swinging with every push
+    {
+      const g = 9.81 / 2.3,
+        m = D.man;
+      m.wx += (-g * sin(m.x) - (ax * 0.42) / 2.3 - m.wx * 0.9) * dt;
+      m.wz += (-g * sin(m.z) - (az * 0.42) / 2.3 - m.wz * 0.9) * dt;
+      m.x = clamp(m.x + m.wx * dt, -1, 1);
+      m.z = clamp(m.z + m.wz * dt, -1, 1);
+      if (m.on) {
+        // feet clear the ground
+        const f = top(p.x, p.z) + 2.5;
+        if (p.y < f) {
+          p.y += (f - p.y) * min(1, dt * 8);
+          v.y = max(0, v.y);
+        }
+      }
+      D.hang = m.on
+        ? { x: p.x + sin(m.x) * 2.02, y: p.y - 0.36 - cos(m.x) * cos(m.z) * 2.02, z: p.z + sin(m.z) * 2.02, yaw: D.yaw }
+        : null;
+    }
+    const cd = D.man.on ? 6.4 : 2.6;
     // the camera
     if (D.chase) {
-      q.set(p.x - sin(D.yaw) * 2.6, p.y + 0.75, p.z - cos(D.yaw) * 2.6);
+      q.set(p.x - sin(D.yaw) * cd, p.y + (D.man.on ? 0.5 : 0.75), p.z - cos(D.yaw) * cd);
       chaseP.lerp(q, 1 - exp(-dt * 7));
-      if (chaseP.distanceTo(q) > 9) chaseP.copy(q);
+      if (chaseP.distanceTo(q) > 14) chaseP.copy(q);
       cam.position.copy(chaseP);
       for (let i = 0; i < 6 && solids.roof(cam.position.x, cam.position.z, 0) > cam.position.y; i++) cam.position.lerp(p, 0.3);
       cam.position.y = max(cam.position.y, gy(cam.position.x, cam.position.z) + 0.3);
-      cam.lookAt(p.x + sin(D.yaw) * 6, p.y + 6 * Math.tan(clamp(D.pitch, -0.9, 0.6)) * 0.6, p.z + cos(D.yaw) * 6);
+      cam.lookAt(
+        p.x + sin(D.yaw) * 6,
+        p.y - (D.man.on ? 1.1 : 0) + 6 * Math.tan(clamp(D.pitch, -0.9, 0.6)) * 0.6,
+        p.z + cos(D.yaw) * 6,
+      );
     } else {
       cam.position.copy(p);
       E.set(D.pitch - (fast ? D.tilt * 0.25 : 0), D.yaw + PI, -D.roll * (fast ? 0.55 : 0.12));
@@ -187,6 +217,8 @@ export function drone({ scene, cam, solids, gy, down, input, snd, toast, subject
     }
     body.g.visible = D.chase;
     body.g.position.copy(p);
+    body.g.scale.setScalar(D.man.on ? 3.6 : 1.25);
+    body.bar.visible = !!D.man.on;
     body.g.rotation.set(D.tilt, D.yaw, D.roll, 'YXZ');
     for (const m of body.rot) m.rotation.y += dt * 60;
     body.gim.rotation.x = -D.pitch - D.tilt;
@@ -233,6 +265,7 @@ export function drone({ scene, cam, solids, gy, down, input, snd, toast, subject
   };
   function photo(draw) {
     draw();
+    D.shot?.($('c'));
     $('c').toBlob((b) => b && save(URL.createObjectURL(b), 'savannah-drone.png'), 'image/png');
     snd.shutter();
     const w = $('flash');
@@ -340,5 +373,10 @@ function model() {
   add(new THREE.CylinderGeometry(0.014, 0.014, 0.02, 14).rotateX(PI / 2), dk, 0, 0, 0.026, gim);
   g.add(gim);
   g.scale.setScalar(1.25);
-  return { g, rot, gim };
+  // a trapeze bar on two lines
+  const bar = new THREE.Group();
+  add(new THREE.CylinderGeometry(0.0065, 0.0065, 0.2, 8).rotateZ(PI / 2), dk, 0, -0.1, 0, bar);
+  for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.0018, 0.0018, 0.1, 5), dk, s * 0.085, -0.05, 0, bar);
+  g.add(bar);
+  return { g, rot, gim, bar };
 }

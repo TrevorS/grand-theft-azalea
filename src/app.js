@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import * as K from './world.js';
-import { network, Solids, Walk, sim, clamp, wrap } from './city.js';
+import { network, Solids, Walk, sim, clamp, wrap, laneAt } from './city.js';
 import { signals } from './signals.js';
 import { loadCast } from './cast.js';
 import { DOORS, open as openRoom, doorNear, churchDoors, matArray } from './inside.js';
@@ -19,8 +19,18 @@ import { park, POI } from './park.js';
 import { life } from './life.js';
 import { animals } from './animals.js';
 import { play } from './play.js';
-import { Edge, waterfront, river } from './river.js';
+import { Edge, waterfront, river, tide } from './river.js';
 import { South, joinNet } from './south.js';
+import { County, joinCounty } from './county.js';
+import { sights } from './sights.js';
+import { planes, KINDS } from './planes.js';
+import { trips } from './trips.js';
+import { phone, STAYS } from './phone.js';
+import { nightSky } from './stars.js';
+import { parkway } from './parkway.js';
+import { dj } from './dj.js';
+import { peanuts } from './peanuts.js';
+import { hurricane } from './storm.js';
 import { selfDrive } from './auto.js';
 import { lively } from './lively.js';
 import { title } from './title.js';
@@ -56,7 +66,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.info.autoReset = false;
 let pr = min(devicePixelRatio, LITE ? 1.5 : 1.75);
 const scene = new THREE.Scene(),
-  cam = new THREE.PerspectiveCamera(58, 1, 0.12, 5200),
+  cam = new THREE.PerspectiveCamera(58, 1, 0.12, 60000),
   orbit = new OrbitControls(cam, $('c'));
 orbit.enableDamping = true;
 orbit.dampingFactor = 0.07;
@@ -187,11 +197,446 @@ function surface(im) {
     return i < 0 || j < 0 || i >= W || j >= H ? 3 : o[i + j * W];
   };
 }
+// the rest of the county comes in behind the start, a few megabytes at a time
+let CO = null,
+  PL = null,
+  TR = null,
+  PH = null,
+  SK = null,
+  HAIL = null,
+  LAPSE = false,
+  skipping = 0,
+  NET = null,
+  PW = null,
+  PN = null,
+  HU = null;
+// ---------- the phone and everything it can do
+const fwdDay = (h) => {
+  if (h >= 24) st.day = (st.day + floor(h / 24)) % 7;
+  st.hour = ((h % 24) + 24) % 24;
+  lT = 0;
+};
+const floor = Math.floor;
+const town = (u, v) => {
+  let b = null,
+    d = 5200;
+  for (const [n, a, c, z] of LBL)
+    if (z === 80) {
+      const q = hypot(a - u, c - v);
+      if (q < d) {
+        d = q;
+        b = n;
+      }
+    }
+  return b || (CO?.land(u, -v, 2) > 0.5 ? 'On the water' : 'Chatham County');
+};
+const carGoal = (g) => {
+  PLAY.setGoal({ name: g.name, u: g.u, v: g.v, r: 4 });
+};
+const setHour = async (h) => {
+  veil(1);
+  await new Promise((r) => setTimeout(r, 380));
+  fwdDay(h < st.hour ? h + 24 : h);
+  light();
+  gR.fast(5);
+  px.cut();
+  veil(0);
+};
+// the drive, without the driving: the clock moves on and you are there
+function skipAhead() {
+  const g = PLAY?.S.goal,
+    r = PLAY?.path();
+  if (!g || !P.car || !r?.len || skipping || st.mode !== 'street') return false;
+  skipping = 1;
+  const was = AU.on,
+    s = r.len / 14.5;
+  (async () => {
+    veil(1);
+    await new Promise((q) => setTimeout(q, 420));
+    fwdDay(st.hour + s / 3600);
+    if (TR.job) TR.job.tt += s;
+    if (was) AU.disengage();
+    await travel(g.u, -g.v);
+    veil(0);
+    light();
+    gR.fast(5);
+    const m = max(1, Math.round(s / 60));
+    toast(`${m} minute${m > 1 ? 's' : ''} later`);
+    skipping = 0;
+  })();
+  return true;
+}
+// a car that comes for you and does the driving
+function hail(g) {
+  if (P.car) {
+    toast('You are in a car. Set it on the GPS and press Z');
+    return false;
+  }
+  const n = D.nearest(P.x, -P.z, 220, 1);
+  if (!n) {
+    toast('No street close enough for a pickup');
+    return false;
+  }
+  const L = NET.near(P.x, P.z, 260).filter((l) => l.len > 30);
+  const Q = [];
+  for (let i = 0; i < 40 && Q.length < 9; i++) {
+    const l = L[floor(Math.random() * L.length)];
+    if (!l) break;
+    const s = 6 + Math.random() * (l.len - 14),
+      k = laneAt(l, s),
+      d = hypot(k[0] - P.x, k[1] - P.z);
+    if (d < 70 || d > 230 || city.cars.some((o) => hypot(o.x - k[0], o.z - k[1]) < 9)) continue;
+    const r = PLAY.route(k[0], -k[1], P.x, -P.z, true, [k[2], -k[3]]);
+    if (r?.len) Q.push([r.len, k]);
+  }
+  Q.sort((a, b) => a[0] - b[0]);
+  for (const [, k] of Q.slice(0, 4)) {
+    const c = city.put(['sedan', 'suv', 'hatch'][floor(Math.random() * 3)], k[0], k[1], atan2(k[2], k[3]), { parked: 1 });
+    AU.summon(c);
+    if (AU.on && AU.car === c) {
+      HAIL = { c, g, t: 0 };
+      toast('Your Goober is on its way');
+      return true;
+    }
+    city.cars.splice(city.cars.indexOf(c), 1);
+  }
+  toast('No cars nearby. Try from a bigger street');
+  return false;
+}
+function hailed(dt) {
+  // held up in traffic: the last stretch happens around the corner
+  if (HAIL && !P.car && (HAIL.t += dt) > 75) {
+    HAIL.t = -1e9;
+    const c = HAIL.c;
+    if (hypot(c.x - P.x, c.z - P.z) > 18) {
+      const l = NET.near(P.x, P.z, 90)
+        .map((l) => {
+          let b = [1e9];
+          for (let s = 3; s < l.len - 3; s += 3) {
+            const k = laneAt(l, s),
+              d = hypot(k[0] - P.x, k[1] - P.z);
+            if (d > 5 && d < b[0]) b = [d, k];
+          }
+          return b;
+        })
+        .sort((a, b) => a[0] - b[0])[0];
+      if (l?.[1]) {
+        if (AU.on) AU.disengage();
+        const k = l[1];
+        Object.assign(c, { x: k[0], z: k[1], yaw: atan2(k[2], k[3]), vx: 0, vz: 0, w: 0, f: 0, sy: null, parked: 1, on: 1 });
+        toast('Your Goober is here');
+      }
+    }
+  }
+  if (!HAIL || P.car !== HAIL.c) return;
+  const g = HAIL.g;
+  HAIL = null;
+  carGoal(g);
+  setTimeout(() => {
+    if (!P.car || AU.on) return;
+    AU.engage();
+    PH.ping('Goober', `On the way to ${g.name}. Press K to skip the ride.`, 'ride');
+  }, 700);
+}
+let tripAuto = 0;
+function tripNews(w) {
+  if (w === 'in') tripAuto = AU.on ? 1 : tripAuto;
+  if (w === 'go' && AU.on) tripAuto = 1;
+  if (w === 'ride') {
+    if (tripAuto)
+      setTimeout(() => {
+        if (P.car && !AU.on && TR.job) AU.engage();
+      }, 900);
+    tripAuto = 0;
+  }
+  TR.on?.(w);
+  HU?.trip(w);
+}
+async function goPlane(k) {
+  if (!CO || !PL) return toast('The airport is still opening');
+  if (st.mode === 'drone') fly(false);
+  if (P.car) {
+    if (AU.on) AU.disengage();
+    P.car.vx = P.car.vz = 0;
+    leave();
+  }
+  if (P.in) goOut();
+  veil(1);
+  await new Promise((r) => setTimeout(r, 420));
+  PH.close();
+  const o = PL.fetch(k);
+  P.x = o.p.x + 5;
+  P.z = o.p.z + 3;
+  P.y = gy(P.x, P.z);
+  await CO.arrive(cam, P);
+  PL.board(o);
+  px.cut();
+  veil(0);
+}
+let rentT = 0;
+// the front door of a place you have booked, found when you get close
+function rentals(dt) {
+  if (PH) PH.in = P.in ? (PH.book.find((i) => STAYS[i].d === P.in.src) ?? null) : null;
+  if ((rentT -= dt) > 0 || !PH?.book.length) return;
+  rentT = 1.2;
+  for (const i of PH.book) {
+    const s = STAYS[i];
+    if (s.d && DOORS.includes(s.d)) continue;
+    if (hypot(P.x - s[1], P.z + s[2]) > 260) continue;
+    let b = 1e9,
+      d = null;
+    for (const q of DOORS) {
+      if (q.kind !== 'home' || (q.o[1] < -8.6 && !q.any)) continue;
+      const e = hypot(q.o[0] - s[1], q.o[2] + s[2]);
+      if (e < b) {
+        b = e;
+        d = q;
+      }
+    }
+    if (b > 160 && CO?.out(s[1], -s[2])) {
+      d = CO.door(s[1], -s[2]);
+      if (d) DOORS.push(d);
+    }
+    if (!d) continue;
+    s.d = d;
+    d.name = s[0];
+    const m = (d.door[0] + d.door[1]) / 2;
+    s.at = [d.o[0] + d.a[0] * m + d.n[0] * 1.2, d.o[2] + d.a[1] * m + d.n[1] * 1.2];
+    if (PLAY.S.goal?.name === s[0]) PLAY.setGoal({ name: s[0], u: s.at[0], v: -s.at[1], r: 1.6 });
+  }
+}
+const SONG = () => {
+  const q = snd.now?.();
+  return q || '';
+};
+function phoneUp() {
+  TR.say = (...a) => LV?.say(...a);
+  Object.defineProperty(PLAY.S, 'job', { get: () => TR.job, set() {} });
+  return phone({
+    $,
+    P,
+    st,
+    D,
+    snd,
+    toast,
+    hh,
+    TR,
+    KINDS,
+    get V() {
+      return { PL };
+    },
+    AU: () => AU,
+    PLAY: () => PLAY,
+    route: PLAY.route,
+    skip: skipAhead,
+    hail,
+    plane: goPlane,
+    goal: carGoal,
+    find: (q) => PLAY.find(q, P.x, -P.z)[0],
+    hour: setHour,
+    sleep: async (h) => {
+      await setHour(h);
+      PH.text('Clawd', h < 12 ? 'You slept until morning.' : 'You slept until evening.');
+    },
+    dress: () => {
+      const T = ['#f2ede2', '#d11e78', '#1d6a8c', '#3d6b4a', '#e2a33c', '#22262e', '#7a3b8f', '#c0503a'],
+        B = ['#39475a', '#23262c', '#8a7350', '#51617a', '#d8cdb6'],
+        r = (a) => a[floor(Math.random() * a.length)];
+      city.crowd.dress(city.PL, {
+        kind: 'marcus',
+        gait: 'walk2',
+        w: false,
+        skin: '#c98f68',
+        top: r(T),
+        bottom: r(B),
+        hair: '#2b1c13',
+        hat: Math.random() < 0.3 ? 1 : 0,
+        dress: 0,
+        long: 0,
+      });
+      toast('New outfit');
+    },
+    line: (w, who) => PH?.ping(who, w, 'ride'),
+    where: () => ($('where').firstElementChild?.textContent || town(P.x, -P.z)).trim(),
+    date: () => `${MN[st.month - 1]} 15`,
+    sky: () => {
+      SK.set();
+      return SK.list;
+    },
+    zodiac: () => SK.zodiac(),
+    story: () => HU,
+    nuts: () => [PN.n, PN.total],
+    lookAt: (n) => {
+      const q = SK.list.find((s) => s[0] === n);
+      if (!q || q[1] < 0) return toast(`${n} is below the horizon`);
+      PH.close();
+      C.yaw = atan2(q[4].x, q[4].z);
+      C.pit = max(-1.35, -Math.asin(q[4].y));
+      C.idle = 0;
+      C.look = 0;
+    },
+    rain: (on) => {
+      if (on) {
+        st.storm = 'ten';
+        st.min = 0;
+        st.play = true;
+      } else {
+        st.min = 62;
+        st.storm = null;
+      }
+      storm();
+    },
+    weather: () => {
+      const m = st.month - 1,
+        T = [61, 64, 71, 78, 85, 90, 92, 91, 86, 78, 70, 62][m],
+        rain = !!(st.storm && st.min < 61),
+        h = st.hour,
+        dst = st.month > 3 && st.month < 11 ? 1 : 0,
+        dec = -0.4091 * cos((6.2832 * ((st.month - 1) * 30.4 + 25)) / 365),
+        H = Math.acos(-Math.tan(0.5597) * Math.tan(dec)) / 0.2618,
+        td = tide(st.month, 15, h),
+        t2 = tide(st.month, 15, h + 0.3);
+      return {
+        t: Math.round(T - 9 * (1 - cos(((h - 15) / 12) * PI)) * 0.9 - (rain ? 8 : 0)),
+        s: rain ? 'Raining' : skyO.u.sun.value.y < -0.05 ? 'Clear night' : 'Mostly sunny',
+        up: hh(12.4 + dst - H),
+        dn: hh(12.4 + dst + H),
+        tide: `${(td * 3.281).toFixed(1)} ft, ${t2 > td ? 'coming in' : 'going out'}`,
+        rain,
+      };
+    },
+    radio: () => [snd.st, STATIONS, SONG()],
+    tune: (i) => {
+      snd.pick(i);
+      snd.pocket?.(1);
+      if (P.car) toast(STATIONS[i]);
+    },
+    lapse: (v) => (v == null ? LAPSE : (LAPSE = v)),
+    hud: () => {
+      st.hud = false;
+      ui();
+    },
+  });
+}
+// one picture of the whole county for the maps: land, marsh, water and roads
+let CM = null,
+  CM0 = null;
+function countyMap(bare) {
+  if (CM) return bare ? CM0 : CM;
+  const N = 2400,
+    [a, b, c, d] = CO.J.ext,
+    k = N / (b - a);
+  CM = document.createElement('canvas');
+  CM.width = N;
+  CM.height = Math.round((d - c) * k);
+  const x = CM.getContext('2d'),
+    s = document.createElement('canvas');
+  s.width = s.height = 1536;
+  const y = s.getContext('2d'),
+    I = y.createImageData(1536, 1536),
+    L = CO.L;
+  for (let i = 0; i < 1536 * 1536; i++) {
+    const t = L[i * 4] / 255,
+      m = L[i * 4 + 1] / 255,
+      w = L[i * 4 + 2] / 255,
+      f = (g, tr, mr, wt) => (g * (1 - t) + tr * t) * (1 - m) * (1 - w) + mr * m * (1 - w) + wt * w;
+    I.data.set([f(98, 74, 118, 74), f(100, 88, 124, 132), f(84, 66, 80, 158), 255], i * 4);
+  }
+  y.putImageData(I, 0, 0);
+  x.drawImage(s, 0, 0, CM.width, CM.height);
+  CM0 = s;
+  x.lineCap = x.lineJoin = 'round';
+  for (const [lo, hi, col, w] of [
+    [2, 3, '#bdb49a', 0.9],
+    [4, 7, '#d9cda8', 1.5],
+    [8, 11, '#efdfaf', 2.2],
+    [12, 13, '#f2b56b', 2.8],
+  ]) {
+    x.strokeStyle = col;
+    x.lineWidth = w;
+    x.beginPath();
+    for (let i = D.all.county; i < D.all.e.length; i++) {
+      const e = D.all.e[i];
+      if (e.hc < lo || e.hc > hi) continue;
+      e.p.forEach((q, j) => x[j ? 'lineTo' : 'moveTo']((q[0] - a) * k, (d - q[1]) * k));
+    }
+    x.stroke();
+  }
+  return bare ? CM0 : CM;
+}
+function roadsNear(x) {
+  x.lineCap = x.lineJoin = 'round';
+  const i0 = floor(P.x / 1024),
+    j0 = floor(P.z / 1024);
+  for (const pass of [0, 1])
+    for (let i = -1; i < 2; i++)
+      for (let j = -1; j < 2; j++)
+        for (const { e, T, a, b } of CO.rk.get(i0 + i + ',' + (j0 + j)) || []) {
+          x.strokeStyle = pass ? (e.hc >= 12 ? '#f2b56b' : e.hc >= 6 ? '#efdfaf' : '#d8d0ba') : '#2c3428';
+          x.lineWidth = e.w * 2 + (pass ? 0 : 6);
+          x.beginPath();
+          for (let q = a; q <= b; q++) x[q > a ? 'lineTo' : 'moveTo']((T[q][0] - P.x) * 2, (-T[q][1] - P.z) * 2);
+          x.stroke();
+        }
+}
+
+function flyIn() {
+  const g = pad() || { x: 0, y: 0, rx: 0, ry: 0, gas: 0 },
+    m = DRG,
+    k = (a, b) => (I.k[a] || (b && I.k[b]) ? 1 : 0);
+  DRG = [0, 0];
+  const roll = clamp1(k('a', 'ArrowLeft') - k('d', 'ArrowRight') - g.x - I.sx);
+  return {
+    thr: k('w') - k('s') + (g.gas || 0) + (I.pads.up || 0) - (I.pads.down || 0),
+    pitch: clamp1(k('ArrowDown') - k('ArrowUp') - g.y - I.sy),
+    roll: -roll,
+    steer: roll,
+    yaw: k('q') - k('e') - g.rx,
+    brake: k('space') || I.pads.brake || 0,
+    lx: m[0] || 0,
+    ly: m[1] || 0,
+  };
+}
+const clamp1 = (x) => max(-1, min(1, x));
+async function county() {
+  const bin = (n) => fetch('data/' + n).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(Error(n))));
+  const pic = (n, srgb) =>
+    new Promise((r, j) =>
+      new THREE.TextureLoader().load(
+        'data/' + n,
+        (t) => {
+          t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+          t.anisotropy = 8;
+          r(t);
+        },
+        undefined,
+        j,
+      ),
+    );
+  const [J, B, map, land, land2] = await Promise.all([
+    get('county'),
+    bin('county.bin'),
+    pic('county.jpg', 1),
+    pic('county_land.webp'),
+    pic('county_land2.webp'),
+  ]);
+  const c = document.createElement('canvas');
+  c.width = c.height = 1536;
+  const X = c.getContext('2d', { willReadFrequently: true });
+  X.drawImage(land.image, 0, 0);
+  await tick();
+  CO = new County({ scene, J, L: X.getImageData(0, 0, 1536, 1536).data, B, map, land, land2, SO, D, gy, solids, LITE });
+  sights(CO);
+  E.county = SO.county = solids.county = CO;
+  PL = planes({ scene, cam, CO, gy, solids, P, st, snd, toast, $, ui, input: flyIn });
+}
 async function build() {
   say('Loading the ground', 5);
   let NJ;
-  [G, D, OUT, NJ] = await Promise.all([get('ground'), get('block'), get('outer'), get('so/net')]);
+  let CJ;
+  [G, D, OUT, NJ, CJ] = await Promise.all([get('ground'), get('block'), get('outer'), get('so/net'), get('county_net')]);
   joinNet(D, NJ);
+  joinCounty(D.all, CJ);
   D.J = NJ;
   {
     const g00 = K.groundSampler(G),
@@ -208,7 +653,7 @@ async function build() {
       U.uMat.value = 1;
     }
   });
-  const net = network(D);
+  const net = (NET = network(D));
   const tl = new THREE.TextureLoader(),
     tex = (n, srgb) =>
       new Promise((r, j) =>
@@ -318,14 +763,14 @@ async function build() {
   wd = K.wood(T);
   {
     const far = await tex('../data/so/far.jpg', 1);
-    SO = new South({ J: D.J, D, gy0: E.g0, scene, LITE, tex, SPR, far });
+    SO = new South({ J: D.J, D, net, gy0: E.g0, scene, LITE, tex, SPR, far });
     E.south = SO;
   }
   const pm = K.palms(T);
   hideX = [...leaf.leaves, ...leaf.moss, ...wd.list, ...pm];
   for (const o of hideX) scene.add(o);
   await tick();
-  say('Putting out the benches', 70);
+  say('Placing the benches', 70);
   for (const o of K.furniture(D, gy, T)) scene.add(o);
   gl = K.globes(D, gy);
   farL = K.farLamps(D);
@@ -366,7 +811,7 @@ async function build() {
     dust.push(l, rn);
   }
   scene.add(rn);
-  say('Waking up the traffic', 82);
+  say('Starting the traffic', 82);
   await tick();
   sigs = signals(D, gy, boxes);
   scene.add(sigs.group);
@@ -383,7 +828,9 @@ async function build() {
   D.shut = new Set();
   (D.all || D.net).n.forEach((q, i) => {
     if (
+      abs(q[0]) < 420 &&
       -q[1] < 760 &&
+      -q[1] > -1300 &&
       [
         [4, 0],
         [-4, 0],
@@ -491,6 +938,8 @@ async function build() {
     hh,
     base: () => base,
     outer: () => OM,
+    county: (bare) => CO && [countyMap(bare), CO.J.ext],
+    phone: () => PH,
     LBL,
     car0,
   });
@@ -533,6 +982,31 @@ async function build() {
     sp: { value: 0, writable: true },
   });
   NAV = gps({ D, P, st, snd, PLAY: () => PLAY, hh });
+  TR = trips({ D, P, C, city, LF, gy, solids, snd, st, toast, route: PLAY.route, PLAY: () => PLAY, onEvent: tripNews });
+  PW = solids.rails = parkway({ scene, D, SO, gy, LITE });
+  SK = nightSky({ scene, J: await get('stars'), st });
+  PH = phoneUp();
+  HU = hurricane({
+    ...{ scene, cam, D, P, C, st, snd, toast, gy, solids, TR, PH, PLAY, $, city, RV, LITE, still },
+    dark: () => 1 - ss(sunD.y, -0.12, 0.16),
+    when: async (h, m) => {
+      st.month = m;
+      await setHour(h);
+      lab();
+      light(1);
+    },
+    quiet: (q) => {
+      const w = LF.S.find((s) => s.id === 'wedding');
+      if (!w) return;
+      w.h0 ??= w.h;
+      w.h = q ? [99, 99] : w.h0;
+    },
+    say: (o, w) => o && LV?.say({ x: o.x, z: o.z, yaw: o.yaw, f0: 150 }, w, 0, 1),
+    clip: (n) => LF.clip(n) ?? 0,
+    tow: (q) => travel(q[0], -q[1]),
+  });
+  PN = peanuts({ scene, D, P, gy, st, snd, toast, pay: PH.pay, solids });
+  snd.onSong(dj({ snd, st, STATIONS, hh, busy: () => st.mode === 'title' || !!PH.call }));
   for (const [n, k] of SO.sigN) net.sig.set(n, k);
   AU = selfDrive({
     D,
@@ -614,6 +1088,7 @@ async function goIn(d) {
     }
     const I = await openRoom(d);
     P.in = I;
+    I.src = d;
     scene.add(I.mesh);
     const q = I.W(I.door[0], 0.95);
     P.x = q[0];
@@ -716,14 +1191,19 @@ function light(envNow) {
     storm = skyO.u.storm.value;
   skyO.u.sun.value.copy(d);
   const moon = a <= 0.004;
-  LK.dir = moon ? new THREE.Vector3(-0.45, 0.62, 0.5).normalize() : d.clone();
+  SK?.set();
+  // moonlight comes from the moon when it is up; otherwise only the sky's own glow
+  const mn = skyO.u.uMn.value,
+    mu = SK ? ss(mn.y, -0.02, 0.12) * (0.25 + 0.75 * SK.moon.lit) : 1;
+  skyO.u.uMl.value = mu;
+  LK.dir = moon ? (mn.y > 0.08 ? mn.clone() : new THREE.Vector3(-0.45, 0.62, 0.5).normalize()) : d.clone();
   if (!moon) LK.dir.y = max(LK.dir.y, 0.05);
   LK.dir.normalize();
   const warm = Math.exp(-Math.pow(max(0, a) * 3.6, 1.25));
   LK.warm = warm * dy * (1 - storm);
   sun.color.setRGB(1, lerp(0.95, 0.53, warm), lerp(0.86, 0.22, warm));
   if (moon) sun.color.set('#8fa6d8');
-  sun.intensity = moon ? 0.85 * (1 - dy) * (1 - storm) : (4 * up + 0.9 * warm * up) * (1 - storm * 0.93);
+  sun.intensity = moon ? 0.85 * (0.2 + 0.95 * mu) * (1 - dy) * (1 - storm) : (4 * up + 0.9 * warm * up) * (1 - storm * 0.93);
   hemi.color
     .setRGB(0.67, 0.74, 0.84)
     .lerp(new THREE.Color(0.58, 0.56, 0.72), LK.warm * 0.75)
@@ -732,8 +1212,8 @@ function light(envNow) {
     .set('#6d6350')
     .lerp(new THREE.Color('#7a4a35'), LK.warm * 0.7)
     .lerp(new THREE.Color('#0d0e12'), 1 - dy);
-  hemi.intensity = lerp(0.62, 0.4, dy) + 0.5 * dy + LK.warm * 0.35;
-  U.uNight.value = max(1 - ss(a, -0.09, 0.07), storm * 0.22);
+  LK.hemi = hemi.intensity = (lerp(0.62, 0.4, dy) + 0.5 * dy + LK.warm * 0.35) * (1 + (1 - dy) * 1.5 * (HU?.out || 0));
+  U.uNight.value = max(1 - ss(a, -0.09, 0.07), storm * 0.22) * (1 - 0.96 * (HU?.out || 0));
   U.uMonth.value = st.month;
   gl.o.material.emissiveIntensity = U.uNight.value * 6;
   gl.h.material.opacity = U.uNight.value * 0.4;
@@ -748,9 +1228,16 @@ function light(envNow) {
   f.density =
     (0.0004 + LK.warm * 0.0008 + storm * 0.0014 + (1 - dy) * 0.0004) * (st.mode === 'sky' ? 0.4 : st.mode === 'drone' ? 0.6 : 1);
   U.uSunC.value.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(moon ? 0 : up * (1 - storm) * (0.35 + 0.75 * warm));
-  LK.ex = lerp(2.5, 0.95, dy) * (1 + storm * lerp(0.25, 0.7, dy)) * (1 - LK.warm * 0.2) * lerp(1, 0.8, 4 * dy * (1 - dy));
+  f.density *= 1 + 1.1 * (HU?.s || 0);
+  f.color.multiplyScalar(1 - 0.42 * (HU?.s || 0));
+  LK.ex =
+    (1 + 0.45 * (HU?.out || 0) * (1 - dy)) *
+    lerp(2.5, 0.95, dy) *
+    (1 + storm * lerp(0.25, 0.7, dy)) *
+    (1 - LK.warm * 0.2) *
+    lerp(1, 0.8, 4 * dy * (1 - dy));
   LK.flare = up * (1 - storm) * (0.5 + 0.5 * LK.warm);
-  LK.air = 0.0011 + 0.0062 * LK.warm + 0.004 * storm + 0.0062 * (1 - dy);
+  LK.air = 0.0011 + 0.0062 * LK.warm + 0.004 * storm + 0.0062 * (1 - dy) * (1 - 0.75 * skyO.u.uDark.value);
   LK.bloom = 0.16 + 0.1 * U.uNight.value + 0.07 * LK.warm;
   RTU.uSunD.value.copy(LK.dir);
   RTU.uSunI.value.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity);
@@ -760,13 +1247,13 @@ function light(envNow) {
     .set(0.36, 0.46, 0.64)
     .lerp(tc.set(0.27, 0.27, 0.46), LK.warm * 0.85)
     .multiplyScalar(dy)
-    .add(tc.set(0.012, 0.016, 0.03))
+    .add(tc.set(0.012, 0.016, 0.03).multiplyScalar(1 - 0.7 * skyO.u.uDark.value))
     .multiplyScalar(1 - storm * 0.62);
   q.uAmbB.value
     .set(0.3, 0.33, 0.38)
     .lerp(tc.set(0.33, 0.22, 0.27), LK.warm * 0.8)
     .multiplyScalar(dy)
-    .add(tc.set(0.008, 0.01, 0.018))
+    .add(tc.set(0.008, 0.01, 0.018).multiplyScalar(1 - 0.7 * skyO.u.uDark.value))
     .multiplyScalar(1 - storm * 0.6);
   q.uHor.value
     .set(0.62, 0.74, 0.85)
@@ -816,7 +1303,7 @@ const STORY = [
   [1900, 'The Victorian blocks are filling in.'],
   [1919, 'The Armstrong mansion is finished.'],
   [1962, 'The survey photographer walks Monterey ward. A frame house still stands at 20 East Gaston.'],
-  [1963, 'The house at 20 East Gaston is on borrowed time.'],
+  [1963, 'The house at 20 East Gaston is torn down soon after this.'],
   [2019, 'The laser survey flies over.'],
   [2026, 'Today.'],
 ];
@@ -871,14 +1358,14 @@ function minute() {
   const i = Math.round(wat.u.uF.value),
     s = S[k];
   $('stormT').textContent = !k
-    ? 'Pick a storm and watch the low blocks fill.'
+    ? 'Choose a storm to see which blocks flood.'
     : `${st.storm === 'ten' ? '2.84' : '4.17'} inches falls in the first hour. ${m < 3 ? 'Water starts to gather.' : `${Math.round(s.wet[i])}% of the paving on this map has at least 5 cm of water on it, and ${Math.round(s.deep[i])}% has over 15 cm.`}`;
   if (st.sel?.b) rec.card(st.sel);
 }
 function under() {
   const L = D.pipes.reduce((s, p) => s + p.l.slice(1).reduce((a, q, i) => a + hypot(q[0] - p.l[i][0], q[1] - p.l[i][1]), 0), 0);
   $('underT').textContent =
-    `${(L / 1000).toFixed(1)} km of storm drain under your feet. Pink posts are street inlets, gray ones are manholes. Tap a pipe.`;
+    `${(L / 1000).toFixed(1)} km of storm drain. Pink posts are street inlets and gray ones are manholes. Tap a pipe for details.`;
 }
 
 // ---------- map
@@ -987,6 +1474,14 @@ function maps() {
   }
 }
 /*LBLN*/ const LBL = [
+  ['Tybee Island', 24500, -300, 80],
+  ['Fort Pulaski', 19894, 947, 80],
+  ['Wilmington Island', 11500, -3300, 80],
+  ['Garden City', -6733, 2936, 80],
+  ['The port', -5400, 4700, 80],
+  ['Pooler', -15172, 501, 80],
+  ['Savannah/Hilton Head Airport', -11300, 3400, 80],
+  ['Port Wentworth', -8682, 6364, 80],
   ['Southside', -300, -8700, 80],
   ['Sandfly', 4500, -8300, 80],
   ['Isle of Hope', 6350, -8700, 80],
@@ -1032,11 +1527,13 @@ $('mini').onclick = () => bigMap(true);
 async function travel(x, z) {
   const n = D.nearest(x, -z, 400, 1);
   if (!n) return;
-  if (z > 600) {
+  const far = CO?.out(x, z);
+  if (z > 600 || far) {
     veil(1);
     P.x = x;
     P.z = z;
-    await SO.arrive(x, z, city, cam, P);
+    if (far) await CO.arrive(cam, P);
+    else await SO.arrive(x, z, city, cam, P);
     veil(0);
   } else if (P.z > 780) P.z = z;
   if (st.mode === 'sky') sky(false);
@@ -1122,7 +1619,7 @@ function pick(x, y) {
       [240, 340, 290, 340],
       [
         'Cathedral Basilica of St. John the Baptist',
-        'Dedicated in 1876, with the spires and white stucco added in 1896. Fire gutted it in 1898. Roof line, transepts and both spires follow the laser scan, which reached 65 m at the south cross. Doors, windows and pinnacles were modeled by eye from photographs.',
+        'Dedicated in 1876, with the spires and white stucco added in 1896. Fire gutted it in 1898. Roof line, transepts and both spires follow the laser scan, which puts the south cross 213 feet up. Doors, windows and pinnacles were modeled by eye from photographs.',
       ],
       'USGS laser survey, OpenStreetMap, SAH Archipedia, Wikimedia Commons photographs',
     );
@@ -1152,7 +1649,7 @@ function pick(x, y) {
       -F[1] + 6,
       rec.markCard(
         'Forsyth Park fountain',
-        'Cast iron, painted white, and turned on in 1858. Tritons blow, swans spit, and on St. Patrick’s Day the whole thing runs green.',
+        'Cast iron, installed in 1858. The city dyes the water green for St. Patrick’s Day.',
         'OpenStreetMap',
       ),
     );
@@ -1216,7 +1713,11 @@ addEventListener('blur', () => {
 });
 function act(k) {
   if (!$('map').hidden && k !== 'm') return;
-  if (st.mode === 'drone' && !/^[xthm]$/.test(k)) {
+  if (st.mode === 'plane' && !/^[thmnrbi]$/.test(k)) {
+    PL.key(k);
+    return;
+  }
+  if (st.mode === 'drone' && !/^[xthmi]$/.test(k)) {
     if (k === 'f') fly(false);
     else DR.key(k, draw);
     return;
@@ -1224,6 +1725,14 @@ function act(k) {
   if (PLAY.S.photo) {
     if (k === 'p') PLAY.photo(false);
     else if (k === 'space' || k === 'Enter') PLAY.snap();
+    return;
+  }
+  if (k === 'i') {
+    PH.toggle();
+    return;
+  }
+  if (k === 'k' && st.mode === 'street') {
+    if (!skipAhead()) toast('Set a place on the GPS and get in the car first');
     return;
   }
   if (k === 'm') bigMap($('map').hidden);
@@ -1242,6 +1751,7 @@ function act(k) {
     ui();
   } else if (st.mode === 'sky') return;
   else if (k === 'f' || k === 'Enter') {
+    if (HU?.use()) return;
     if (P.in) {
       const q = P.in.W(P.in.door[0], 0.6);
       hypot(P.x - q[0], P.z - q[1]) < 1.7 ? goOut() : toast('Walk back to the front door to leave');
@@ -1283,7 +1793,7 @@ cv.addEventListener('pointermove', (e) => {
     return;
   }
   C.yaw -= (e.clientX - d[2]) * k;
-  C.pit = clamp(C.pit + (e.clientY - d[3]) * k * 0.8, -0.55, 1.15);
+  C.pit = clamp(C.pit + (e.clientY - d[3]) * k * 0.8, P.car ? -0.55 : -1.35, 1.15);
   d[2] = e.clientX;
   d[3] = e.clientY;
   if (hypot(d[2] - d[0], d[3] - d[1]) > 6) C.idle = 0;
@@ -1359,6 +1869,7 @@ cv.addEventListener(
     b.addEventListener('pointerdown', (e) => {
       b.setPointerCapture(e.pointerId);
       if (k === 'f') act('f');
+      else if (st.mode === 'plane') I.pads[{ turnL: 'up', turnR: 'down', run: 'brake' }[k]] = 1;
       else I.pads[k === 'turnL' ? 'q' : k === 'turnR' ? 'e' : P.car && st.mode !== 'drone' ? 'space' : 'Shift'] = 1;
     });
     const u = () => {
@@ -1366,6 +1877,9 @@ cv.addEventListener(
       delete I.pads.e;
       delete I.pads.space;
       delete I.pads.Shift;
+      delete I.pads.up;
+      delete I.pads.down;
+      delete I.pads.brake;
     };
     b.addEventListener('pointerup', u);
     b.addEventListener('pointercancel', u);
@@ -1496,14 +2010,29 @@ function fly(on = st.mode !== 'drone') {
   if (st.mode === 'sky') sky(false);
   px.cut();
   if (on) {
-    if (hall) toast('Launched indoors. Mind the ceiling');
+    if (hall) toast('Drone launched indoors');
     PLAY.guide(false);
     PLAY.photo(false);
     P.vx = P.vz = 0;
     st.mode = 'drone';
-    DR.launch(P.car?.x ?? P.x, P.y, P.car?.z ?? P.z, C.yaw);
+    DR.launch(P.car?.x ?? P.x, P.y, P.car?.z ?? P.z, C.yaw, P.car ? 0 : 1);
     if (AU.on && P.car) DR.key('l');
   } else {
+    // let go of the bar and you are standing wherever you flew to
+    if (DR.man.on) {
+      const q = [DR.p.x, DR.p.z];
+      for (let i = 0; i < 12; i++) {
+        const h = solids.push(q[0], q[1], 0.4);
+        if (!h) break;
+        q[0] = h.x + h.nx * 0.3;
+        q[1] = h.z + h.nz * 0.3;
+      }
+      P.x = q[0];
+      P.z = q[1];
+      P.y = gy(P.x, P.z) + 0.02;
+      P.yaw = DR.yaw;
+      C.fy = P.y;
+    }
     DR.land();
     st.mode = 'street';
     C.snap = 1;
@@ -1545,15 +2074,18 @@ function ui() {
     dn = st.mode === 'drone',
     h = st.hud;
   $('hud').hidden = !(s && h);
-  $('top').hidden = !((s || k || dn) && h);
+  $('top').hidden = !((s || k || dn || st.mode === 'plane') && h);
+  $('phO').hidden = !h || st.mode === 'title' || st.mode === 'load';
+  if (!h) PH?.close();
   $('dr').hidden = !dn;
+  $('pl').hidden = !(st.mode === 'plane' && h);
   $('dr').classList.toggle('bare', !h);
   $('bDrone').textContent = dn ? 'Land drone' : 'Drone';
   $('bDrone').hidden = k;
   $('bSky').hidden = dn;
   $('split').hidden = !k || !h;
   $('bSky').textContent = k ? 'Street view' : 'Sky view';
-  $('stick').hidden = $('pads').hidden = !(touch && (s || dn) && h);
+  $('stick').hidden = $('pads').hidden = !(touch && (s || dn || st.mode === 'plane') && h);
   $('gauge').hidden = !P.car;
   $('dock').classList.toggle('drop', s);
   if (k && h) $('dock').hidden = false;
@@ -1561,10 +2093,11 @@ function ui() {
   $('bMenu').hidden = $('bGuide').hidden = $('bMap').hidden = k || dn;
   if (!s && PLAY?.S.photo) PLAY.photo(false);
   const pb = $('pads').children;
-  pb[0].textContent = dn ? 'Up' : 'Look left';
-  pb[1].textContent = dn ? 'Down' : 'Look right';
-  pb[2].textContent = dn ? 'Fast' : P.car ? 'Brake' : 'Run';
-  pb[3].textContent = dn ? 'Land' : P.car ? 'Get out' : 'Car';
+  const pl = st.mode === 'plane';
+  pb[0].textContent = pl ? 'Power' : dn ? 'Up' : 'Look left';
+  pb[1].textContent = pl ? 'Less' : dn ? 'Down' : 'Look right';
+  pb[2].textContent = pl ? 'Brake' : dn ? 'Fast' : P.car ? 'Brake' : 'Run';
+  pb[3].textContent = pl ? 'Get out' : dn ? 'Land' : P.car ? 'Get out' : 'Car';
   AU?.ui();
   hints();
 }
@@ -1577,6 +2110,8 @@ function hints() {
         ['Space', 'Handbrake'],
         ['N', 'GPS'],
         ['Z', 'Self-drive'],
+        ['K', 'Skip ahead'],
+        ['I', 'Phone'],
         ['Q E', 'Look around'],
         ['C', 'Look back'],
         ['R', 'Radio'],
@@ -1589,7 +2124,7 @@ function hints() {
         ['F', 'Drive'],
         ['Z', 'Call your car'],
         ['X', 'Drone'],
-        ['B', 'City guide'],
+        ['I', 'Phone'],
         ['M', 'Map'],
       ];
   $('hint').innerHTML = touch ? '' : L.map(([a, b]) => `<span><kbd>${a}</kbd>${b}</span>`).join('');
@@ -1846,7 +2381,8 @@ $('min').oninput = (e) => {
 let DT = null,
   dtOn = true;
 function downtown() {
-  const on = (st.mode === 'sky' ? orbit.target.z : st.mode === 'drone' ? DR.p.z : P.z) < 2300;
+  const z = st.mode === 'sky' ? orbit.target.z : st.mode === 'drone' ? DR.p.z : P.z,
+    on = z < (cam.position.y > 60 ? 9000 : 2300) && abs(st.mode === 'drone' ? DR.p.x : P.x) < 9000;
   if (on === dtOn || !DT) return;
   dtOn = on;
   for (const o of DT) o.visible = on;
@@ -1873,7 +2409,7 @@ function street(dt) {
     C.idle = 0;
   }
   if (g?.ry) {
-    C.pit = clamp(C.pit + g.ry * dt * 1.4, -0.5, 1.1);
+    C.pit = clamp(C.pit + g.ry * dt * 1.4, P.car ? -0.5 : -1.35, 1.1);
     C.idle = 0;
   }
   let fy = (down('w') || down('ArrowUp') ? 1 : 0) - (down('s') || down('ArrowDown') ? 1 : 0) + I.sy + (g?.y || 0),
@@ -1949,7 +2485,7 @@ function street(dt) {
   } else {
     const ph = PLAY.S.photo;
     U.uHeadOn.value = 0;
-    P.show = C.view < 1 && !ph;
+    P.show = C.view < 1 && !ph && C.pit > -0.62;
     if (P.act && hypot(I.sx, I.sy) + abs(fy) + abs(sx) > 0.2) P.act = null;
     P.pose = P.act ? CL(P.act) : 0;
     let run = down('Shift') || g?.run,
@@ -2055,9 +2591,11 @@ function street(dt) {
         ? hypot(P.x - dq[0], P.z - dq[1]) < 1.6
           ? { k: 'F', t: 'Go out' }
           : null
-        : dr
-          ? { k: 'F', t: 'Go in' }
-          : PLAY.context(c),
+        : HU?.word()
+          ? { k: 'F', t: HU.word() }
+          : dr
+            ? { k: 'F', t: 'Go in' }
+            : PLAY.context(c),
       key = q2 ? q2.k + q2.t : '';
     if ($('act').dataset.on !== key) {
       $('act').dataset.on = key;
@@ -2095,6 +2633,8 @@ function place(x, y, z, d, side, dt) {
   x += O.x;
   y += O.y;
   z += O.z;
+  // looking well up brings the camera in to your own eyes
+  if (!P.car && C.pit < -0.4) d *= 1 - 0.86 * ss(-C.pit, 0.4, 0.8);
   const kd = min(1, dt * 7);
   C.dd = d = (C.dd ?? d) + (d - (C.dd ?? d)) * kd;
   if (d < 0.03) d = 0;
@@ -2163,6 +2703,12 @@ function hud(dt) {
     x.translate(W / 2, H * 0.62);
     x.rotate(C.yaw - PI);
     x.scale(z, z);
+    if (CO) {
+      const m = countyMap(1),
+        k = CO.J.ext;
+      x.drawImage(m, (k[0] - P.x) * 2, (-k[3] - P.z) * 2, (k[1] - k[0]) * 2, (k[3] - k[2]) * 2);
+      if (CO.out(P.x, P.z)) roadsNear(x);
+    }
     if (P.z > 500) {
       const e = D.J.ext;
       x.drawImage(MAPS[0], (e[0] - P.x) * 2, (-e[1] - P.z) * 2, e[2] * e[3] * 2, e[2] * e[4] * 2);
@@ -2247,7 +2793,10 @@ function hud(dt) {
       a =
         sq && (!P.car || !n || n.d > 6)
           ? sq[0].replace(/ \(.*/, '')
-          : E.name(P.x, P.z) || n?.e.n || (P.z < -1150 ? 'River Street' : 'Forsyth Park'),
+          : (CO?.out(P.x, P.z) && st.mode !== 'plane' && (D.nearest(P.x, -P.z, 24)?.e.n || town(P.x, -P.z))) ||
+            E.name(P.x, P.z) ||
+            n?.e.n ||
+            (P.z < -1150 ? 'River Street' : 'Forsyth Park'),
       w = document.querySelector('#where b');
     if (a !== wName) {
       wName = a;
@@ -2339,11 +2888,13 @@ function advance(dt, now) {
     }
   }
   if (ch) U.tRise.value.needsUpdate = true;
-  const raining = st.storm && st.min < 61 ? 1 : 0;
+  const hz = HU?.s || 0,
+    raining = (st.storm && st.min < 61) || hz > 0.32 ? 1 : 0;
   st.water = clamp((st.water || 0) + dt * (raining ? 1 / 70 : -1 / 300), 0, 1);
-  const wet = max(st.storm && raining ? ss(st.min, 0, 0.8) : 0, ss(st.water, 0, 0.35));
+  const wet = max(st.storm && raining ? ss(st.min, 0, 0.8) : 0, ss(hz, 0.25, 0.45), ss(st.water, 0, 0.35));
   U.uPud.value = st.water;
-  const sk = st.storm ? (st.min < 61 ? 1 : max(0.25, 1 - (st.min - 61) / 16)) : 0;
+  const sk0 = st.storm ? (st.min < 61 ? 1 : max(0.25, 1 - (st.min - 61) / 16)) : 0,
+    sk = max(sk0, ss(hz, 0.02, 0.6));
   U.uWet.value += (wet - U.uWet.value) * min(1, dt * 0.8);
   const s0 = skyO.u.storm.value;
   if (abs(sk - s0) > 0.004) {
@@ -2355,13 +2906,14 @@ function advance(dt, now) {
   rn.material.uniforms.uC.value.copy(cam.position);
   wat.u.uRain.value = raining;
   U.uRainA.value = rn.material.uniforms.uA.value;
-  U.uWind.value = 0.5 + 1.3 * skyO.u.storm.value;
+  U.uWind.value = 0.5 + 1.3 * skyO.u.storm.value + 3.4 * hz;
   if (raining && (thT -= dt) < 0) {
-    thT = 7 + Math.random() * 12;
+    thT = (7 + Math.random() * 12) * (1 - 0.55 * hz);
     if (!still) flash = 1;
     snd.thunder(0.4 + Math.random() * 0.6);
   }
   flash *= Math.exp(-dt * 7);
+  hemi.intensity = (LK.hemi ?? hemi.intensity) * (1 + flash * 5 * hz);
   skyO.u.uFlash.value = flash * (Math.random() < 0.6 ? 1 : 0.3);
   if (st.play && st.storm) {
     st.min = min(90, st.min + dt * 0.27);
@@ -2438,7 +2990,20 @@ function advance(dt, now) {
     }
     orbit.update();
   }
-  const target0 = st.mode === 'sky' ? 40 : st.mode === 'drone' ? DR.fov : C.fov;
+  // far ground needs the near plane pushed out, or it shimmers
+  const nr = st.mode === 'plane' ? (PL.view ? 0.3 : 1.2) : st.mode === 'drone' ? (cam.position.y > 25 ? 0.7 : 0.2) : 0.12;
+  if (cam.near !== nr) {
+    cam.near = nr;
+    cam.updateProjectionMatrix();
+  }
+  const target0 =
+    st.mode === 'sky'
+      ? 40
+      : st.mode === 'drone'
+        ? DR.fov
+        : st.mode === 'plane'
+          ? 60 + min(14, (PL.on?.v.length() || 0) * 0.07)
+          : C.fov;
   if (st.mode !== 'title' && abs(cam.fov - target0) > 0.05) {
     cam.fov += (target0 - cam.fov) * min(1, dt * 4.5);
     cam.updateProjectionMatrix();
@@ -2454,6 +3019,20 @@ function advance(dt, now) {
     if (q.cross || q.lead?.cross || q.fall || q.errand || q.flee > 0) P.obs.push({ x: q.x, z: q.z, r: 0.45 });
   const sdt = min(dt, 0.05),
     who = st.mode === 'drone' ? AWAY : P;
+  TR?.step(sdt);
+  PH?.step(sdt);
+  P.hang = st.mode === 'drone' && DR.man.on ? DR.hang : null;
+  hailed(sdt);
+  HU?.step(sdt);
+  if (PN && st.mode !== 'title' && !P.in) {
+    const f = st.mode === 'plane' ? PL.on?.p : st.mode === 'drone' ? DR.hang || DR.p : P;
+    if (f) PN.step(sdt, f.x, f.y, f.z, st.mode === 'plane' ? 9 : P.car ? 2.6 : 2);
+  }
+  rentals(sdt);
+  SK?.step(sdt, cam, who, pr);
+  if (st.mode !== 'title') PW?.step(sdt, who.x, who.z, CO);
+  if (st.mode === 'plane') PL.step(sdt);
+  else PL?.step(sdt);
   RV.step(sdt, st, cam, still);
   RV.traffic(sdt, P.car);
   {
@@ -2461,6 +3040,7 @@ function advance(dt, now) {
     P.lookZ = orbit.target.z;
     SO.tide = RV.level;
     SO.step(sdt, cam, who, city, st.mode);
+    CO?.step(sdt, cam, who);
     downtown();
   }
   NAV?.step(sdt);
@@ -2592,7 +3172,14 @@ const seen = () => {
 function draw() {
   renderer.info.reset();
   RTU.uFr.value = (RTU.uFr.value + 1) % 61;
-  gR.step(cdt, { wind: 1 + st.speed, sunEvery: 0.5, giFrames: QL[ql].gi, cloudK: 0.12, boot: 3, z: cam.position.z });
+  gR.step(cdt, {
+    wind: 1 + st.speed + 7 * (HU?.s || 0),
+    sunEvery: 0.5,
+    giFrames: QL[ql].gi,
+    cloudK: 0.12,
+    boot: 3,
+    z: cam.position.z,
+  });
   const w = innerWidth,
     h = innerHeight,
     x = Math.round(st.split * w);
@@ -2627,6 +3214,8 @@ function loop(now) {
   const dt = min(0.05, (now - last) / 1000);
   last = now;
   if (st.mode !== 'load') {
+    // time-lapse: more of the world for each picture
+    for (let i = LAPSE && AU?.on && P.car ? 4 : 0; i > 0; i--) advance(min(dt, 0.034), now);
     advance(dt, now);
     draw();
   }
@@ -2696,6 +3285,8 @@ async function wake(S) {
   for (const p of city.peds) p.gone = 1;
 }
 async function play1(S, tour) {
+  const story = tour === 'story';
+  if (story) tour = false;
   const L = $('load'),
     K = $('tC');
   K.innerHTML = `<b>${S.n[0].toUpperCase() + S.n.slice(1)}</b><span>${hh(S.hour)}</span>`;
@@ -2705,6 +3296,7 @@ async function play1(S, tour) {
   await wake(S);
   snd.pick(1 + Math.floor(Math.random() * (STATIONS.length - 1)));
   TI.end();
+  HU.scene(null);
   if (tour) {
     enter(myCar);
     AU.engage();
@@ -2724,6 +3316,7 @@ async function play1(S, tour) {
   await new Promise((r) => setTimeout(r, still ? 30 : 1100));
   L.classList.add('out');
   setTimeout(() => L.remove(), 1300);
+  if (story) setTimeout(() => HU.start(HU.done ? 0 : HU.ch), still ? 50 : 5200);
   $('c').focus();
 }
 const skip = () => {
@@ -2758,6 +3351,31 @@ const skip = () => {
   setQ(LITE ? 0 : ql);
   window.V = {
     SO,
+    get PH() {
+      return PH;
+    },
+    get TR() {
+      return TR;
+    },
+    get PW() {
+      return PW;
+    },
+    get HU() {
+      return HU;
+    },
+    get PN() {
+      return PN;
+    },
+    get SK() {
+      return SK;
+    },
+    get PL() {
+      return PL;
+    },
+    get CO() {
+      return CO;
+    },
+    county,
     get DR() {
       return DR;
     },
@@ -2826,6 +3444,13 @@ const skip = () => {
     act,
     enter,
     leave,
+    skipAhead,
+    goPlane,
+    hail,
+    get HAIL() {
+      return HAIL;
+    },
+    lapse: (v) => (LAPSE = v),
     travel,
     wake,
     get TI() {
@@ -2867,6 +3492,8 @@ const skip = () => {
     },
     lights: (on) => (myCar.on = on ? 1 : 0),
     onPlay: play1,
+    film: (f) => HU.scene(f),
+    saved: () => HU && !HU.done && HU.ch > 0 && HU.CH[HU.ch][0],
   });
   TI.set(0);
   st.mode = 'title';
@@ -2875,6 +3502,8 @@ const skip = () => {
   say('Ready', 100);
   TI.ready();
   if (test) return;
+  // the rest of the county arrives while you look at the title
+  setTimeout(() => county().catch((e) => console.error(e)), 1500);
   requestAnimationFrame((t) => {
     last = t;
     loop(t);

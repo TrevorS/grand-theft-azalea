@@ -395,6 +395,12 @@ export class Solids {
     for (const s of D.stopSigns) circ(s[0], -s[1], 0.06);
   }
   near(x, z) {
+    const L = this.near0(x, z),
+      q = this.rails?.near(x, z);
+    return q?.length ? L.concat(q) : L;
+  }
+  near0(x, z) {
+    if (this.county?.out(x, z)) return this.county.near(x, z);
     const a = this.g.get(floor(x / this.S) + floor(z / this.S) * 4096),
       b = z > 760 && this.south ? this.south.near(x, z) : null;
     return a ? (b ? a.concat(b) : a) : b || [];
@@ -500,7 +506,11 @@ export class Solids {
         }
       }
     }
-    const e = z > 776 && this.south ? this.south.push(x, z, r, fy) : this.edge?.push(x, z, r, fy);
+    const e = this.county?.out(x, z)
+      ? this.county.push(x, z, r, fy)
+      : z > 776 && this.south
+        ? this.south.push(x, z, r, fy)
+        : this.edge?.push(x, z, r, fy);
     if (e) {
       x = e.x;
       z = e.z;
@@ -1994,7 +2004,9 @@ export function sim(D, T, net, solids, gy, scene, opt) {
     }
     for (const s of sit) crowd.set(s.i, s.s[0] + cos(s.s[3]) * s.o, s.s[1], s.s[2] - sin(s.s[3]) * s.o, s.s[3], 0, 0, 1, s.h);
     for (let i = NP + sit.length; i < NP + 40; i++) if (i !== PL + 1) crowd.set(i, 0, -60, 0, 0, 0, 0, 0, 0);
-    if (P.show) crowd.set(PL, P.x, P.y, P.z, P.yaw, P.ph, P.am, P.pose, 1.02);
+    if (P.hang) crowd.set(PL, P.hang.x, P.hang.y, P.hang.z, P.hang.yaw, 0, 0, X.CL('hang'), 1.02);
+    else if (P.show) crowd.set(PL, P.x, P.y, P.z, P.yaw, P.ph, P.am, P.pose, 1.02);
+    else crowd.set(PL, 0, -60, 0, 0, 0, 0, 0, 0);
     crowd.flush();
   }
   let tick = 0;

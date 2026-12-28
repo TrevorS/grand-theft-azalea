@@ -6,92 +6,6 @@ const { sin, cos, PI, min, max, abs, hypot, atan2, floor, random, round } = Math
   esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
   wrap = (a) => atan2(sin(a), cos(a)),
   clamp = (x, a, b) => max(a, min(b, x));
-const RIDES = [
-  [
-    'A trombone player',
-    [-214, 236],
-    'The bandshell',
-    [72, -404],
-    'Soundcheck is in five minutes. King Oliver swept floors in this town once the crowds forgot him. I play one for him most nights.',
-  ],
-  [
-    'A storyteller',
-    [-60, -140],
-    'Taylor Square',
-    [222, -30],
-    'They renamed that square for Susie King Taylor. She learned to read here in a secret school, then taught everyone else.',
-  ],
-  [
-    'A grandmother in a tall hat',
-    [110, 210],
-    'Wesley Monumental',
-    [186, -36],
-    'Easy on the corners. This hat has seen more Sundays than your car has.',
-  ],
-  [
-    'A man holding two rings',
-    [215, 226],
-    'Forsyth fountain',
-    [-2, -134],
-    'I have the rings. Please do not ask me why I still have the rings.',
-  ],
-  [
-    'A lion dancer’s aunt',
-    [-160, -132],
-    'The bandshell',
-    [72, -404],
-    'My nephew is the back half of the lion. Nobody ever asks about the back half.',
-  ],
-  [
-    'A retired docker',
-    [-110, -20],
-    'Lafayette Square',
-    [225, 227],
-    'First parade was 1824. My family has complained about the parking ever since.',
-  ],
-  [
-    'A baker with a warm box',
-    [-215, -30],
-    'The farmers market',
-    [-108, -650],
-    'Benne wafers. Benne is sesame. The seed and the name both came from West Africa.',
-  ],
-  [
-    'A basket weaver’s daughter',
-    [240, 226],
-    'Forsyth fountain',
-    [-2, -134],
-    'Sweetgrass, palmetto, pine needle. My mother can tell who sewed a basket from across the street.',
-  ],
-  [
-    'A laundryman’s great-granddaughter',
-    [100, -300],
-    'Monterey Square',
-    [0, 32],
-    'By 1900 there were about fifteen Chinese laundries here. Ours had the best steam, or so I was told.',
-  ],
-  [
-    'A choir member',
-    [-215, 226],
-    'Mickve Israel',
-    [84, -36],
-    'Forty-two Jewish settlers got here in July of 1733, five months behind the first ship. They are still singing.',
-  ],
-  [
-    'An art student',
-    [110, -520],
-    'Mercer House',
-    [-60, -32],
-    'I am drawing every iron balcony in the city. I am on number two hundred and six.',
-  ],
-  [
-    'A ghost tour guide',
-    [90, -640],
-    'Madison Square',
-    [3, 226],
-    'The true stories are worse than the ghosts. I tell the true ones.',
-  ],
-];
 
 export function play({
   D,
@@ -115,6 +29,8 @@ export function play({
   hh,
   base,
   outer,
+  county,
+  phone,
   LBL,
   car0,
   nav,
@@ -195,102 +111,11 @@ export function play({
       j = S.job;
     el.hidden = !g;
     if (!g) return;
-    el.innerHTML = `<b>${esc(j ? (j.st === 'pick' ? 'Pick up ' + j.who[0].toLowerCase() + j.who.slice(1) : j.to) : g.name)}</b><span id="taskD"></span>${j && j.st === 'drop' ? `<i>${esc(j.say)}</i>` : ''}<button id="taskX">${j ? 'End ride' : 'Clear route'}</button>`;
+    el.innerHTML = `<b>${esc(j ? (j.st === 'pick' ? 'Pick up ' + j.who : 'Take ' + j.who + ' to ' + j.b.name.replace(/^The /, 'the ')) : g.name)}</b><span id="taskD"></span>${j && j.line ? `<i>${esc(j.line)}</i>` : ''}<button id="taskX">${j ? 'End ride' : 'Clear route'}</button>`;
     $('taskX').onclick = () => {
-      if (j) endRide(0);
+      if (j) phone()?.act('cx');
       else setGoal(null);
     };
-  }
-  // ---- rides
-  let rideN = floor(random() * RIDES.length);
-  const slot = city.PL + 1 + 0; // spare person slot kept for the passenger
-  function startRide(k) {
-    const R = RIDES[k ?? (rideN = (rideN + 1) % RIDES.length)];
-    const a = curb(...R[1]),
-      b = curb(...R[3]),
-      n = D.nearest(...a, 60),
-      side = [a[0] + n.t[1] * 3.6, a[1] - n.t[0] * 3.6];
-    city.crowd.dress(slot, k === 2 ? { dress: 1, hat: 2, skin: '#7c4c30', top: '#6d4b8a', w: true } : {});
-    S.job = {
-      st: 'pick',
-      who: R[0],
-      to: R[2],
-      say: R[4],
-      a,
-      b,
-      side,
-      bump: 0,
-      t: 0,
-      yaw: atan2(a[0] - side[0], -(a[1] - side[1])),
-    };
-    guide(false);
-    setGoal({ name: R[0], u: a[0], v: a[1], r: 4 });
-    toast(P.car ? 'Follow the route to your passenger' : 'Find a car, then follow the route');
-  }
-  function endRide(done) {
-    const j = S.job;
-    S.job = null;
-    setGoal(null);
-    if (!done || !j) {
-      toast('Ride ended');
-      return;
-    }
-    const late = j.t / j.par,
-      stars = clamp(5 - max(0, floor((late - 1) * 5)) - floor(j.bump / 1.6), 1, 5),
-      tip = round(4 + j.len / 110 + stars * 1.6);
-    sv.rides++;
-    sv.tips += tip;
-    save();
-    const c = $('done');
-    c.innerHTML = `<b>${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</b><span>${esc(j.to)} in ${floor(j.t / 60)}:${String(floor(j.t % 60)).padStart(2, '0')}, $${tip} tip</span><p>${stars > 4 ? 'Smooth. They want you every day.' : stars > 2 ? 'A decent ride.' : 'They got out holding the door handle.'}</p><div><button id="again">Next ride</button><button id="enough">Done</button></div>`;
-    c.hidden = false;
-    $('again').onclick = () => {
-      c.hidden = true;
-      startRide();
-    };
-    $('enough').onclick = () => {
-      c.hidden = true;
-    };
-    snd.chime?.(1);
-  }
-  function ride(dt) {
-    const j = S.job;
-    if (!j) {
-      city.crowd.set(slot, 0, -60, 0, 0, 0, 0, 0, 0);
-      return;
-    }
-    const c = P.car,
-      sp = c ? hypot(c.vx, c.vz) : 9;
-    if (j.st === 'pick') {
-      city.crowd.set(
-        slot,
-        j.side[0],
-        gy(j.side[0], -j.side[1]) + 0.14,
-        -j.side[1],
-        j.yaw,
-        0,
-        0,
-        LF.clip(hypot(P.x - j.side[0], P.z + j.side[1]) < 45 ? 'wave' : 'phone'),
-        1,
-      );
-      if (c && hypot(P.x - j.a[0], P.z + j.a[1]) < 6 && sp < 1.2) {
-        snd.door();
-        j.st = 'drop';
-        j.t = 0;
-        j.bump = 0;
-        const r = route(P.x, -P.z, ...j.b, 1);
-        j.len = r ? r.len : 300;
-        j.par = j.len / 8.5 + 14;
-        setGoal({ name: j.to, u: j.b[0], v: j.b[1], r: 4 });
-      }
-    } else {
-      city.crowd.set(slot, 0, -60, 0, 0, 0, 0, 0, 0);
-      j.t += dt;
-      if (c && hypot(P.x - j.b[0], P.z + j.b[1]) < 6.5 && sp < 1.2) {
-        snd.door();
-        endRide(1);
-      }
-    }
   }
   // ---- camera
   const at = (u, v, h) => () => [u, gy(u, -v) + h, -v],
@@ -355,6 +180,7 @@ export function play({
       w = min(a, b * 1.5),
       h = w / 1.5;
     k.getContext('2d').drawImage(src, (a - w) / 2, (b - h) / 2, w, h, 0, 0, 480, 320);
+    phone()?.shot(src);
     const url = k.toDataURL('image/jpeg', 0.8),
       d = new THREE.Vector3(),
       f = cam.getWorldDirection(new THREE.Vector3()),
@@ -491,12 +317,7 @@ export function play({
           (s, i) =>
             `${i && L[i - 1].live && !s.live ? '<h3>At other times</h3>' : i === 0 && s.live ? '<h3>Happening now</h3>' : ''}<div class="it"><b>${esc(s.name)}</b><span>${s.live ? 'Until ' + hh(s.h[1]) : esc(LF.when(s)) + ', ' + hh(s.h[0]) + ' to ' + hh(s.h[1])}</span><div>${btn('see:' + s.id, s.live ? 'Go there' : 'Go to that time')}${s.live ? btn('way:' + s.id, 'Show route', 'q') : ''}${btn('about:' + s.id, 'Read', 'q')}</div></div>`,
         ).join('');
-    } else if (S.tab === 'rides')
-      h =
-        `<p class="lead">Drive people across town. Quick and gentle earns five stars.</p><div class="big"><div><b>${sv.rides}</b><span>rides</span></div><div><b>$${sv.tips}</b><span>in tips</span></div></div>${S.job ? btn('stop', 'End this ride') : btn('ride', 'Find a passenger')}<h3>Or choose who</h3>` +
-        RIDES.map(
-          (r, i) => `<div class="it row2"><span><b>${esc(r[0])}</b>${esc(r[2])}</span>${btn('ride:' + i, 'Pick up', 'q')}</div>`,
-        ).join('');
+    } else if (S.tab === 'rides') h = `<p class="lead">Rides are on your phone, in Goober.</p>${btn('goober', 'Open the phone')}`;
     else if (S.tab === 'pics')
       h =
         `<p class="lead">Find and photograph these ${SHOT.length} things. ${sv.photo.length} done.</p>${btn('cam', 'Open the camera')}<div class="grid">` +
@@ -541,7 +362,7 @@ export function play({
       guide(false);
       go(p.u, p.v, 6);
     } else if (k === 'gpsx') {
-      S.job ? endRide(0) : setGoal(null);
+      S.job ? phone()?.act('cx') : setGoal(null);
       render();
     } else if (k === 'see') {
       seeEv(evOf(v));
@@ -553,10 +374,9 @@ export function play({
     } else if (k === 'about') {
       guide(false);
       about(evOf(v));
-    } else if (k === 'ride') startRide(v == null ? undefined : +v);
-    else if (k === 'stop') {
-      endRide(0);
-      render();
+    } else if (k === 'ride' || k === 'goober') {
+      guide(false);
+      phone()?.open('ride');
     } else if (k === 'cam') photo(true);
     else if (k === 'poi') {
       const p = POI[+v];
@@ -594,6 +414,30 @@ export function play({
     x.setTransform(V.z, 0, 0, V.z, mc.width / 2 - V.x * V.z, mc.height / 2 - V.y * V.z);
     x.imageSmoothingQuality = 'high';
     const [SM, ex] = car0.south();
+    const vec = V.z > 0.1 * q,
+      cm = county(vec);
+    if (cm) x.drawImage(cm[0], (cm[1][0] + 350) * 2, (1268 - cm[1][3]) * 2, (cm[1][1] - cm[1][0]) * 2, (cm[1][3] - cm[1][2]) * 2);
+    if (cm && vec) {
+      // close in, the county's roads are drawn as lines
+      const a = [V.x / SC - 350 - mc.width / V.z / SC / 2, V.x / SC - 350 + mc.width / V.z / SC / 2],
+        b = [1268 - V.y / SC - mc.height / V.z / SC / 2, 1268 - V.y / SC + mc.height / V.z / SC / 2];
+      x.lineCap = x.lineJoin = 'round';
+      const E = [];
+      for (let i = D.all.county; i < D.all.e.length; i++) {
+        const e = D.all.e[i],
+          m = e.p[e.p.length >> 1],
+          r = e.len;
+        if (m[0] > a[0] - r && m[0] < a[1] + r && m[1] > b[0] - r && m[1] < b[1] + r) E.push(e);
+      }
+      for (const pass of [0, 1])
+        for (const e of E) {
+          x.strokeStyle = pass ? (e.hc >= 12 ? '#f2b56b' : e.hc >= 6 ? '#efdfaf' : '#d8d0ba') : '#2c3428';
+          x.lineWidth = e.w * SC + (pass ? 0 : 5);
+          x.beginPath();
+          e.p.forEach((p, j) => x[j ? 'lineTo' : 'moveTo']((p[0] + 350) * SC, (1268 - p[1]) * SC));
+          x.stroke();
+        }
+    }
     if (SM) x.drawImage(SM, (ex[0] + 350) * 2, (1268 - ex[1]) * 2, ex[2] * ex[3] * 2, ex[2] * ex[4] * 2);
     if (outer()) x.drawImage(outer(), 0, 0, outer().width, (outer().height * (3060 + 780)) / 4560, -2700, -3584, 6000, 7680);
     x.drawImage(base(), 0, 0);
@@ -759,9 +603,9 @@ export function play({
   }
   const lim = () => {
       const dpr = min(2, devicePixelRatio);
-      V.z = clamp(V.z, 0.035 * dpr, 2.6 * dpr);
-      V.x = clamp(V.x, -9500, 17000);
-      V.y = clamp(V.y, -3000, 28600);
+      V.z = clamp(V.z, 0.0075 * dpr, 2.6 * dpr);
+      V.x = county() ? clamp(V.x, -62500, 51900) : clamp(V.x, -9500, 17000);
+      V.y = county() ? clamp(V.y, -47800, 66500) : clamp(V.y, -3000, 28600);
     },
     tp = new Map();
   let mv = 0,
@@ -904,9 +748,8 @@ export function play({
     render,
     bigMap,
     context,
-    startRide,
+    find,
     SHOT,
-    RIDES,
     sv,
     go,
     seeEv,
@@ -925,13 +768,7 @@ export function play({
       return false;
     },
     crash(v) {
-      if (S.job?.st === 'drop' && v > 2) {
-        S.job.bump += min(2, v * 0.14);
-        if (v > 5)
-          toast(
-            ['Hey! My coffee.', 'Is that how you drive?', 'I will walk. No. Keep going.', 'Mind the oak!'][floor(random() * 4)],
-          );
-      }
+      if (v > 2) phone()?.bump(min(2, v * 0.14));
     },
     path: () => S.path,
     route,
@@ -939,7 +776,6 @@ export function play({
       t += dt;
       mm.uniforms.t.value = t;
       mm.uniforms.n.value = night;
-      ride(dt);
       const g = S.goal;
       if (g) {
         const d = hypot(g.u - P.x, g.v + P.z);
@@ -974,7 +810,7 @@ export function play({
           L = S.path ? max(d, S.path.legs && nav()?.S.on === S.path ? S.path.len - nav().S.s : S.path.len) : d;
         if (el) {
           const j = S.job;
-          el.textContent = `${miles(L)}${j && j.st === 'drop' ? `, ${floor(j.t / 60)}:${String(floor(j.t % 60)).padStart(2, '0')}` : ''}`;
+          el.textContent = `${miles(L)}${j && j.st === 'drop' ? `, ${floor(j.tt / 60)}:${String(floor(j.tt % 60)).padStart(2, '0')}` : ''}`;
         }
         if (!S.job && (d < 9 || (S.path?.legs && P.car && nav()?.S.on === S.path && S.path.len - nav().S.s < 12 && d < 90))) {
           toast('You are there');

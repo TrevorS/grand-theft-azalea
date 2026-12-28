@@ -14,9 +14,16 @@
 | City of Savannah tree list, street lights, storm drains and parks, through [SAGIS](https://www.sagis.org) | Downtown only | Marked by the city for public use or download |
 | Chatham County pavement outlines, 2008, through SAGIS | Downtown street and lane edges | The layer states no terms |
 | Chatham County pavement, building footprints, parcel lines and building facts, and speed limits, through SAGIS | Southside roads, lots, fences, and the age, size and outside walls of houses | The layers state no terms. |
+| Chatham County building footprints and year built, through SAGIS | Buildings outside the old map | The layers state no terms |
+| [USA Structures](https://gis-fema.hub.arcgis.com/pages/usa-structures) (FEMA, Oak Ridge National Laboratory) | Buildings, their use and height, outside the old map | US public domain |
+| [Microsoft US building footprints](https://github.com/microsoft/USBuildingFootprints) | Buildings and heights outside the old map | ODbL 1.0 |
+| USGS Annual NLCD land cover, 2025, and NLCD tree canopy, 2021 (US Forest Service) | Marsh, water, pavement and trees outside the old map | US public domain |
+| NOAA C-CAP land cover | Marsh and water outside the old map | US public domain |
+| [d3-celestial](https://github.com/ofrohn/d3-celestial) star data | Stars and constellation lines | BSD 3-Clause, text below |
+| NASA JPL approximate planet positions | Where the planets are | US public domain |
 | Natural Earth | The map on the painted Globe | Public domain |
 
-`data/so/` and `data/block.json` are derived from OpenStreetMap and Overture data and are offered under the ODbL.
+`data/so/`, `data/block.json`, `data/county.bin` and `data/county_net.json` are derived from OpenStreetMap and Overture data and are offered under the ODbL.
 
 ### Left out on purpose
 
@@ -36,3 +43,15 @@ If you look after one of these sources and something here should change, please 
 | [Shrikhand](https://github.com/jonpinhorn/shrikhand) and [Overpass](https://github.com/RedHatOfficial/Overpass) | Lettering | SIL Open Font License 1.1, texts in `title/` |
 
 The title art is original. It is drawn over the game's own pictures by `tools/art/title_art.py`.
+
+## d3-celestial license
+
+Copyright (c) 2015, Olaf Frohn. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

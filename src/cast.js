@@ -5,7 +5,7 @@ const depthOf = (m, body) =>
   patch(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }), body);
 const { min, max, cos, sin, hypot, floor, random } = Math,
   NJ = 13,
-  ROWS = 360;
+  ROWS = 420;
 let CAST = null;
 export async function loadCast(lite) {
   try {

@@ -1257,7 +1257,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     days: null,
     h: [9.5, 18.5],
     months: null,
-    text: 'Coiled baskets of sweetgrass, palmetto and pine needle came to this coast with enslaved West Africans, who made them to winnow rice. Gullah Geechee families still pass the stitch down, and weavers sell in Savannah today. The patterns here are only a sketch.',
+    text: 'Coiled baskets of sweetgrass, palmetto and pine needle came to this coast with enslaved West Africans, who made them to winnow rice. Gullah Geechee families still pass the stitch down, and weavers sell in Savannah today. These patterns are simplified.',
     src: 'Savannah.com, The Henry Ford',
     set: [
       ['chair', [bk[0], bk[1] + 0.3], 0.5],
@@ -1302,7 +1302,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     months: null,
     music: 'violin',
     text: 'Buskers play around the fountain on most fine days.',
-    src: 'My own staging',
+    src: 'Not based on a real event',
     set: [['case', [vl[0] + 0.3, vl[1] - 1.1], 2.6]],
     ppl: [
       {
@@ -1552,7 +1552,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     h: [7, 10.5],
     months: null,
     join: 'yoga',
-    text: 'An outdoor class. Two fields away the Savannah Shamrocks play rugby.',
+    text: 'An outdoor class on the lawn.',
     src: 'OpenStreetMap',
     set: Array.from({ length: 10 }, (_, i) => ['rug', [yo[0] - 5 + (i % 5) * 2.5, yo[1] - floor(i / 5) * 2.6], 0]),
     ppl: Array.from({ length: 10 }, (_, i) => ({
@@ -1591,7 +1591,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     days: [6],
     h: [8.6, 13.2],
     months: null,
-    text: 'Saturdays from 9 to 1 at the south end of the park, nearly all year. The real market has local growers, bakers and cooks. These stalls are generic.',
+    text: 'Saturdays from 9 to 1 at the south end of the park, nearly all year. The real market has local growers, bakers and cooks.',
     src: 'GoSouth Savannah, Savannah.com',
     market: 1,
     ppl: Array.from({ length: 34 }, (_, i) => {
@@ -1617,8 +1617,8 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     days: null,
     h: [20, 23.5],
     months: null,
-    text: 'Walking tours tell the city’s darker stories after sunset, and Mercer House on this square is a regular stop. Bring a drink.',
-    src: 'My own staging',
+    text: 'Walking tours run most nights, and Mercer House on this square is a regular stop.',
+    src: 'Not based on a real event',
     step(s, t) {
       const Q = [
           [21, 21],
@@ -1667,7 +1667,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     months: null,
     music: 'salsa',
     join: 'salsa1',
-    text: 'A dance night on the pavement, staged by me. The steps are real motion capture of social salsa.',
+    text: 'Outdoor salsa night. The steps come from motion capture of social dancers.',
     src: 'Carnegie Mellon motion library',
     set: [['bulbs', [83.6, -347.4], 0]],
     ppl: Array.from({ length: 10 }, (_, i) => {

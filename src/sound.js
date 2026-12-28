@@ -1,5 +1,5 @@
 // Every sound is made here: insects, engine, tyres, bells and rain. The music is in music.js.
-import { band, STATIONS, SETS } from './music.js';
+import { band, STATIONS, SETS, TITLES } from './music.js';
 export { STATIONS };
 const PLACE = { jazz: ['bop', 'river'], shout: ['ring'], cumbia: ['cumbia', 'vals'], mall: ['mall'] };
 let MU = false;
@@ -18,6 +18,7 @@ export function sound() {
     N = {},
     st = 1,
     inCar = 0,
+    buds = 0,
     seed = 1;
   const t = () => A.currentTime,
     rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
@@ -32,6 +33,7 @@ export function sound() {
     }
     return b;
   };
+  const max0 = (x) => (x > 0 ? x : 0);
   const loop = (buf, f, type, q, g0 = 0, to = out) => {
     const s = A.createBufferSource();
     s.buffer = buf;
@@ -105,6 +107,9 @@ export function sound() {
     N.hum = loop(N.br, 260, 'lowpass', 0.3, 0.05, BUS.city);
     N.leaf = loop(N.w, 2600, 'bandpass', 0.4, 0.004, BUS.nature);
     N.rain = loop(N.w, 1500, 'highpass', 0.3, 0, BUS.city);
+    N.gale = loop(N.br, 240, 'lowpass', 0.6, 0, BUS.city);
+    N.howl = loop(N.w, 420, 'bandpass', 7, 0, BUS.city);
+    N.whis = loop(N.w, 1150, 'bandpass', 16, 0, BUS.city);
     N.wind = loop(N.w, 700, 'bandpass', 0.5, 0, BUS.cars);
     N.sq = loop(N.w, 1250, 'bandpass', 9, 0, BUS.cars);
     N.sq2 = loop(N.w, 1720, 'bandpass', 14, 0, BUS.cars);
@@ -302,7 +307,10 @@ export function sound() {
     on2 = null;
   function music() {
     if (st && inCar) {
-      RB = RB || band(A, N.radio);
+      if (!RB) {
+        RB = band(A, N.radio);
+        RB.next = (a, b) => N.onSong?.(a, b);
+      }
       if (on1 !== st) RB.tune(SETS[(on1 = st)]);
       RB.run(t() + 0.35);
     } else if (on1) {
@@ -529,6 +537,152 @@ export function sound() {
       S(N.drA.g, v * 0.012 * (1 + load), 0.08);
       for (const [o, k] of N.drO) S(o.frequency, (185 + 120 * load) * k, 0.07);
     },
+    // a hurricane: the body of it, the note it finds in the eaves, and a whistle on top
+    gale(s, g) {
+      if (!A) return;
+      const q = max0(g);
+      S(N.gale.g, s * 0.5 + q * 0.55, 0.3);
+      S(N.howl.g, s * s * (0.16 + 0.5 * q), 0.25);
+      N.howl.b.frequency.setTargetAtTime(300 + 420 * q, t(), 0.35);
+      S(N.whis.g, s * s * q * 0.16, 0.2);
+      N.whis.b.frequency.setTargetAtTime(900 + 700 * q, t(), 0.5);
+    },
+    gong() {
+      if (!A) return;
+      for (const [f, v, d] of [
+        [98, 0.2, 3.2],
+        [147, 0.12, 2.6],
+        [233, 0.07, 2.2],
+        [311, 0.05, 1.8],
+      ])
+        tone(f, t(), d, v, 'sine', out, 0.01);
+    },
+    click() {
+      if (A) tone(1900, t(), 0.03, 0.03, 'sine', out, 0.001);
+    },
+    // ringtones: which one, and 0 stop, 1 keep ringing, 2 play it once
+    ring(i, on) {
+      clearInterval(N.rg);
+      if (!A || !on) return;
+      const trill = (a, b, s, n, at) => Array.from({ length: n }, (_, k) => [k % 2 ? a : b, at + k * s]),
+        [T, W, D, V] = [
+          [
+            [
+              [64, 0],
+              [67, 0.18],
+              [69, 0.36],
+              [72, 0.54],
+              [69, 0.9],
+              [67, 1.08],
+              [64, 1.44],
+            ],
+            'triangle',
+            0.3,
+            0.11,
+          ],
+          [
+            [
+              [76, 0],
+              [76, 0.11],
+              [71, 0.3],
+              [76, 0.7],
+              [76, 0.81],
+              [71, 1],
+            ],
+            'sine',
+            0.12,
+            0.12,
+          ],
+          [
+            [
+              [40, 0],
+              [40, 0.2],
+              [43, 0.4],
+              [40, 0.6],
+              [46, 0.8],
+              [45, 1],
+              [43, 1.2],
+              [40, 1.4],
+            ],
+            'sawtooth',
+            0.16,
+            0.09,
+          ],
+          [
+            [
+              [84, 0],
+              [84, 0.42],
+              [84, 1.1],
+              [84, 1.52],
+            ],
+            'sine',
+            0.9,
+            0.09,
+          ],
+          [
+            [
+              [72, 0],
+              [76, 0.15],
+              [79, 0.3],
+              [84, 0.45],
+              [79, 0.7],
+              [84, 0.85],
+            ],
+            'square',
+            0.12,
+            0.04,
+          ],
+          [
+            [
+              [57, 0],
+              [64, 0.5],
+              [69, 1],
+              [73, 1.5],
+            ],
+            'sine',
+            1.3,
+            0.1,
+          ],
+          [[...trill(81, 77, 0.055, 16, 0), ...trill(81, 77, 0.055, 16, 1.1)], 'square', 0.05, 0.05],
+          [trill(103, 103, 0.045, 34, 0), 'sawtooth', 0.03, 0.02],
+        ][i],
+        go = () => {
+          for (const [n, a] of T) tone(mtof(n), t() + a, D, V, W, out, 0.004);
+        };
+      go();
+      if (on === 1) N.rg = setInterval(go, 2600);
+    },
+    // an aeroplane: a flat-four and its propeller, or two small turbines and the air
+    plane(v, thr, sp, jet) {
+      if (!A) return;
+      if (!N.pl) {
+        if (!v) return;
+        N.pl = A.createGain();
+        N.pl.gain.value = 0;
+        N.plF = A.createBiquadFilter();
+        N.plF.type = 'lowpass';
+        N.plF.frequency.value = 700;
+        N.plF.connect(N.pl).connect(BUS.cars);
+        N.plO = [1, 2.01, 3.02, 0.5].map((k, i) => {
+          const o = A.createOscillator(),
+            g = A.createGain();
+          o.type = 'sawtooth';
+          g.gain.value = [0.5, 0.26, 0.14, 0.4][i];
+          o.connect(g).connect(N.plF);
+          o.start();
+          return [o, k];
+        });
+        N.plW = loop(N.w, 900, 'bandpass', 0.5, 0, BUS.cars);
+        N.plH = loop(N.w, 3200, 'bandpass', 5, 0, BUS.cars);
+      }
+      const r = jet ? 60 + thr * 50 : 62 + thr * 96;
+      for (const [o, k] of N.plO) S(o.frequency, r * k, 0.12);
+      S(N.plF.frequency, jet ? 260 : 420 + thr * 900, 0.15);
+      S(N.pl.gain, v * (jet ? 0.05 + thr * 0.05 : 0.1 + thr * 0.13), 0.12);
+      S(N.plW.g, v * Math.min(0.3, (sp / (jet ? 190 : 80)) ** 2 * 0.17 + (jet ? thr * 0.16 : 0)), 0.15);
+      S(N.plH.g, v * (jet ? 0.02 + thr * 0.03 : 0), 0.15);
+      if (N.plH.b) S(N.plH.b.frequency, 1500 + thr * 2600, 0.3);
+    },
     // a copy of the sound for the video recorder
     tap() {
       if (!A) return null;
@@ -560,6 +714,22 @@ export function sound() {
       MU = m;
       if (A) S(out.gain, m ? 0 : gainOf('all'), 0.05);
     },
+    // earbuds: the radio on foot
+    pocket(n) {
+      buds = n;
+    },
+    onSong(f) {
+      N.onSong = f;
+    },
+    // the music steps back while somebody talks over it
+    dip(d) {
+      if (!A) return;
+      const g = N.duck.gain;
+      g.cancelScheduledValues(t());
+      g.setTargetAtTime(0.38, t(), 0.15);
+      g.setTargetAtTime(1, t() + d, 0.5);
+    },
+    now: () => (inCar && st && RB?.song ? TITLES[RB.song] || '' : ''),
     pick(n) {
       st = n;
     },
@@ -785,8 +955,8 @@ export function sound() {
     },
     tick(dt, q) {
       if (!A || A.state !== 'running') return;
-      inCar = q.car || q.title ? 1 : 0;
-      S(N.radio.gain, inCar && st ? (q.title ? 1.1 : 1.25) : 0, q.title ? 0.5 : 0.08);
+      inCar = q.car || q.title || buds ? 1 : 0;
+      S(N.radio.gain, inCar && st ? (q.title ? 1.1 : q.car ? 1.25 : 0.75) : 0, q.title ? 0.5 : 0.08);
       music();
       street();
       const day = 1 - q.night,

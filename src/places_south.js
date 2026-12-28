@@ -31,7 +31,7 @@ export function southPlaces(POI) {
     -2500,
     30,
     'Ardsley Park and Chatham Crescent',
-    'Two developers laid out these neighborhoods side by side in 1910, among the city’s first built with cars in mind. Chatham Crescent turned Oglethorpe’s squares into circles, which are easier to drive around.',
+    'Two developers laid out these neighborhoods side by side in 1910, among the city’s first built with cars in mind. Chatham Crescent uses circles where downtown has squares.',
     'SAH Archipedia; National Register of Historic Places',
   );
   L(
@@ -47,7 +47,7 @@ export function southPlaces(POI) {
     -7560,
     60,
     'Oglethorpe Mall',
-    'A single-story mall from 1969, still trading. The parking lot is the best place on the Southside to practise a handbrake turn.',
+    'A single-story mall from 1969, still trading. You can walk in from the parking lot.',
     'DeadMalls.com for the date; OpenStreetMap and laser survey for the shape',
   );
   L(

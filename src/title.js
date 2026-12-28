@@ -33,13 +33,26 @@ export const pickStart = () => {
   return { ...s, hour: s.h[floor(random() * s.h.length)], i };
 };
 
-export function title({ cam, gy, D, st, retime, P, snd, still, hh, lights, onPlay }) {
+export function title({ cam, gy, D, st, retime, P, snd, still, hh, lights, onPlay, saved, film }) {
   const F = D.fountain,
     fx = F[0],
     fz = -F[1],
     G = (x, z, h) => [x, gy(x, z) + h, z],
     // from, to, look from, look to, lens, hour, seconds
+    // the film cuts between the two of them: the wedding that is all set up, and the weather on its way
+    CALM = { s: 0, out: 0 },
+    LOVE = { s: 0, out: 0, love: 1 },
+    GALE = { s: 0.92, out: 0 },
+    DARK = { s: 1, out: 1 },
     SHOTS = [
+      {
+        p: [G(fx + 3.4, fz + 27.5, 1.5), G(fx + 2.6, fz + 25.4, 1.6)],
+        l: [G(fx + 1.6, fz + 14, 2.5), G(fx + 1.4, fz + 14, 2.5)],
+        f: 50,
+        h: 20.15,
+        t: 13,
+        w: LOVE,
+      },
       {
         p: [
           [196, -8.4, -1282],
@@ -50,8 +63,9 @@ export function title({ cam, gy, D, st, retime, P, snd, still, hh, lights, onPla
           [18, -1, -1212],
         ],
         f: 40,
-        h: 20.05,
-        t: 16,
+        h: 19.6,
+        t: 14,
+        w: GALE,
       },
       {
         p: [G(18.4, -37.3, 0.66), G(19.9, -36.7, 0.82)],
@@ -71,21 +85,24 @@ export function title({ cam, gy, D, st, retime, P, snd, still, hh, lights, onPla
           [70, 8, -520],
         ],
         f: 40,
-        h: 18.75,
-        t: 14,
+        h: 18.6,
+        t: 13,
+        w: GALE,
       },
       {
         p: [G(fx + 0.5, fz + 47, 1.6), G(fx + 2, fz + 32, 2.4)],
         l: [G(fx + 4, fz, 5), G(fx + 4, fz, 4.6)],
         f: 40,
-        h: 19.1,
+        h: 20.0,
         t: 13,
+        w: LOVE,
       },
-      { p: [G(-6, 24, 1.3), G(3, 21, 1.7)], l: [G(0, 0, 9), G(0, 0, 11)], f: 46, h: 20.7, t: 12 },
+      { p: [G(-6, 24, 1.3), G(3, 21, 1.7)], l: [G(0, 0, 9), G(0, 0, 11)], f: 46, h: 21.4, t: 12, w: DARK },
     ],
     box = $('load'),
     blk = $('tBlk');
-  let i = 0,
+  let gale = 0,
+    i = 0,
     t = 0,
     on = false,
     menu = false,
@@ -100,6 +117,9 @@ export function title({ cam, gy, D, st, retime, P, snd, still, hh, lights, onPla
     P.y = gy(P.x, P.z);
     P.show = false;
     lights?.(s.lamp);
+    film?.(s.w || CALM);
+    gale = (s.w || CALM).s;
+    box.classList.toggle('wed', !gale);
     retime(s.h, 4, 6);
   };
   const items = () => [...$('tM').querySelectorAll('button')];
@@ -109,6 +129,7 @@ export function title({ cam, gy, D, st, retime, P, snd, still, hh, lights, onPla
     b[sel].focus();
   };
   const label = () => {
+    $('goS').textContent = saved?.() ? 'Continue the story' : 'Play the story';
     $('tW').innerHTML = `<b>${start.n[0].toUpperCase() + start.n.slice(1)}</b><span>${hh(start.hour)}</span>`;
   };
   function open() {
@@ -141,6 +162,10 @@ export function title({ cam, gy, D, st, retime, P, snd, still, hh, lights, onPla
   };
   $('go').onclick = () => go(false);
   $('goT').onclick = () => go(true);
+  $('goS').onclick = () => {
+    start = { ...STARTS[0], hour: 15, i: 0 };
+    go('story');
+  };
   $('goW').onclick = () => {
     start = pickStart();
     label();
@@ -166,6 +191,53 @@ export function title({ cam, gy, D, st, retime, P, snd, still, hh, lights, onPla
       k: k % 4 === 3 ? 1 : 0,
       c: ['#ff6fb4', '#ff9ccb', '#e83e8c', '#ffd3e6'][k % 4],
     }));
+  // the storm as the satellites see it: arms winding in on a clear eye
+  {
+    const h = $('hur'),
+      N2 = h.width,
+      x = h.getContext('2d'),
+      I = x.createImageData(N2, N2),
+      hs = (a, b) => {
+        const s = sin(a * 127.1 + b * 311.7) * 43758.5453;
+        return s - floor(s);
+      },
+      vn = (a, b) => {
+        const i = floor(a),
+          j = floor(b),
+          f = a - i,
+          k = b - j,
+          u = f * f * (3 - 2 * f),
+          v = k * k * (3 - 2 * k);
+        return (hs(i, j) * (1 - u) + hs(i + 1, j) * u) * (1 - v) + (hs(i, j + 1) * (1 - u) + hs(i + 1, j + 1) * u) * v;
+      },
+      fb = (a, b) =>
+        vn(a, b) * 0.5 + vn(a * 2.1 + 5, b * 2.1) * 0.28 + vn(a * 4.3, b * 4.3 + 9) * 0.15 + vn(a * 8.7 + 2, b * 8.7) * 0.07;
+    for (let j = 0; j < N2; j++)
+      for (let i = 0; i < N2; i++) {
+        const X = (i + 0.5) / (N2 / 2) - 1,
+          Y = 1 - (j + 0.5) / (N2 / 2),
+          r = Math.hypot(X, Y);
+        if (r > 1) continue;
+        const L = Math.log(r + 0.02),
+          a = Math.atan2(Y, X) + 2.5 * L,
+          // the noise is stretched along the arms
+          n = fb(cos(a) * 2.6 + 9 + L * 0.9, sin(a) * 2.6 + 4 - L * 0.7),
+          n2 = fb(X * 13 + n * 3, Y * 13),
+          arm = (0.5 + 0.5 * cos(2 * a + n * 3.2)) ** 1.3,
+          fall = (1 - r) ** 0.85,
+          core = Math.exp(-(((r - 0.11) / 0.1) ** 2)),
+          eye = min(1, max(0, (r - 0.035) / 0.035));
+        const d = min(1, max(0, (arm * 1.15 + n * 0.75 - 0.5) * fall * 1.5 + core * 0.9)) * eye,
+          b = 0.74 + 0.42 * n2 + core * 0.1,
+          k = (j * N2 + i) * 4,
+          w = min(1, r * 1.5);
+        I.data[k] = min(255, 246 * b);
+        I.data[k + 1] = min(255, (240 - 30 * w) * b);
+        I.data[k + 2] = min(255, (246 - 8 * w) * b);
+        I.data[k + 3] = 255 * min(1, d * (0.95 + 0.5 * n2));
+      }
+    x.putImageData(I, 0, 0);
+  }
   let last = 0,
     raf = 0;
   function petals(now) {
@@ -197,9 +269,10 @@ export function title({ cam, gy, D, st, retime, P, snd, still, hh, lights, onPla
         g.fillRect(x - r * 6, y - r * 6, r * 12, r * 12);
         continue;
       }
-      b.x += (0.018 + 0.016 * sin(T * 0.5 + b.s)) * b.z * dt * 1.6;
-      b.y += (0.034 + 0.016 * sin(T * 0.9 + b.s * 3)) * b.z * dt;
-      b.a += b.w * dt;
+      const q = gale * (0.7 + 0.5 * sin(T * 0.8 + b.s * 0.2));
+      b.x += (0.018 + 0.016 * sin(T * 0.5 + b.s) + q * 0.62) * b.z * dt * 1.6;
+      b.y += (0.034 + 0.016 * sin(T * 0.9 + b.s * 3) + q * 0.1) * b.z * dt;
+      b.a += b.w * dt * (1 + q * 6);
       if (b.y > 1.05 || b.x > 1.06) {
         b.y = random() < 0.6 ? -0.05 : random();
         b.x = b.y < 0 ? random() : -0.05;

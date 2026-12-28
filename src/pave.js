@@ -253,6 +253,12 @@ function* curbs(t, J, walkMat) {
         l = hypot(v[0] - u[0], v[1] - u[1]) || 1;
       return [(v[1] - u[1]) / l, -(v[0] - u[0]) / l];
     });
+    // a parkway has shoulders, not curbs
+    {
+      const m = p[p.length >> 1],
+        r = t.S.D.nearest(m[0], -m[1], 13);
+      if (r && r.e.hc >= 12 && r.d < r.e.w / 2 + 3) continue;
+    }
     let vote = 0;
     for (let i = 0; i < p.length; i += max(1, (p.length / 9) | 0)) {
       const b = p[min(i, p.length - 2)],

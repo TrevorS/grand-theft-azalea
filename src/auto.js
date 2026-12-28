@@ -454,9 +454,7 @@ export function selfDrive({ D, net, P, st, city, solids, gy, snd, toast, PLAY, r
     A.on = true;
     boost = 0;
     snd.chime?.(1);
-    toast(
-      A.mode === 'route' ? 'Self-driving to ' + PLAY().S.goal.name : 'Self-driving. Set a place in the GPS, or enjoy the ride',
-    );
+    toast(A.mode === 'route' ? 'Self-driving to ' + PLAY().S.goal.name : 'Self-driving. Set a place in the GPS to go somewhere');
     ui();
     return true;
   }
