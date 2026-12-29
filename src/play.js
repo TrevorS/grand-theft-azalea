@@ -1,4 +1,5 @@
 // Things to do: what is on, rides, a camera, places to read about, and a map that can route you there.
+import { MAP, INK, AZALEA, PEACH, HAINT, PETAL } from './look.js';
 import * as THREE from 'three';
 import { router, finder, dist as miles } from './gps.js';
 const { sin, cos, PI, min, max, abs, hypot, atan2, floor, random, round } = Math,
@@ -31,6 +32,7 @@ export function play({
   outer,
   county,
   phone,
+  pause,
   LBL,
   car0,
   nav,
@@ -261,7 +263,6 @@ export function play({
   const TABS = [
       ['gps', 'GPS'],
       ['now', 'What’s on'],
-      ['rides', 'Rides'],
       ['pics', 'Camera'],
       ['spots', 'Places'],
     ],
@@ -317,8 +318,7 @@ export function play({
           (s, i) =>
             `${i && L[i - 1].live && !s.live ? '<h3>At other times</h3>' : i === 0 && s.live ? '<h3>Happening now</h3>' : ''}<div class="it"><b>${esc(s.name)}</b><span>${s.live ? 'Until ' + hh(s.h[1]) : esc(LF.when(s)) + ', ' + hh(s.h[0]) + ' to ' + hh(s.h[1])}</span><div>${btn('see:' + s.id, s.live ? 'Go there' : 'Go to that time')}${s.live ? btn('way:' + s.id, 'Show route', 'q') : ''}${btn('about:' + s.id, 'Read', 'q')}</div></div>`,
         ).join('');
-    } else if (S.tab === 'rides') h = `<p class="lead">Rides are on your phone, in Goober.</p>${btn('goober', 'Open the phone')}`;
-    else if (S.tab === 'pics')
+    } else if (S.tab === 'pics')
       h =
         `<p class="lead">Find and photograph these ${SHOT.length} things. ${sv.photo.length} done.</p>${btn('cam', 'Open the camera')}<div class="grid">` +
         SHOT.map(
@@ -385,15 +385,17 @@ export function play({
     }
   };
   function guide(on) {
-    $('guide').hidden = !on;
-    $('bGuide').setAttribute('aria-pressed', !!on);
+    pause(!!on, on ? 'guide' : null);
     document.body.classList.toggle('guiding', !!on);
     if (on) {
       rec.close();
       render();
     }
   }
-  $('guideX').onclick = () => guide(false);
+  $('guideX').onclick = () => {
+    document.body.classList.remove('guiding');
+    pause(!touch);
+  };
   // ---- big map: drag, zoom, pick a street or a place, then route or jump
   const M = $('map'),
     mc = M.querySelector('canvas'),
@@ -409,7 +411,7 @@ export function play({
     mc.height = r.height * dpr;
     const x = mc.getContext('2d'),
       q = dpr;
-    x.fillStyle = '#33412f';
+    x.fillStyle = MAP.land;
     x.fillRect(0, 0, mc.width, mc.height);
     x.setTransform(V.z, 0, 0, V.z, mc.width / 2 - V.x * V.z, mc.height / 2 - V.y * V.z);
     x.imageSmoothingQuality = 'high';
@@ -431,7 +433,7 @@ export function play({
       }
       for (const pass of [0, 1])
         for (const e of E) {
-          x.strokeStyle = pass ? (e.hc >= 12 ? '#f2b56b' : e.hc >= 6 ? '#efdfaf' : '#d8d0ba') : '#2c3428';
+          x.strokeStyle = pass ? (e.hc >= 12 ? MAP.fast : e.hc >= 6 ? MAP.main : MAP.road) : MAP.edge;
           x.lineWidth = e.w * SC + (pass ? 0 : 5);
           x.beginPath();
           e.p.forEach((p, j) => x[j ? 'lineTo' : 'moveTo']((p[0] + 350) * SC, (1268 - p[1]) * SC));
@@ -446,7 +448,7 @@ export function play({
     if (S.path) {
       for (const [w, c] of [
         [11, '#fff'],
-        [7, '#ff3d95'],
+        [7, AZALEA],
       ]) {
         x.lineWidth = w * q;
         x.strokeStyle = c;
@@ -469,7 +471,7 @@ export function play({
         x.translate(a, b);
         x.rotate(ro);
         x.lineWidth = (z * q) / 4;
-        x.strokeStyle = '#1c241b';
+        x.strokeStyle = MAP.halo;
         x.strokeText(s, 0, 0);
         x.fillStyle = c;
         x.fillText(s, 0, 0);
@@ -482,19 +484,19 @@ export function play({
         x.fillStyle = c;
         x.fill();
         x.lineWidth = 2.5 * q;
-        x.strokeStyle = '#fff';
+        x.strokeStyle = INK;
         x.stroke();
         used.push([p[0] - rr * q, p[1] - rr * q, p[0] + rr * q, p[1] + rr * q]);
         return p;
       };
-    for (const p of POI) dot(p[0], p[1], 5, sv.read.includes(p.k) ? '#8a9a86' : '#2f86a8');
+    for (const p of POI) dot(p[0], p[1], 5, sv.read.includes(p.k) ? MAP.built : HAINT);
     for (const s of LF.on)
       if (!s.quiet) {
-        const p = dot(s.at[0], s.at[1], 9, '#ff9c2b');
-        txt(s.name, p[0], p[1] - 20 * q, 14, 0, '#ffe3b8');
+        const p = dot(s.at[0], s.at[1], 9, PEACH);
+        txt(s.name, p[0], p[1] - 20 * q, 14, 0, '#ffdcc2');
       }
     for (const [s, u, v, z] of LBL)
-      if (z > 60 ? V.z < 1.1 * q : V.z > 0.32 * q) txt(s, ...pt(u, v), z > 60 ? 16 : z > 40 ? 20 : 15, 0, '#ffd9ec');
+      if (z > 60 ? V.z < 1.1 * q : V.z > 0.32 * q) txt(s, ...pt(u, v), z > 60 ? 16 : z > 40 ? 20 : 15, 0, PETAL);
     const seen = {};
     const vw = [un(0, mc.height), un(mc.width, 0)];
     for (const e of (S.es ||= [...(D.all || D.net).e].filter((e) => !e.s || e.k).sort((a, b) => b.len - a.len))) {
@@ -515,14 +517,24 @@ export function play({
       if (!n || /Lane/.test(e.n) || (seen[n] = (seen[n] || 0) + 1) > (V.z > 0.9 * q ? 5 : 2)) continue;
       const m = D.along(e, e.len / 2),
         ro = e.s ? -Math.atan(m[3] / (abs(m[2]) < 0.02 ? 0.02 : m[2])) : abs(m[2]) > 0.7 ? 0 : -PI / 2;
-      txt(n, ...pt(m[0], m[1]), 13, ro, '#fff3d6');
+      txt(n, ...pt(m[0], m[1]), 13, ro, PETAL);
     }
-    if (V.z > 1.2 * q) for (const p of POI) txt(p[3], pt(p[0], p[1])[0], pt(p[0], p[1])[1] + 16 * q, 13, 0, '#d4eef7');
+    if (V.z > 1.2 * q) for (const p of POI) txt(p[3], pt(p[0], p[1])[0], pt(p[0], p[1])[1] + 16 * q, 13, 0, '#d3f0ec');
     const mine = car0();
-    if (!P.car && mine) dot(mine.x, -mine.z, 7, '#5ff0c4');
+    if (!P.car && mine) {
+      const c = pt(mine.x, -mine.z),
+        r = 7 * q;
+      x.fillStyle = PETAL;
+      x.strokeStyle = INK;
+      x.lineWidth = 2.5 * q;
+      x.beginPath();
+      x.roundRect(c[0] - r, c[1] - r, r * 2, r * 2, 3 * q);
+      x.fill();
+      x.stroke();
+    }
     if (S.goal) {
       const p = pt(S.goal.u, S.goal.v);
-      x.fillStyle = '#ff3d95';
+      x.fillStyle = AZALEA;
       x.strokeStyle = '#fff';
       x.lineWidth = 3 * q;
       x.beginPath();
@@ -545,7 +557,7 @@ export function play({
     x.translate(...p);
     x.rotate(PI - P.yaw);
     x.scale(q * 0.72, q * 0.72);
-    x.fillStyle = '#ff3d95';
+    x.fillStyle = AZALEA;
     x.strokeStyle = '#fff';
     x.lineWidth = 5;
     x.beginPath();

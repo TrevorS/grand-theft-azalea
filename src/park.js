@@ -124,6 +124,57 @@ const mesh = (M, F, p0, p1, h, y = 0) => {
   );
 };
 
+// lamp posts down both sides of the main walk and around the fountain, stepped clear of the oaks
+export const WALK_LAMPS = [
+  [-8.6, -152],
+  [4.0, -152],
+  [-8.4, -176],
+  [4.2, -176],
+  [-8.3, -204],
+  [4.3, -204],
+  [-8.7, -282],
+  [3.9, -282],
+  [-9.2, -308],
+  [3.4, -308],
+  [-9.6, -334],
+  [3.0, -332],
+  [-10.1, -360],
+  [2.5, -358],
+  [-10.5, -386],
+  [2.1, -386],
+  [-10.8, -410],
+  [1.8, -412],
+  [-11.2, -438],
+  [1.4, -438],
+  [-11.5, -466],
+  [1.1, -464],
+  [-11.8, -490],
+  [0.8, -490],
+  [-12.2, -516],
+  [0.4, -516],
+  [-12.5, -542],
+  [0.1, -542],
+  [-12.9, -568],
+  [-0.3, -568],
+  [-13.3, -594],
+  [-0.7, -594],
+  [-13.6, -620],
+  [-1.0, -620],
+  [-14.0, -646],
+  [-1.4, -646],
+  [-14.3, -672],
+  [-1.7, -672],
+  [-14.7, -698],
+  [-2.1, -698],
+  [-15.0, -724],
+  [-2.4, -724],
+  [18.7, -247.3],
+  [8.5, -229.5],
+  [-12.0, -229.5],
+  [-22.3, -247.3],
+  [-12.1, -265.1],
+  [8.5, -265.1],
+];
 export const POI = []; // things to read about: [u, v, reach, title, text, sources, 'group']
 export function park(D, S, gy, boxes, duo) {
   const out = [],
@@ -390,7 +441,7 @@ export function park(D, S, gy, boxes, duo) {
       v1 + 1,
       9,
       'Fragrant Garden',
-      'A walled garden planted for scent, laid out for visitors who are blind. Its walls belonged to one of the park’s two dummy forts, built about a century ago for military drill. The laser reads the walls at 3.9 m. Beds, pool and gates are drawn by eye.',
+      'A walled garden planted for scent, laid out for visitors who are blind. Its walls belonged to one of the park’s two dummy forts, built about a century ago for military drill.',
       'OpenStreetMap, USGS laser survey',
     ]);
   }
@@ -522,7 +573,7 @@ export function park(D, S, gy, boxes, duo) {
       -409.5,
       10,
       'Forsyth Park bandshell',
-      'Free concerts play here, and each September the Savannah Jazz Festival fills the lawn in front. The curve of the roof is taken from the laser scan: about 4 m high at the back and 10 m over the front edge.',
+      'Free concerts play here, and each September the Savannah Jazz Festival fills the lawn in front.',
       'USGS laser survey, OpenStreetMap',
     ]);
   }
@@ -1495,7 +1546,7 @@ export function park(D, S, gy, boxes, duo) {
       -748,
       6,
       'The Hiker',
-      'Georgia’s memorial to volunteers of the Spanish–American War, by Theo Alice Ruggles Kitson, dedicated in 1931. A driver hit it in January 2025 and the city put it back that July. The laser scan does not show it clearly under the oaks, so its spot is set from the written description.',
+      'Georgia’s memorial to volunteers of the Spanish–American War, by Theo Alice Ruggles Kitson, dedicated in 1931. A driver hit it in January 2025 and the city put it back that July.',
       'City of Savannah, Wikipedia, HMDB',
     ]);
     const mar = mk((M) => {
@@ -1919,7 +1970,7 @@ export function park(D, S, gy, boxes, duo) {
       0,
       7,
       'Casimir Pulaski',
-      'Pulaski, a Polish count who led American cavalry, was hit by grapeshot on October 9, 1779, in the failed attack on Savannah. The monument was finished by 1855. Its height here comes from the laser scan.',
+      'Pulaski, a Polish count who led American cavalry, was hit by grapeshot on October 9, 1779, in the failed attack on Savannah. The monument was finished by 1855.',
       'New Georgia Encyclopedia, USGS laser survey',
       'white',
     ],
@@ -1928,7 +1979,7 @@ export function park(D, S, gy, boxes, duo) {
       256.2,
       9,
       'Pulaski Square',
-      'Laid out in 1837. It has no statue. It is known for its live oaks, which the city tree list and the laser both show here.',
+      'Laid out in 1837. It has no statue. People come for the live oaks.',
       'City of Savannah tree list, USGS laser survey',
     ],
     [

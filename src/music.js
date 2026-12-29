@@ -15,6 +15,21 @@ export const STATIONS = [
   'Night Heron 92.7, late synth',
   'Pine Straw 104.5, country',
 ];
+// each station's colour, on the phone and across the top of the screen
+export const HUES = [
+  '#d6b9cf',
+  '#ff7a55',
+  '#6fc3dc',
+  '#a5dcd6',
+  '#ffc640',
+  '#c9a2f2',
+  '#8fcb86',
+  '#ff7fb8',
+  '#a7b85a',
+  '#ff9f4a',
+  '#9a9cff',
+  '#e8bb62',
+];
 const { floor, round, max, min, abs, sin, PI } = Math;
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 },
   QL = {
@@ -990,6 +1005,91 @@ const SONGS = {
       if (sec === 'b' && n % 2 === 1 && s === 0) k.crash(0.06);
     },
   },
+  // the title song: slow keys and slide guitar, then the big drums and a choir
+  haint: {
+    bpm: 86,
+    g: 0.95,
+    ch: { a: 'Dm9 Bbmaj7 F C', b: 'Gm7 Bbmaj7 Dm9 C', c: 'Bbmaj7 C Dm9 F,C Bbmaj7 C Dm9 Dm9' },
+    form: 'iaabcaabccbco',
+    t: {
+      a: tune('4.3.4 8.2.2 10.1.5||2.2.2 4.3.4 8.1.6|10.0.2 12.1.3', 74, PMI),
+      b: tune('0.3.6 8.4.3 12.3.3|0.2.6 8.1.6|0.0.3 4.1.3 8.3.6|', 74, PMI),
+      c: tune(
+        '0.5.3 3.4.3 6.3.2 8.4.6|0.4.3 3.3.3 6.2.2 8.3.6|0.3.3 3.2.3 6.1.2 8.0.8|2.0.2 4.1.2 6.2.2 8.3.3 12.2.4|0.5.3 3.4.3 6.5.2 8.6.6|0.6.3 3.5.3 6.4.2 8.4.6|0.3.4 4.5.4 8.3.8|0.2.4 4.1.4 8.0.7',
+        74,
+        PMI,
+      ),
+    },
+    play(x) {
+      const { s, k, c, sec, d, n, last, bar } = x,
+        b = near(c.b, 38),
+        v = voice(c, 62),
+        big = sec === 'c',
+        out = sec === 'o';
+      // electric piano: a spread chord, then a few notes of it falling
+      if (s === 0) v.forEach((m, i) => k.ep(m, d * 11, (big ? 0.075 : 0.12) - i * 0.008));
+      if (!big && has(s, 6, 9, 11, 14)) k.ep(v[(s + n) % v.length] + 12, d * 3, 0.075);
+      if (sec !== 'i') {
+        if (s === 0) k.sub(near(c.b, 36), d * (big ? 6 : 9), 0.36);
+        if (has(s, big ? 7 : 10)) k.sub(near(c.b, 36), d * 3, 0.28);
+      }
+      if (sec === 'a' || sec === 'b') {
+        if (has(s, 0, 10)) k.kick(0.5);
+        if (has(s, 4, 12)) k.rim(0.24);
+        if (s % 2 === 0) k.shaker(s % 4 ? 0.075 : 0.04);
+        if (sec === 'b' && s === 0) for (const m of v) k.pad(m, d * 16, 0.05);
+        if (sec === 'b' && last && s > 9) k.tom(57 - s, 0.2 + s * 0.02);
+      }
+      if (big) {
+        if (has(s, 0, 7, 10)) k.kick(0.62);
+        if (has(s, 4, 12)) k.gated(0.4);
+        k.hat(s % 4 === 2 ? 0.09 : 0.04);
+        if (s === 0 && n % 4 === 0) k.crash(0.07);
+        if (s % 2 === 0) k.syn(b + (s % 8 === 6 ? 12 : 0), d * 1.6, 0.2, 700, 0);
+        if (s === 0) for (const m of voice(c, 66)) k.choir(m, d * 15.5, 0.05, 1);
+        if (s % 4 === 2) for (const m of voice(c, 69).slice(1)) k.gtr(m, 0.055, d * 2, 4200, 0, 0, 0.35);
+      }
+      if (sec === 'a' || (out && n < 2)) x.hits('a', (m, len) => k.slide(m - 12, d * len, 0.27));
+      if (sec === 'b') x.hits('b', (m, len) => k.slide(m - 12, d * len, 0.28));
+      if (big)
+        x.hits('c', (m, len) => {
+          k.lead(m, d * len, 0.17, 0.1);
+          if (bar > 40) k.lead(m + (m % 12 === 2 ? 3 : 4) - 12, d * len, 0.08, -0.5);
+        });
+      if (out && s === 0) for (const m of v) k.pad(m, d * 16, 0.04);
+    },
+  },
+  darien: {
+    bpm: 106,
+    st: 6,
+    g: 2.5,
+    ch: { a: 'G G C G G G D D G G C G G D G G', b: 'C C G G C C D D' },
+    form: 'iaabaabaao',
+    t: {
+      a: tune(
+        '0.4.4 4.5.2|0.4.2 2.2.4|0.3.3 3.4.1 4.5.2|0.4.5|0.4.4 4.5.2|0.7.2 2.5.4|0.4.2 2.2.4|0.1.5|0.4.4 4.5.2|0.4.2 2.2.4|0.3.3 3.4.1 4.5.2|0.4.5|0.4.2 2.2.4|0.1.2 2.2.2 4.1.2|0.0.6|',
+        67,
+        PMA,
+      ),
+      b: tune('0.5.4 4.6.2|0.7.5|0.4.4 4.5.2|0.4.5|0.5.4 4.6.2|0.7.2 2.8.4|0.7.2 2.6.2 4.5.2|0.6.5', 67, PMA),
+    },
+    play(x) {
+      const { s, k, c, sec, d, n, bar } = x,
+        b = near(c.r, 40);
+      if (s === 0) k.upright(b + (n % 2 && c.q[2] ? c.q[2] - 12 : 0), d * 1.8, 0.26);
+      if (s === 2 || s === 4) for (const m of voice(c, 64)) k.gtr(m, 0.09, d * 1.7, 2800, 0.15, 0.006 * (m % 3), -0.2);
+      if (sec !== 'i') {
+        if (s === 2 || s === 4) k.brush(0.11);
+        if (s % 2) k.hat(0.022);
+      }
+      if (sec === 'a') x.hits('a', (m, len) => (bar % 48 > 16 ? k.fiddle(m, d * len, 0.075) : k.slide(m, d * len, 0.15)));
+      if (sec === 'b') {
+        x.hits('b', (m, len) => (k.slide(m, d * len, 0.16), k.fiddle(m - 5, d * len, 0.035)));
+        if (s === 0 && n % 2 === 0) for (const m of voice(c, 60)) k.organ(m, d * 12, 0.022);
+      }
+      if (sec === 'o' && s === 0) for (const m of voice(c, 62)) k.gtr(m, 0.09, d * 8, 2600, 0, 0.02 * (m % 4), 0);
+    },
+  },
   causeway: {
     bpm: 80,
     g: 1.1,
@@ -1121,8 +1221,8 @@ export const SETS = [
   ['jangle', 'beach', 'broughton'],
   ['sludge', 'tide', 'gator'],
   ['cumbia', 'vals', 'playa'],
-  ['neon', 'causeway'],
-  ['ogeechee', 'tailgate'],
+  ['neon', 'haint', 'causeway'],
+  ['ogeechee', 'darien', 'tailgate'],
 ];
 
 export const TITLES = {
@@ -1154,6 +1254,8 @@ export const TITLES = {
   gator: 'Gator Hymn',
   playa: 'La Playa de Tybee',
   neon: 'Neon on Victory',
+  haint: 'Haint Blue',
+  darien: 'Two Lanes to Darien',
   causeway: 'Causeway, 2 AM',
   ogeechee: 'Ogeechee Road Breakdown',
   tailgate: 'Tailgate Moon',
@@ -1203,18 +1305,54 @@ export function band(A, dest) {
       b = A.createBuffer(2, n, SR);
     for (const c of [0, 1]) {
       const a = b.getChannelData(c);
-      let l = 0;
+      // three bands that die at their own rates, the way a wooden hall loses its top first
+      let l1 = 0,
+        l2 = 0;
       for (let i = 0; i < n; i++) {
-        const u = i / n,
-          k = 0.75 - 0.6 * u;
-        l += (Math.random() * 2 - 1 - l) * k;
-        a[i] = i < 500 ? 0 : l * (1 - u) ** 3.2;
+        const t = i / SR,
+          w = Math.random() * 2 - 1;
+        l1 += (w - l1) * 0.07;
+        l2 += (w - l2) * 0.42;
+        const grow = min(1, t / 0.018),
+          tail = 1 - i / n;
+        a[i] =
+          grow *
+          tail *
+          (l1 * 2.1 * Math.exp(-t * 3.4) + (l2 - l1) * 1.05 * Math.exp(-t * 5.2) + (w - l2) * 0.34 * Math.exp(-t * 11));
       }
+      // the first few walls the sound meets, different for each ear
+      for (const [t, g] of c
+        ? [
+            [0.013, 0.5],
+            [0.029, -0.38],
+            [0.047, 0.27],
+          ]
+        : [
+            [0.017, 0.5],
+            [0.024, -0.4],
+            [0.053, 0.26],
+          ])
+        a[floor(SR * t)] += g * 3;
     }
     rev.buffer = b;
   }
   dl.delayTime.value = 0.34;
-  mix.connect(glue).connect(dest);
+  // out through a tape machine: a little weight below, a little air on top, and peaks that round off instead of clipping
+  const tape = A.createWaveShaper(),
+    low = F('lowshelf', 95, 0.7, 1.6),
+    mud = F('peaking', 310, 0.8, -1.8),
+    air = F('highshelf', 9000, 0.7, 2.2);
+  tape.curve = curve(1.25);
+  tape.oversample = '2x';
+  mix
+    .connect(low)
+    .connect(mud)
+    .connect(air)
+    .connect(glue)
+    .connect(G(0.92))
+    .connect(tape)
+    .connect(G(0.86 / Math.tanh(1.25)))
+    .connect(dest);
   rin.connect(rev).connect(mix);
   din.connect(dl).connect(F('lowpass', 2600)).connect(fb).connect(dl);
   fb.connect(mix);
@@ -1287,6 +1425,13 @@ export function band(A, dest) {
         .connect(F('lowpass', n === 'dist' ? 3600 : 4400, 0.9))
         .connect(G(n === 'dist' ? 0.2 : 0.17));
     }
+    // wood: the hollow of a guitar's body and an upright's
+    if (n === 'gtr')
+      q = q
+        .connect(F('peaking', 118, 2.2, 3.5))
+        .connect(F('peaking', 228, 1.8, 2.5))
+        .connect(F('peaking', 2900, 1, 2));
+    if (n === 'upright') q = q.connect(F('peaking', 98, 1.6, 3)).connect(F('peaking', 820, 1, 2));
     q.connect(o).connect(P).connect(mix);
     if (r) P.connect(G(r)).connect(rin);
     if (e) P.connect(G(e)).connect(din);
@@ -1423,12 +1568,19 @@ export function band(A, dest) {
   };
   const K = {
     kick(v) {
-      thud(150, 46, 0.26, v, chan('kick'));
-      noise(0.012, v * 0.3, 'lowpass', 3500, 0.7, chan('kick'));
+      const q = 0.97 + Math.random() * 0.06;
+      thud(168 * q, 47 * q, 0.3, v, chan('kick'));
+      thud(78, 44, 0.14, v * 0.35, chan('kick'), 'triangle');
+      noise(0.009, v * 0.34, 'bandpass', 2800, 0.8, chan('kick'));
     },
     snare(v) {
-      noise(0.17, v * 0.85, 'highpass', 1500, 0.7, chan('snare'));
-      thud(235, 165, 0.11, v * 0.6, chan('snare'), 'triangle');
+      const q = 0.97 + Math.random() * 0.06,
+        c = chan('snare');
+      noise(0.008, v * 0.7, 'bandpass', 3600, 0.7, c);
+      noise(0.19, v * 0.62, 'highpass', 1900 * q, 0.6, c);
+      noise(0.09, v * 0.5, 'bandpass', 900 * q, 0.9, c);
+      thud(248 * q, 178 * q, 0.12, v * 0.62, c, 'triangle');
+      thud(396 * q, 330 * q, 0.06, v * 0.2, c, 'triangle');
     },
     clap(v, o = 0) {
       for (const e of [0, 0.009, 0.02])
@@ -1543,7 +1695,11 @@ export function band(A, dest) {
       vibr(5.5, 24, T, d, [a, b]);
       g.connect(chan('lead', p));
     },
-    piano: (m, d, v) => void buf(pno(m), m, v * 1.3, d, chan('piano'), F('lowpass', 1800 + v * 22000)),
+    piano(m, d, v) {
+      buf(pno(m), m, v * 1.3, d, chan('piano'), F('lowpass', 1500 + v * 26000));
+      // the felt and the key bed
+      noise(0.018, v * 0.16, 'bandpass', 700 + m * 14, 1.1, chan('piano'));
+    },
     ep(m, d, v) {
       const f = hz(m),
         g = G(0),
@@ -1717,6 +1873,47 @@ export function band(A, dest) {
       g.connect(chan('vib'));
     },
   };
+  {
+    // milliseconds behind the beat, and how far each stroke wanders
+    const LAY = {
+      kick: [0, 2],
+      snare: [5, 3],
+      gated: [3, 1],
+      clap: [4, 5],
+      hat: [-3, 3],
+      ohat: [-2, 3],
+      ride: [-2, 4],
+      brush: [5, 6],
+      rim: [3, 3],
+      shaker: [-4, 5],
+      tamb: [2, 6],
+      bass: [4, 3],
+      sub: [2, 1],
+      upright: [6, 5],
+      piano: [2, 7],
+      ep: [3, 6],
+      organ: [4, 5],
+      sax: [12, 10],
+      trumpet: [9, 9],
+      brass: [6, 5],
+      slide: [10, 10],
+      fiddle: [8, 9],
+      choir: [8, 10],
+      conga: [1, 5],
+      stick: [0, 5],
+      stomp: [0, 5],
+    };
+    for (const n in LAY) {
+      const f = K[n],
+        [a, b] = LAY[n];
+      K[n] = (...q) => {
+        const t = T;
+        T = max(A.currentTime, t + (a + (Math.random() - 0.5) * 2 * b) / 1000);
+        f(...q);
+        T = t;
+      };
+    }
+  }
   // ---------------------------------------------------------------- playing a song
   let onNext = null;
   let S = null,

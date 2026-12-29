@@ -118,11 +118,12 @@ export function post(R, lite, U) {
         mb: 0,
         tm: 0,
         ng: 0,
+        po: 0,
         wm: 0,
         sun: new THREE.Vector4(),
         as: 1.7,
       },
-      `${IGN}uniform sampler2D t,m,d,b,bw,e;uniform mat4 iv,pv;uniform vec2 px;uniform vec4 sun;uniform float ex,bl,mb,tm,ng,wm,as;
+      `${IGN}uniform sampler2D t,m,d,b,bw,e;uniform mat4 iv,pv;uniform vec2 px;uniform vec4 sun;uniform float ex,bl,mb,tm,ng,wm,as,po;
       vec3 aces(vec3 x){const mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=A*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(B*x,0.,1.);}
       vec3 S(vec2 u){return texture2D(t,u).rgb;}
       void main(){vec2 c=v-.5;vec3 k=S(v);vec3 n1=S(v+vec2(px.x,0.)),n2=S(v-vec2(px.x,0.)),n3=S(v+vec2(0.,px.y)),n4=S(v-vec2(0.,px.y));{vec3 mi=min(k,min(min(n1,n2),min(n3,n4))),ma=max(k,max(max(n1,n2),max(n3,n4)));k=clamp(k+(k*4.-n1-n2-n3-n4)*.2,mi,ma);}
@@ -130,8 +131,8 @@ export function post(R, lite, U) {
       vec3 g=texture2D(b,v).rgb,wd=texture2D(bw,v).rgb;k=mix(k,g,min(.2,bl*.16))+g*bl*.42+wd*vec3(.05,.012,.003)*(1.+wm);
       if(sun.z>.01){vec2 s=sun.xy-.5;vec3 f=vec3(0.);for(int i=0;i<5;i++){float a=float(i);vec2 p=c+s*(a==0.?.42:a==1.?.75:a==2.?1.25:a==3.?-.38:1.7);p.x*=as;float r=a==0.?.045:a==1.?.02:a==2.?.09:a==3.?.03:.14,l=length(p);f+=(smoothstep(r,r*.82,l)*.35+smoothstep(r*.16,0.,abs(l-r*.93))*.25)*mix(vec3(1.,.55,.25),vec3(.3,.7,1.),fract(a*.37+.1))*(a==4.?.3:1.);}vec2 h=v-sun.xy;f+=vec3(1.,.6,.32)*exp(-abs(h.y)*170.)*exp(-abs(h.x)*3.6)*1.1;k+=f*sun.z*.055;}
       float av=exp(texture2D(e,vec2(.5)).r)*ex;k*=ex*mix(1.,clamp(pow(.21/max(av,.004),.62),.72,mix(1.75,1.12,wm)),mix(1.,.45,ng));
-      float l=dot(k,vec3(.25,.6,.15));k=mix(vec3(l),k,1.1+.1*wm);k*=mix(vec3(1.),vec3(1.05,1.,.94),wm);k=aces(k*1.62);
-      float y=dot(k,vec3(.25,.6,.15));k+=mix(vec3(-.004,.006,.017),vec3(.006,.006,.012),wm)*(1.-smoothstep(0.,.42,y))*(1.-ng*.5);k=mix(k,k*k*(3.-2.*k),.26);k*=1.-.27*smoothstep(.3,.95,length(c*vec2(1.,.92)));k=pow(max(k,0.),vec3(1./2.2));k+=(fract(sin(dot(gl_FragCoord.xy+tm*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*(.013+.018*ng);gl_FragColor=vec4(k,1.);}`,
+      float l=dot(k,vec3(.25,.6,.15));k=mix(vec3(l),k,1.13+.13*wm);k*=mix(vec3(1.012,1.,.985),vec3(1.075,.995,.94),wm);k=aces(k*1.62);
+      float y=dot(k,vec3(.25,.6,.15));k+=mix(vec3(.007,.003,.010),vec3(.012,.005,.018),wm)*(1.-smoothstep(0.,.42,y))*(1.-ng*.45);k=mix(k,k*k*(3.-2.*k),.22);k*=1.-.22*smoothstep(.3,.95,length(c*vec2(1.,.92)));k=pow(max(k,0.),vec3(1./2.2));if(po>0.){k=pow(k,vec3(1.-.14*po));vec3 G=mix(mix(vec3(1.,.63,.4),vec3(1.,.4,.55),smoothstep(.12,.6,v.y)),vec3(.5,.34,.78),smoothstep(.55,1.05,v.y));k=mix(k,k*(.62+G*1.05)+G*.085,po);}k+=(fract(sin(dot(gl_FragCoord.xy+tm*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*(.013+.018*ng);gl_FragColor=vec4(k,1.);}`,
     ),
   };
   let W = 0,
@@ -336,6 +337,7 @@ export function post(R, lite, U) {
       u.mb.value = fresh ? 0 : o.blur;
       u.tm.value = o.t % 10;
       u.ng.value = o.night;
+      u.po.value = o.poster || 0;
       u.wm.value = o.warm;
       go(M.fin, null);
       PV.copy(VP);

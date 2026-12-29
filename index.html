@@ -17,7 +17,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icons/180.png" />
-    <meta name="theme-color" content="#1c0a22" />
+    <meta name="theme-color" content="#1f0b24" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="GT Azalea" />
@@ -45,14 +45,17 @@
         font-display: block;
       }
       :root {
-        color-scheme: light;
-        --land: #fbfbf2;
-        --ink: #13242e;
-        --soft: #4a5a62;
-        --sea: #bfe3ee;
-        --route: #b80f6b;
-        --hot: #ff6fb3;
-        --rule: #13242e24;
+        color-scheme: dark;
+        --land: #2a1230;
+        --ink: #fff4ea;
+        --soft: #d6b9cf;
+        --sea: #4b2853;
+        --route: #ff4f9e;
+        --hot: #ff4f9e;
+        --rule: #ffffff24;
+        --plum: #1f0b24;
+        --haint: #a5dcd6;
+        --peach: #ffb27d;
       }
       * {
         box-sizing: border-box;
@@ -65,7 +68,7 @@
       body {
         margin: 0;
         overflow: hidden;
-        background: #0b1820;
+        background: #1f0b24;
         color: var(--ink);
         font:
           16px/1.45 Overpass,
@@ -140,8 +143,8 @@
         inset: 0;
         z-index: 20;
         overflow: hidden;
-        color: #fff3e4;
-        background: #1c0a22;
+        color: #fff4ea;
+        background: #1f0b24;
         transition: background 1.4s;
       }
       #load.live {
@@ -203,8 +206,8 @@
         position: absolute;
         inset: 0;
         background:
-          radial-gradient(90% 90% at 86% 34%, #2a0f2680, #2a0f2600 64%),
-          linear-gradient(#12061a80, #12061a00 24%, #12061a00 70%, #12061a99);
+          radial-gradient(56% 86% at 80% 52%, #25092ab3, #25092a73 45%, #25092a00 100%),
+          linear-gradient(#1f0b2440, #1f0b2400 24%, #1f0b2400 78%, #1f0b2466);
       }
       #tP {
         position: absolute;
@@ -263,7 +266,7 @@
         width: 100%;
         height: auto;
         overflow: visible;
-        filter: drop-shadow(0 10px 22px #12061acc);
+        filter: drop-shadow(0 10px 22px #1f0b24cc);
         animation: logo 1.5s cubic-bezier(0.16, 1.1, 0.3, 1) both;
       }
       @keyframes logo {
@@ -277,6 +280,7 @@
       }
       /* the storm from above, turning around the flower it shares a name with */
       #hur {
+        filter: sepia(0.7) hue-rotate(275deg) saturate(1.9) brightness(1.05);
         position: absolute;
         z-index: -1;
         left: 92%;
@@ -300,19 +304,21 @@
         }
       }
       #tT {
+        position: relative;
+        z-index: 1;
         margin: 1.4vh 0 0 9%;
-        color: #fff3e4;
+        color: #fff4ea;
         font-size: clamp(16px, 1.55vw, 22px);
         font-weight: 600;
         line-height: 1.35;
-        text-shadow: 0 1px 10px #12061a;
+        text-shadow: 0 1px 10px #1f0b24;
       }
       #tL,
       #tK {
         margin: 2.5vh 0 0 9%;
         font-weight: 700;
         font-size: 20px;
-        text-shadow: 0 1px 10px #12061a;
+        text-shadow: 0 1px 10px #1f0b24;
       }
       #tL i {
         display: block;
@@ -337,7 +343,7 @@
       #tK {
         border: 0;
         background: none;
-        color: #fff3e4;
+        color: #fff4ea;
         padding: 12px 0;
         min-height: 56px;
         font-size: 26px;
@@ -361,7 +367,7 @@
       #tM button {
         border: 0;
         background: none;
-        color: #fff3e4;
+        color: #fff4ea;
         font-weight: 800;
         font-style: italic;
         font-size: clamp(25px, 4.6vh, 42px);
@@ -369,7 +375,7 @@
         padding: 0.24em 0.6em 0.12em;
         min-height: 48px;
         border-radius: 12px;
-        text-shadow: 0 2px 14px #12061a;
+        text-shadow: 0 2px 14px #1f0b24;
         transition:
           background 0.12s,
           color 0.12s,
@@ -400,7 +406,7 @@
         margin: 1.4vh 0 0;
         padding-left: calc(0.6 * clamp(25px, 4.6vh, 42px));
         animation: rise 0.6s 0.16s cubic-bezier(0.2, 0.9, 0.3, 1) both;
-        text-shadow: 0 1px 10px #12061a;
+        text-shadow: 0 1px 10px #1f0b24;
       }
       #tW b {
         display: block;
@@ -419,12 +425,12 @@
         min-height: 44px;
         padding: 4px 18px 0;
         border-radius: 22px;
-        background: #fff3e429;
+        background: #fff4ea29;
         text-shadow: none;
         animation: none;
       }
       #tM #goW:is(:hover, :focus) {
-        background: #fff3e4;
+        background: #fff4ea;
         color: #25091f;
         outline: 0;
       }
@@ -486,7 +492,7 @@
           width: 70vw;
         }
         #tG {
-          background: linear-gradient(#12061acc, #12061a40 55%, #12061abf);
+          background: linear-gradient(#1f0b24cc, #1f0b2440 55%, #1f0b24bf);
         }
       }
       @media (max-height: 520px) {
@@ -520,7 +526,7 @@
         bottom: 0;
         width: 4px;
         background: #fbfbf2;
-        box-shadow: 0 0 0 1px #13242e55;
+        box-shadow: 0 0 0 1px #1f0b2455;
       }
       #split span {
         position: absolute;
@@ -550,7 +556,7 @@
         gap: 4px 14px;
         max-width: min(430px, calc(100vw - 32px));
         pointer-events: none;
-        background: #0b1820d9;
+        background: #1f0b24d9;
         padding: 8px 10px;
         border-radius: 8px;
       }
@@ -597,15 +603,13 @@
         bottom: max(18px, env(safe-area-inset-bottom));
         width: 228px;
         height: 168px;
-        border-radius: 14px;
+        border-radius: 8px;
         overflow: hidden;
-        box-shadow:
-          0 0 0 3px #fff8ecd9,
-          0 8px 26px #0007;
+        box-shadow: 0 0 0 3px var(--plum);
         pointer-events: auto;
         border: 0;
         padding: 0;
-        background: #33412f;
+        background: #36203c;
       }
       #mini canvas {
         width: 100%;
@@ -621,9 +625,8 @@
       #where b {
         display: block;
         font-weight: 800;
-        font-style: italic;
-        font-size: 28px;
-        line-height: 1.05;
+        font-size: 22px;
+        line-height: 1.1;
       }
       #where span {
         font-size: 16px;
@@ -654,21 +657,18 @@
       #hint {
         position: absolute;
         left: 50%;
-        bottom: 26px;
+        bottom: 24px;
         transform: translateX(-50%);
         display: flex;
-        gap: 8px;
+        gap: 20px;
         flex-wrap: wrap;
         justify-content: center;
         max-width: calc(100vw - 560px);
         transition: opacity 0.5s;
       }
       #hint span {
-        background: #0d1a20b8;
-        padding: 6px 12px 4px 6px;
-        border-radius: 9px;
-        font-size: 15px;
-        font-weight: 600;
+        font-size: 16px;
+        font-weight: 700;
         white-space: nowrap;
       }
       kbd {
@@ -676,11 +676,11 @@
         font:
           800 14px/1 Overpass,
           sans-serif;
-        background: #fff8ec;
-        color: #13242e;
-        border-radius: 5px;
+        background: var(--ink);
+        color: var(--plum);
+        border-radius: 4px;
         padding: 6px 7px 4px;
-        margin-right: 6px;
+        margin-right: 7px;
         min-width: 26px;
         text-align: center;
         text-shadow: none;
@@ -693,11 +693,11 @@
         min-height: 46px;
         max-width: calc(100vw - 32px);
         border: 0;
-        background: #0d1a20d9;
+        background: var(--plum);
         color: #fff;
         padding: 6px 18px 4px 10px;
-        border-radius: 12px;
-        font-weight: 600;
+        border-radius: 8px;
+        font-weight: 700;
         font-size: 17px;
         pointer-events: auto;
         text-shadow: none;
@@ -707,10 +707,9 @@
         left: max(18px, env(safe-area-inset-left));
         top: max(16px, env(safe-area-inset-top));
         width: min(330px, calc(100vw - 36px));
-        background: #0d1a20d9;
-        border-left: 5px solid #ff4fa3;
-        border-radius: 4px 12px 12px 4px;
-        padding: 12px 14px 10px;
+        background: #1f0b24e0;
+        border-radius: 8px;
+        padding: 13px 16px 10px;
         pointer-events: auto;
         text-shadow: none;
       }
@@ -738,16 +737,14 @@
         color: #f3e8d6;
       }
       #task button {
-        margin: 8px 0 0 -8px;
+        margin: 8px 0 0 -10px;
         min-height: 44px;
         padding: 4px 10px 2px;
         border: 0;
         background: none;
-        color: #ffb5d8;
-        font-weight: 600;
+        color: #ffa3cd;
+        font-weight: 700;
         font-size: 15px;
-        text-decoration: underline;
-        text-underline-offset: 3px;
       }
       #toast {
         position: absolute;
@@ -761,34 +758,195 @@
         transition: opacity 0.4s;
         opacity: 0;
       }
-      #top {
+      #bOpen {
         position: fixed;
-        right: max(16px, env(safe-area-inset-right));
-        top: max(14px, env(safe-area-inset-top));
+        right: max(14px, env(safe-area-inset-right));
+        top: max(10px, env(safe-area-inset-top));
         z-index: 5;
-        display: flex;
-        gap: 8px;
+        min-height: 44px;
+        padding: 4px 8px 0;
+        border: 0;
+        background: none;
+        color: #fff;
+        font-weight: 700;
+        font-size: 16px;
+        text-shadow: 0 1px 8px #000a;
+      }
+      /* the game stays in view on the right; plum shade falls over the side with the words */
+      #pz {
+        position: fixed;
+        inset: 0;
+        z-index: 8;
+        color: var(--ink);
+        padding: max(44px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom))
+          max(6vw, env(safe-area-inset-left));
+        overflow: auto;
+        background:
+          url(title/azalea_r.webp) calc(100% + 40px) calc(100% + 46px) / 420px no-repeat,
+          linear-gradient(90deg, #1f0b24f5, #1f0b24e6 38%, #1f0b2470 82%, #1f0b2440);
+      }
+      /* the big painted words: places, chapters and the pause screen, cut like the title */
+      .brush {
+        font:
+          400 40px/1 Shrikhand,
+          serif;
+        color: var(--ink);
+        -webkit-text-stroke: 0.24em #25092a;
+        paint-order: stroke fill;
+        stroke-linejoin: round;
+        rotate: -4deg;
+        transform-origin: 0 100%;
+        width: max-content;
+        max-width: 100%;
+      }
+      #pzN {
+        margin: 0 0 14px;
+        font-size: clamp(38px, 5vw, 64px);
+      }
+      #pzD {
+        margin: 0 0 22px;
+        font-size: 17px;
+        font-weight: 600;
+        color: var(--soft);
+      }
+      #top {
+        display: grid;
+        justify-items: start;
+        width: 300px;
       }
       #top button {
-        min-height: 44px;
-        min-width: 44px;
-        padding: 4px 16px 1px;
+        min-height: 46px;
+        padding: 5px 16px 1px;
+        margin-left: -16px;
         border: 0;
-        border-radius: 22px;
-        background: #0d1a20b8;
-        color: #fff;
-        font-weight: 600;
-        font-size: 15px;
+        border-radius: 8px;
+        background: none;
+        color: var(--ink);
+        font-weight: 800;
+        font-style: italic;
+        font-size: clamp(21px, 2.1vw, 27px);
+        line-height: 1.1;
+        text-align: left;
+      }
+      #top button:hover {
+        background: #ffffff1f;
       }
       #top button[aria-pressed='true'] {
-        background: var(--land);
-        color: var(--ink);
+        background: var(--route);
+        color: var(--plum);
+      }
+      .pz :is(#hud, #phO, #tc, #bOpen, #stO, #card, #talk, #ph) {
+        visibility: hidden;
+      }
+      .pz :is(#guide, #mix, #dock, #dock.drop) {
+        left: calc(max(6vw, env(safe-area-inset-left)) + 330px);
+        right: max(24px, env(safe-area-inset-right));
+        top: calc(max(44px, env(safe-area-inset-top)) + clamp(38px, 5vw, 64px) + 62px);
+        bottom: 24px;
+        transform: none;
+        z-index: 9;
+        width: auto;
+        max-width: 620px;
+        max-height: none;
+      }
+      .pz :is(#mix, #dock) {
+        bottom: auto !important;
+        max-height: calc(100vh - 210px);
+        overflow: auto;
+      }
+      #dial {
+        position: absolute;
+        left: 50%;
+        top: 70px;
+        translate: -50% 0;
+        display: grid;
+        justify-items: center;
+        gap: 14px;
+        opacity: 0;
+        transition: opacity 0.3s;
+        text-shadow: none;
+      }
+      #dial b {
+        color: var(--c);
+        font-size: clamp(30px, 4vw, 52px);
+        transform-origin: 50% 100%;
+      }
+      #dial span {
+        padding: 6px 14px 3px;
+        border-radius: 4px;
+        background: var(--plum);
+        font-weight: 700;
+        font-size: 16px;
+      }
+      @media (max-width: 860px), (max-height: 520px) {
+        #pz {
+          padding: calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 16px
+            calc(28px + env(safe-area-inset-left));
+        }
+        #pzN {
+          margin-bottom: 8px;
+          font-size: 32px;
+        }
+        #pzD {
+          margin-bottom: 10px;
+          font-size: 15px;
+        }
+        #top button {
+          min-height: 44px;
+          font-size: 20px;
+        }
+        .pz :is(#guide, #mix, #dock, #dock.drop) {
+          inset: calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) auto
+            calc(10px + env(safe-area-inset-left)) !important;
+          max-width: none;
+          height: auto;
+          max-height: calc(100dvh - 20px) !important;
+        }
+        .pz #guide {
+          height: calc(100dvh - 20px);
+        }
+      }
+      @media (max-height: 520px) {
+        #top {
+          width: auto;
+          grid-template-columns: repeat(3, max-content);
+          gap: 0 34px;
+        }
+      }
+      /* the place you have just walked into */
+      #area {
+        position: absolute;
+        right: max(26px, env(safe-area-inset-right));
+        bottom: 92px;
+        font-size: clamp(34px, 4.6vw, 62px);
+        transform-origin: 100% 100%;
+        text-shadow: none;
+        opacity: 0;
+        clip-path: inset(-20% 100% -40% -10%);
+      }
+      #area.on {
+        animation: paint 5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      @keyframes paint {
+        0% {
+          opacity: 1;
+          clip-path: inset(-20% 110% -40% -10%);
+        }
+        16%,
+        88% {
+          opacity: 1;
+          clip-path: inset(-20% -10% -40% -10%);
+        }
+        100% {
+          opacity: 0;
+          clip-path: inset(-20% -10% -40% -10%);
+        }
       }
       #map {
         position: fixed;
         inset: 0;
         z-index: 12;
-        background: #33412f;
+        background: #36203c;
       }
       #map canvas {
         position: absolute;
@@ -812,8 +970,8 @@
         width: 48px;
         height: 48px;
         border: 0;
-        border-radius: 12px;
-        background: var(--land);
+        border-radius: 8px;
+        background: var(--plum);
         color: var(--ink);
         font-size: 26px;
         font-weight: 600;
@@ -823,8 +981,9 @@
         position: absolute;
         left: max(16px, env(safe-area-inset-left));
         top: max(14px, env(safe-area-inset-top));
-        background: var(--land);
-        border-radius: 12px;
+        background: var(--plum);
+        color: var(--ink);
+        border-radius: 8px;
         padding: 10px 14px 7px;
         font-size: 15px;
         font-weight: 600;
@@ -837,7 +996,7 @@
         display: inline-block;
         width: 13px;
         height: 13px;
-        border-radius: 50%;
+        border-radius: var(--r, 50%);
         background: var(--c);
         margin-right: 8px;
         vertical-align: -1px;
@@ -849,9 +1008,10 @@
         transform: translateX(-50%);
         width: min(440px, calc(100vw - 28px));
         background: var(--land);
-        border-radius: 14px;
+        color: var(--ink);
+        border-radius: 8px;
         padding: 16px 18px 16px;
-        box-shadow: 0 8px 30px #0008;
+        box-shadow: 0 0 0 3px var(--plum);
       }
       #pickB b {
         display: block;
@@ -916,16 +1076,15 @@
         min-height: 46px;
         padding: 4px 18px 1px;
         border: 0;
-        border-radius: 23px;
+        border-radius: 8px;
         background: var(--route);
-        color: #fff;
-        font-weight: 600;
+        color: var(--plum);
+        font-weight: 800;
         font-size: 16px;
       }
       .b.q {
-        background: none;
+        background: #ffffff1c;
         color: var(--ink);
-        box-shadow: inset 0 0 0 1.5px var(--ink);
       }
       #guide {
         position: fixed;
@@ -936,8 +1095,7 @@
         z-index: 8;
         background: var(--land);
         color: var(--ink);
-        border-radius: 16px;
-        box-shadow: 0 10px 40px #0007;
+        border-radius: 8px;
         display: grid;
         grid-template-rows: auto auto minmax(0, 1fr);
         overflow: hidden;
@@ -1077,11 +1235,11 @@
         width: 100%;
         aspect-ratio: 3/2;
         border-radius: 6px;
-        background: #e4e3d6;
+        background: #4a2c50;
         object-fit: cover;
         font-style: normal;
         font-size: 30px;
-        color: #2f6b45;
+        color: #a5dcd6;
       }
       .ph.ok span {
         color: var(--ink);
@@ -1111,7 +1269,7 @@
         left: 50%;
         top: max(28px, 6vmin);
         transform: translateX(-50%);
-        background: #0d1a20d0;
+        background: #1f0b24d0;
         padding: 8px 16px 5px;
         border-radius: 10px;
         font-weight: 600;
@@ -1136,15 +1294,15 @@
         padding: 4px 20px 1px;
         border-radius: 26px;
         border: 0;
-        background: #0d1a20d9;
+        background: #1f0b24d9;
         color: #fff;
         font-weight: 600;
         font-size: 16px;
         text-decoration: none;
       }
       #lensB #lensG {
-        background: #fff8ec;
-        color: #5a1f45;
+        background: #fff4ea;
+        color: #1f0b24;
         font-weight: 800;
         font-size: 19px;
         min-height: 64px;
@@ -1179,7 +1337,7 @@
       }
       #plM kbd {
         background: #fff;
-        color: #22191f;
+        color: #1f0b24;
         border-radius: 5px;
         padding: 1px 7px;
         font: inherit;
@@ -1189,7 +1347,7 @@
         display: flex;
         align-items: center;
         gap: 22px;
-        background: #0d1218c4;
+        background: #1f0b24c4;
         border-radius: 80px;
         padding: 6px 34px;
       }
@@ -1216,7 +1374,7 @@
       #plX {
         display: flex;
         gap: 22px;
-        background: #0d1218c4;
+        background: #1f0b24c4;
         border-radius: 20px;
         padding: 6px 18px;
         font-variant-numeric: tabular-nums;
@@ -1245,7 +1403,7 @@
         left: 50%;
         top: max(18px, 3vmin);
         transform: translateX(-50%);
-        background: #0d1a20c4;
+        background: #1f0b24c4;
         padding: 9px 18px 6px;
         border-radius: 10px;
         font-weight: 600;
@@ -1264,7 +1422,7 @@
       #drN i {
         font-style: normal;
         margin-left: 16px;
-        color: #ffd48a;
+        color: #ffb27d;
       }
       #drN i.on {
         color: #ff9a8a;
@@ -1282,8 +1440,8 @@
         pointer-events: none;
       }
       #drB > [aria-pressed='true'] {
-        box-shadow: inset 0 0 0 2px #ffd9a0;
-        color: #ffd9a0;
+        box-shadow: inset 0 0 0 2px #ffb27d;
+        color: #ffb27d;
       }
       #drB > * {
         min-height: 46px;
@@ -1292,7 +1450,7 @@
         padding: 4px 17px 1px;
         border-radius: 23px;
         border: 0;
-        background: #0d1a20d9;
+        background: #1f0b24d9;
         color: #fff;
         font-weight: 600;
         font-size: 15px;
@@ -1303,8 +1461,8 @@
         display: none;
       }
       #drB #drP {
-        background: #fff8ec;
-        color: #5a1f45;
+        background: #fff4ea;
+        color: #1f0b24;
         font-weight: 800;
       }
       @media (max-width: 760px) {
@@ -1330,7 +1488,7 @@
         z-index: 10;
       }
       .shooting #hud,
-      .shooting #top {
+      .shooting #bOpen {
         visibility: hidden;
       }
       .guiding #card {
@@ -1345,8 +1503,7 @@
         z-index: 9;
         background: var(--land);
         color: var(--ink);
-        border-radius: 16px;
-        box-shadow: 0 10px 40px #0008;
+        border-radius: 8px;
         padding: 22px 24px 20px;
         text-align: center;
         display: grid;
@@ -1372,19 +1529,17 @@
         min-height: 46px;
         padding: 4px 22px 1px;
         border: 0;
-        border-radius: 23px;
+        border-radius: 8px;
         background: var(--route);
-        color: #fff;
-        font-weight: 600;
+        color: var(--plum);
+        font-weight: 800;
         font-size: 16px;
       }
       #done button + button {
-        background: none;
+        background: #ffffff1c;
         color: var(--ink);
-        box-shadow: inset 0 0 0 1.5px var(--ink);
       }
       @media (max-width: 760px) {
-        #bSnd,
         #bMap {
           display: none;
         }
@@ -1435,9 +1590,6 @@
           top: 10px;
           bottom: 10px;
         }
-        #bSnd {
-          display: none;
-        }
       }
       #talk {
         position: fixed;
@@ -1455,7 +1607,7 @@
         width: max-content;
         padding: 7px 13px 5px;
         border-radius: 12px;
-        background: #0d1a20cc;
+        background: #1f0b24cc;
         color: #fff;
         font-size: 16px;
         font-weight: 600;
@@ -1474,9 +1626,8 @@
         z-index: 7;
         background: var(--land);
         color: var(--ink);
-        border-radius: 14px;
-        padding: 14px 18px 14px;
-        box-shadow: 0 10px 34px #0007;
+        border-radius: 8px;
+        padding: 14px 18px 16px;
         box-sizing: border-box;
       }
       #mix header {
@@ -1508,7 +1659,7 @@
         grid-template-columns: 44px 1fr 44px;
         align-items: center;
         text-align: center;
-        background: #13242e12;
+        background: #ffffff17;
         border-radius: 12px;
         margin: 4px 0 8px;
       }
@@ -1545,12 +1696,12 @@
       #mix input::-webkit-slider-runnable-track {
         height: 8px;
         border-radius: 4px;
-        background: linear-gradient(90deg, #c2185b var(--v, 50%), #13242e2b var(--v, 50%));
+        background: linear-gradient(90deg, #ff4f9e var(--v, 50%), #ffffff2b var(--v, 50%));
       }
       #mix input::-moz-range-track {
         height: 8px;
         border-radius: 4px;
-        background: linear-gradient(90deg, #c2185b var(--v, 50%), #13242e2b var(--v, 50%));
+        background: linear-gradient(90deg, #ff4f9e var(--v, 50%), #ffffff2b var(--v, 50%));
       }
       #mix input::-webkit-slider-thumb {
         appearance: none;
@@ -1558,17 +1709,15 @@
         height: 24px;
         margin-top: -8px;
         border-radius: 50%;
-        background: #fff;
-        box-shadow:
-          0 1px 5px #0006,
-          inset 0 0 0 4px #c2185b;
+        background: var(--ink);
+        box-shadow: 0 0 0 4px var(--land);
       }
       #mix input::-moz-range-thumb {
-        width: 16px;
-        height: 16px;
+        width: 22px;
+        height: 22px;
         border-radius: 50%;
-        background: #fff;
-        border: 4px solid #c2185b;
+        background: var(--ink);
+        border: 0;
       }
       #mix footer {
         display: flex;
@@ -1577,11 +1726,11 @@
       }
       #mix footer button {
         padding: 2px 16px 0;
-        border-radius: 22px;
-        background: #13242e14;
+        border-radius: 8px;
+        background: #ffffff1c;
       }
       #mxM[aria-pressed='false'] {
-        background: #c2185b !important;
+        background: #ff4f9e !important;
         color: #fff !important;
       }
       @media (max-width: 760px) {
@@ -1605,9 +1754,9 @@
         position: relative;
         width: 100%;
         background: #0a1f1b;
-        border-radius: 14px;
+        border-radius: 8px;
         overflow: hidden;
-        box-shadow: 0 8px 26px #0007;
+        box-shadow: 0 0 0 3px var(--plum);
         pointer-events: auto;
       }
       #ad.on #adV {
@@ -1674,8 +1823,8 @@
         gap: 10px;
         min-height: 44px;
         border: 0;
-        border-radius: 22px;
-        background: #0d1a20d9;
+        border-radius: 8px;
+        background: #1f0b24e0;
         color: #fff;
         font-weight: 700;
         font-size: 16px;
@@ -1691,7 +1840,8 @@
         margin-top: -2px;
       }
       #ad.on #adB {
-        background: #1d8fd6;
+        background: var(--haint);
+        color: var(--plum);
       }
       @media (max-width: 760px), (max-height: 520px) {
         #ad {
@@ -1721,23 +1871,25 @@
         left: max(18px, env(safe-area-inset-left));
         top: max(16px, env(safe-area-inset-top));
         width: min(372px, calc(100vw - 36px));
-        background: #0e2b26f2;
-        border-radius: 16px;
+        background: #0c4a35;
+        border-radius: 10px;
         overflow: hidden;
         pointer-events: auto;
         text-shadow: none;
-        box-shadow: 0 8px 26px #0007;
+        box-shadow:
+          inset 0 0 0 3px #f4f7f2,
+          0 0 0 3px #0c4a35;
       }
       #nav .nv {
         display: grid;
         grid-template-columns: 62px minmax(0, 1fr);
         gap: 14px;
         align-items: center;
-        padding: 14px 16px 12px;
-        background: #14523f;
+        padding: 16px 18px 12px;
       }
       #nav .nv.now {
-        background: #1c7a52;
+        background: #15704f;
+        box-shadow: inset 0 0 0 3px #f4f7f2;
       }
       #nav svg {
         width: 100%;
@@ -1874,6 +2026,8 @@
       <div id="hint"></div>
       <button id="act" hidden></button>
       <div id="toast" role="status"></div>
+      <div id="dial" role="status"><b class="brush"></b><span></span></div>
+      <div id="area" class="brush" aria-hidden="true"></div>
     </div>
     <style>
       /* thumbs */
@@ -1922,24 +2076,24 @@
         height: 112px;
         margin: -56px 0 0 -56px;
         border-radius: 50%;
-        background: #0d1a2040;
+        background: #1f0b2440;
         box-shadow: inset 0 0 0 2px #fff7;
         opacity: 0.6;
       }
       #tcS.on {
         opacity: 1;
-        background: #0d1a2066;
+        background: #1f0b2466;
       }
       #tcS.run {
         box-shadow:
           inset 0 0 0 3px #ff8cc6,
-          0 0 0 5px #ff4fa355;
+          0 0 0 5px #ff4f9e55;
       }
       #tcS i {
         position: absolute;
         inset: 29px;
         border-radius: 50%;
-        background: #fff8ec;
+        background: #fff4ea;
         box-shadow: 0 2px 8px #0007;
       }
       #tc[data-mode='car'] #tcS {
@@ -1966,7 +2120,7 @@
         border: 0;
         padding: 0;
         color: #fff;
-        background: #0d1a2094;
+        background: #1f0b2494;
         box-shadow: inset 0 0 0 2px #fff6;
         text-shadow: 0 1px 4px #000a;
         font-weight: 700;
@@ -1985,7 +2139,7 @@
       #tcP > .on,
       #tcA button.on,
       #tcP > [aria-pressed='true'] {
-        background: #ff4fa3;
+        background: #ff4f9e;
         box-shadow: inset 0 0 0 2px #fff;
       }
       #tcP :is(.t-view, .t-out, .t-land, .t-horn, .t-call, .t-fast, .t-snap, .t-hand) {
@@ -2028,10 +2182,10 @@
         height: 52px;
         bottom: calc(6px + (100% - 64px) * var(--v, 0));
         border-radius: 26px;
-        background: #fff8ec;
+        background: #fff4ea;
       }
       #tcP .t-lever.on {
-        background: #0d1a20c0;
+        background: #1f0b24c0;
       }
       #tcA {
         position: absolute;
@@ -2104,7 +2258,7 @@
         text-align: left;
       }
       /* the rest of the screen makes room */
-      .tc:not(.tcSky) #top,
+      .tc #bOpen,
       .tc #phO,
       .tc #hint {
         display: none;
@@ -2135,6 +2289,16 @@
         bottom: auto;
         text-align: left;
       }
+      .tc #area {
+        right: calc(18px + env(safe-area-inset-right));
+        bottom: auto;
+        top: 40%;
+        font-size: 38px;
+      }
+      .tc #dial {
+        top: calc(150px + env(safe-area-inset-top));
+        width: max-content;
+      }
       .tc #ad kbd {
         display: none;
       }
@@ -2157,7 +2321,7 @@
         min-height: 54px;
         padding: 6px 20px 4px;
         border-radius: 27px;
-        background: #ff4fa3;
+        background: #ff4f9e;
         max-width: 46vw;
       }
       .tc:has(.mir) #act {
@@ -2240,7 +2404,9 @@
         position: fixed;
         inset: 0;
         z-index: 11;
-        background: #0d1218b0;
+        background:
+          url(title/azalea_r.webp) calc(100% + 40px) calc(100% + 40px) / 260px no-repeat,
+          #1f0b24e0;
         display: grid;
         place-items: center;
         padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right))
@@ -2257,21 +2423,22 @@
       #tcX .g button {
         min-height: 60px;
         border: 0;
-        border-radius: 14px;
-        background: #fff8ec;
-        color: #22191f;
-        font-weight: 700;
-        font-size: 16px;
+        border-radius: 8px;
+        background: var(--land);
+        color: var(--ink);
+        font-weight: 800;
+        font-style: italic;
+        font-size: 17px;
         padding: 6px 10px;
       }
       #tcX .g button:active {
-        background: #ff4fa3;
+        background: #ff4f9e;
       }
       #tcX .p {
         width: min(480px, 100%);
-        background: #fff8ec;
-        color: #22191f;
-        border-radius: 18px;
+        background: var(--land);
+        color: var(--ink);
+        border-radius: 8px;
         padding: 16px 18px;
       }
       #tcX h2 {
@@ -2296,25 +2463,25 @@
         min-height: 44px;
         padding: 0 13px;
         border: 0;
-        border-radius: 12px;
-        background: #e8dcc8;
+        border-radius: 8px;
+        background: #ffffff1c;
         color: inherit;
-        font-weight: 600;
+        font-weight: 700;
         font-size: 15px;
       }
       #tcX .r button[aria-pressed='true'] {
-        background: #b80f6b;
-        color: #fff;
+        background: var(--route);
+        color: var(--plum);
       }
       #tcX .done {
         width: 100%;
         min-height: 48px;
         margin-top: 10px;
         border: 0;
-        border-radius: 14px;
-        background: #22191f;
-        color: #fff8ec;
-        font-weight: 700;
+        border-radius: 8px;
+        background: var(--ink);
+        color: var(--plum);
+        font-weight: 800;
         font-size: 17px;
       }
       #tD {
@@ -2332,8 +2499,8 @@
         position: fixed;
         inset: 0;
         z-index: 40;
-        background: #1c0a22;
-        color: #fff3e4;
+        background: #1f0b24;
+        color: #fff4ea;
         display: grid;
         place-content: center;
         justify-items: center;
@@ -2346,8 +2513,8 @@
         padding: 0 26px;
         border: 0;
         border-radius: 25px;
-        background: #ff4fa3;
-        color: #22091a;
+        background: #ff4f9e;
+        color: #1f0b24;
         font-weight: 800;
         font-size: 18px;
       }
@@ -2356,10 +2523,17 @@
       <p>The phone took back the graphics memory.</p>
       <button onclick="location.reload()">Start again</button>
     </div>
-    <div id="top" hidden>
-      <button id="bGuide" aria-pressed="false">City guide</button><button id="bMap">Map</button
-      ><button id="bMenu" aria-pressed="false">Scene</button><button id="bDrone">Drone</button
-      ><button id="bSky" aria-pressed="false">Sky view</button><button id="bSnd" aria-pressed="false">Sound</button>
+    <button id="bOpen" hidden><kbd>Esc</kbd>Menu</button>
+    <div id="pz" hidden role="dialog" aria-label="Paused">
+      <h2 id="pzN" class="brush"></h2>
+      <p id="pzD"></p>
+      <nav id="top">
+        <button id="bBack">Back to the game</button><button id="bMap">Map</button
+        ><button id="bGuide" aria-pressed="false">City guide</button><button id="bPh">Phone</button
+        ><button id="bDrone">Drone</button><button id="bSky" aria-pressed="false">Sky view</button
+        ><button id="bMenu" aria-pressed="false">Light and weather</button><button id="bSnd" aria-pressed="false">Sound</button
+        ><button id="bKeys" aria-pressed="false">Controls</button>
+      </nav>
     </div>
     <button
       id="split"
@@ -2370,7 +2544,7 @@
       aria-valuenow="0"
       hidden
     >
-      <span>Raw data</span>
+      <span>See the data</span>
     </button>
     <div id="raw" hidden>
       <span style="--c: #ff9e42">Laser: roof</span><span style="--c: #40bf61">Laser: tree or car</span
@@ -2381,8 +2555,8 @@
     <div id="map" hidden role="dialog" aria-label="Map">
       <canvas aria-label="Map of the city. Tap a street or a place to pick it."></canvas>
       <div id="mapL">
-        <span style="--c: #ff9c2b">Happening now</span><span style="--c: #2f86a8">Place to read about</span
-        ><span style="--c: #5ff0c4">Your car</span>
+        <span style="--c: #ffb27d">Happening now</span><span style="--c: #a5dcd6">Place to read about</span
+        ><span style="--c: #fff4ea; --r: 3px">Your car</span>
       </div>
       <div id="mapB">
         <button id="mapX" aria-label="Close the map">×</button><button id="mapI" aria-label="Zoom in">+</button
@@ -2448,8 +2622,8 @@
         transform: translateX(-50%);
         width: min(720px, calc(100vw - 24px));
         background: var(--land);
-        border-radius: 12px;
-        box-shadow: 0 6px 30px #0006;
+        color: var(--ink);
+        border-radius: 8px;
         z-index: 6;
         overflow: hidden;
       }
@@ -2461,6 +2635,28 @@
         transform: none;
         width: min(560px, calc(100vw - 32px));
       }
+      #dockH {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 10px 0 18px;
+      }
+      .pz #dockH {
+        display: flex;
+      }
+      #dockH h2 {
+        font-size: 27px;
+        font-weight: 800;
+        font-style: italic;
+      }
+      #dockX {
+        width: 46px;
+        height: 46px;
+        border: 0;
+        background: none;
+        font-size: 27px;
+        line-height: 1;
+      }
       #tabs {
         display: grid;
         grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -2469,13 +2665,13 @@
         min-height: 50px;
         border: 0;
         background: none;
-        font-weight: 600;
+        font-weight: 700;
         font-size: 15px;
         padding: 4px 2px 0;
-        border-top: 3px solid transparent;
+        border-top: 4px solid transparent;
       }
       #tabs button[aria-pressed='true'] {
-        background: var(--sea);
+        background: none;
         border-color: var(--route);
       }
       .pane {
@@ -2516,15 +2712,15 @@
       .seg button {
         min-height: 44px;
         padding: 4px 14px 2px;
-        border: 1.5px solid var(--ink);
+        border: 0;
         border-radius: 8px;
-        background: none;
-        font-weight: 600;
+        background: #ffffff1c;
+        font-weight: 700;
         font-size: 15px;
       }
       .seg button[aria-pressed='true'] {
         background: var(--ink);
-        color: var(--land);
+        color: var(--plum);
       }
       .seg button:disabled {
         opacity: 0.4;
@@ -2560,7 +2756,11 @@
         }
       }
     </style>
-    <nav id="dock" aria-label="Scene controls" hidden>
+    <nav id="dock" aria-label="Light and weather" hidden>
+      <header id="dockH">
+        <h2></h2>
+        <button id="dockX" aria-label="Close">×</button>
+      </header>
       <div class="pane" id="p-light" hidden>
         <div class="row">
           <label for="hour">Hour</label><input id="hour" type="range" min="0" max="24" step=".05" value="19" /><output
@@ -2573,7 +2773,7 @@
           ></output>
         </div>
         <div class="seg">
-          <button id="clock" aria-pressed="true">Clock runs</button><button id="sndM" aria-pressed="true">Sound</button
+          <button id="clock" aria-pressed="true">Clock running</button><button id="sndM" aria-pressed="true" hidden>Sound</button
           ><button data-h="7.4">Morning</button><button data-h="13">Midday</button><button data-h="19">Golden hour</button
           ><button data-h="21.5">Night</button>
         </div>
@@ -2584,7 +2784,7 @@
             ><button data-q="1" aria-pressed="false">High</button><button data-q="2" aria-pressed="false">Ultra</button>
           </div>
         </div>
-        <p>Sun and shadows are worked out for Savannah’s latitude. Azaleas flower in March and April, crepe myrtles in summer.</p>
+        <p>Azaleas flower in March and April, crepe myrtles in summer.</p>
       </div>
       <div class="pane" id="p-years" hidden>
         <div class="row">
@@ -2596,7 +2796,7 @@
       </div>
       <div class="pane" id="p-storm" hidden>
         <div class="seg" id="stormSeg">
-          <button data-s="">Dry</button><button data-s="ten">10-year storm</button><button data-s="hun">100-year storm</button
+          <button data-s="">Dry</button><button data-s="ten">Bad storm</button><button data-s="hun">Once-a-century storm</button
           ><button data-d="1" id="drains" aria-pressed="false">Drains blocked</button>
         </div>
         <div class="row">
@@ -2641,8 +2841,6 @@
           <dd>Launch or land the drone. Space climbs, C drops, arrows tilt the camera</dd>
           <dt>O, V, K</dt>
           <dd>Drone: circle a subject, change view, fly home</dd>
-          <dt>I</dt>
-          <dd>Read about the building ahead</dd>
           <dt>M</dt>
           <dd>Map, routes and quick travel</dd>
           <dt>T</dt>
@@ -2654,7 +2852,7 @@
       <div id="tabs">
         <button data-t="light" aria-pressed="false">Light</button><button data-t="years" aria-pressed="false">Years</button
         ><button data-t="storm" aria-pressed="false">Storm</button><button data-t="under" aria-pressed="false">Drains</button
-        ><button data-t="keys" aria-pressed="false">Keys</button>
+        ><button data-t="keys" aria-pressed="false" hidden>Keys</button>
       </div>
     </nav>
     <style>
@@ -2665,8 +2863,8 @@
         bottom: 92px;
         width: min(384px, calc(100vw - 32px));
         background: var(--land);
-        border-radius: 12px;
-        box-shadow: 0 6px 30px #0006;
+        color: var(--ink);
+        border-radius: 8px;
         overflow: auto;
         z-index: 7;
         padding: 18px 18px 22px;
@@ -2783,25 +2981,29 @@
         justify-items: center;
         text-align: center;
         pointer-events: none;
-        color: #fff;
+        color: var(--ink);
         opacity: 0;
-        transition: opacity 0.9s;
-        background: radial-gradient(60% 40% at 50% 50%, #0009, #0000);
+        transition: opacity 0.6s;
       }
       #stC.on {
         opacity: 1;
       }
       #stC b {
         font:
-          400 clamp(44px, 9vw, 104px)/1 Shrikhand,
+          400 clamp(46px, 9.5vw, 118px)/1 Shrikhand,
           serif;
-        color: #ff9ccb;
-        text-shadow: 0 3px 0 #2b0a22;
+        color: #ff6cae;
+        -webkit-text-stroke: 0.2em #25092a;
+        paint-order: stroke fill;
+        rotate: -4deg;
       }
       #stC span {
-        margin-top: 14px;
-        font-size: clamp(17px, 2.2vw, 24px);
-        text-shadow: 0 1px 6px #000;
+        margin-top: 26px;
+        padding: 9px 20px 6px;
+        border-radius: 4px;
+        background: var(--plum);
+        font-weight: 700;
+        font-size: clamp(17px, 2vw, 23px);
       }
       #stO {
         position: fixed;
@@ -2810,12 +3012,12 @@
         top: 116px;
         translate: -50% 0;
         max-width: min(560px, calc(100vw - 32px));
-        padding: 9px 18px;
-        border-radius: 20px;
-        background: #101a20d0;
+        padding: 10px 18px 7px;
+        border-radius: 8px;
+        background: #1f0b24e0;
         color: #fff;
         font-size: 17px;
-        font-weight: 600;
+        font-weight: 700;
         text-align: center;
         pointer-events: none;
       }
@@ -2844,10 +3046,10 @@
         width: 46px;
         height: 46px;
         border: 0;
-        border-radius: 14px;
+        border-radius: 8px;
         display: grid;
         place-items: center;
-        background: #101a20b8;
+        background: #1f0b24d0;
         color: #fff;
         cursor: pointer;
       }
@@ -2932,8 +3134,14 @@
       #phS {
         grid-area: 1/1;
         border-radius: 38px;
-        background: #fbf8f2;
-        color: #1b1b1f;
+        --bg: #fff;
+        --fg: #1f0b24;
+        --dim: #6b5570;
+        --soft2: #f1e8f1;
+        --go: #1f0b24;
+        --on: #fff;
+        background: var(--bg);
+        color: var(--fg);
         padding: 46px 18px 34px;
         overflow: hidden auto;
         overscroll-behavior: contain;
@@ -2954,7 +3162,7 @@
         top: 58px;
         min-height: 32px;
         font-weight: 600;
-        color: #b80f6b;
+        color: #ff4f9e;
       }
       #phS.zod .mini {
         color: #ffd98a;
@@ -3034,8 +3242,9 @@
         outline-offset: 2px;
       }
       #phS h2 {
-        font-size: 25px;
-        line-height: 1.15;
+        font-size: 28px;
+        line-height: 1.1;
+        font-weight: 800;
         margin: 6px 0 14px;
         display: flex;
         align-items: center;
@@ -3043,7 +3252,7 @@
       }
       #phS h2 button {
         font-size: 17px;
-        color: #b80f6b;
+        color: #ff4f9e;
       }
       #phS h2 .mini {
         margin-left: auto;
@@ -3057,13 +3266,13 @@
       #phS strong span {
         font-weight: 400;
         font-size: 14px;
-        color: #6a6459;
+        color: var(--dim);
       }
       #phS p {
         margin: 0 0 14px;
       }
       #phS .dim {
-        color: #6a6459;
+        color: var(--dim);
         font-size: 14px;
       }
       #phS .pri,
@@ -3075,14 +3284,14 @@
         min-height: 46px;
         margin-top: 10px;
         padding: 10px 16px;
-        border-radius: 14px;
+        border-radius: 12px;
         text-align: center;
-        font-weight: 700;
-        background: #1b1b1f;
-        color: #fff;
+        font-weight: 800;
+        background: var(--go);
+        color: var(--on);
       }
       #phS .sub {
-        background: #ece5d8;
+        background: var(--soft2);
         color: #1b1b1f;
       }
       #phS .tm {
@@ -3108,13 +3317,13 @@
         flex: 1 1 40%;
         min-height: 40px;
         border-radius: 12px;
-        background: #ece5d8;
+        background: var(--soft2);
         text-align: center;
         font-weight: 600;
       }
       #phS nav button.on {
-        background: #1b1b1f;
-        color: #fff;
+        background: var(--go);
+        color: var(--on);
       }
       #phS.home {
         display: grid;
@@ -3184,7 +3393,7 @@
       .ls span {
         grid-column: 1;
         font-size: 14px;
-        color: #6a6459;
+        color: var(--dim);
       }
       .ls u {
         grid-column: 2;
@@ -3198,7 +3407,7 @@
         font-weight: 700;
       }
       #phS .card {
-        background: #fff;
+        background: var(--card, #f7f1f7);
         border-radius: 20px;
         padding: 16px;
         margin-bottom: 12px;
@@ -3208,7 +3417,7 @@
         font-size: 25px;
       }
       #phS .card small {
-        color: #6a6459;
+        color: var(--dim);
         font-size: 14px;
       }
       #phS .rt {
@@ -3225,7 +3434,7 @@
         gap: 6px 14px;
       }
       #phS dt {
-        color: #6a6459;
+        color: var(--dim);
       }
       #phS dd {
         margin: 0;
@@ -3235,7 +3444,7 @@
         margin: 0 0 12px;
         padding: 10px 14px;
         border-radius: 14px;
-        background: #ece5d8;
+        background: var(--soft2);
       }
       .look {
         text-align: center;
@@ -3247,15 +3456,15 @@
         height: 60px;
         margin: 0 auto 26px;
         border-radius: 50%;
-        background: #d11e78;
+        background: #ff4f9e;
         animation: phlk 1.8s ease-out infinite;
       }
       @keyframes phlk {
         from {
-          box-shadow: 0 0 0 0 #d11e7888;
+          box-shadow: 0 0 0 0 #ff4f9e88;
         }
         to {
-          box-shadow: 0 0 0 44px #d11e7800;
+          box-shadow: 0 0 0 44px #ff4f9e00;
         }
       }
       .look b,
@@ -3268,7 +3477,7 @@
         gap: 10px;
       }
       .two div {
-        background: #fff;
+        background: var(--card, #f7f1f7);
         border-radius: 16px;
         padding: 12px 14px;
       }
@@ -3294,7 +3503,7 @@
         grid-column: 1/-1;
       }
       .st span {
-        color: #6a6459;
+        color: var(--dim);
         font-size: 14px;
       }
       .st u {
@@ -3302,11 +3511,132 @@
         font-size: 14px;
         font-weight: 700;
       }
+      /* Goober is painted like a boiled peanut stand */
+      #phS.ride {
+        --bg: #ffcb3d;
+        --fg: #1f0b24;
+        --dim: #5a3a12;
+        --soft2: #ffdf86;
+        --card: #fff3cf;
+        --go: #c8281e;
+      }
+      #phS:is(.ride, .stay, .music) h2 {
+        font:
+          400 34px/1.05 Shrikhand,
+          serif;
+      }
+      #phS.ride h2 {
+        color: #c8281e;
+        font-size: 42px;
+      }
+      /* Y’allBnB is a porch ceiling */
+      #phS.stay {
+        --bg: #bfe6e0;
+        --fg: #0f3b3e;
+        --dim: #2d5f61;
+        --soft2: #a3d6cf;
+        --card: #e4f6f3;
+        --go: #0f3b3e;
+      }
+      #phS.wx {
+        --bg: linear-gradient(#2b78ad, #7fc3cf 60%, #ffd9b0);
+        --fg: #fff;
+        --dim: #eaf6fa;
+        --soft2: #ffffff3d;
+        --go: #fff;
+        --on: #1f0b24;
+      }
+      #phS.cash {
+        --bg: #0f4a3b;
+        --fg: #fff4ea;
+        --dim: #b9dccb;
+        --go: #ffb27d;
+        --on: #1f0b24;
+      }
+      #phS:is(.wx, .cash) .wx b {
+        font:
+          400 58px/1 Shrikhand,
+          serif;
+        letter-spacing: 0;
+      }
+      #phS.cash .ls li {
+        border-color: #ffffff24;
+      }
+      #phS.cash .ls u.in {
+        color: #ffcf8a;
+      }
+      #ph:has(#phS:is(.wx, .cash)) .tp {
+        color: #fff;
+      }
+      #ph:has(#phS:is(.wx, .cash)) #phB::after {
+        background: #fff;
+      }
+      #phS.maps,
+      #phS.music {
+        --bg: #1f0b24;
+        --fg: #fff4ea;
+        --dim: #d6b9cf;
+        --soft2: #3a2142;
+        --go: #ff4f9e;
+        --on: #1f0b24;
+      }
+      #phS:is(.maps, .music) .ls li {
+        border-color: #ffffff1f;
+      }
+      #ph:has(.maps, .music) .tp {
+        color: #fff;
+      }
+      #ph:has(.maps, .music) #phB::after {
+        background: #fff;
+      }
+      #phM {
+        display: block;
+        width: calc(100% + 36px);
+        margin: 0 -18px 8px;
+        aspect-ratio: 300 / 210;
+      }
+      /* one plate a station, in its own colour */
+      #phS.music .np {
+        border-radius: 12px;
+        padding: 22px 18px 16px;
+        color: #1f0b24;
+      }
+      #phS.music .np b {
+        font:
+          400 33px/1 Shrikhand,
+          serif;
+      }
+      #phS.music .np span {
+        margin-top: 8px;
+        font-weight: 700;
+      }
+      #phS.music .ls li > button {
+        grid-template-columns: 62px 1fr;
+        gap: 0 14px;
+      }
+      #phS.music .ls u {
+        grid-column: 1;
+        display: grid;
+        place-items: center;
+        height: 38px;
+        border-radius: 8px;
+        padding-top: 3px;
+        background: var(--c);
+        color: #1f0b24;
+        font-weight: 800;
+        font-size: 17px;
+      }
+      #phS.music .ls :is(b, span) {
+        grid-column: 2;
+      }
+      #phS.music .ls .on {
+        background: #ffffff17;
+      }
       #phS.crab {
         display: grid;
         grid-template-rows: auto 1fr auto auto;
         overflow: hidden;
-        background: #fff4ec;
+        background: #fff1e6;
       }
       #phS .ct {
         display: flex;
@@ -3460,6 +3790,7 @@
         display: block;
       }
       .zg span {
+        text-wrap: balance;
         font-size: 12px;
         line-height: 1.25;
         display: block;
@@ -3501,7 +3832,7 @@
         padding: 18px;
         margin-bottom: 14px;
         border-radius: 18px;
-        background: #13242e;
+        background: var(--c, #3a2440);
         color: #fff;
       }
       .np b,
@@ -3527,7 +3858,7 @@
       .wl .on i {
         box-shadow:
           0 0 0 3px #fbf8f2,
-          0 0 0 6px #b80f6b;
+          0 0 0 6px #ff4f9e;
       }
       .gd {
         display: grid;
@@ -3694,53 +4025,53 @@
             </defs>
             <g transform="rotate(-4 450 230)">
               <g font-size="112">
-                <text x="69" y="137" fill="#2a0f26" stroke="#2a0f26" stroke-width="26">Grand Theft</text>
-                <text x="62" y="128" fill="#2a0f26" stroke="#2a0f26" stroke-width="22">Grand Theft</text>
+                <text x="69" y="137" fill="#25092a" stroke="#25092a" stroke-width="26">Grand Theft</text>
+                <text x="62" y="128" fill="#25092a" stroke="#25092a" stroke-width="22">Grand Theft</text>
                 <text x="62" y="128" fill="#fff3e0">Grand Theft</text>
               </g>
               <g font-size="258">
-                <text x="25" y="331" fill="#2a0f26" stroke="#2a0f26" stroke-width="26">Azalea</text>
-                <text x="18" y="322" fill="#2a0f26" stroke="#2a0f26" stroke-width="22">Azalea</text>
+                <text x="25" y="331" fill="#25092a" stroke="#25092a" stroke-width="26">Azalea</text>
+                <text x="18" y="322" fill="#25092a" stroke="#25092a" stroke-width="22">Azalea</text>
                 <text x="18" y="322" fill="url(#gA)">Azalea</text>
               </g>
               <g id="mag" transform="translate(884 80) scale(1.02)">
                 <g transform="rotate(20)">
-                  <path d="M0 4C-34 -14 -37 -60 0 -70C37 -60 34 -14 0 4Z" fill="#fff6e6" stroke="#2a0f26" stroke-width="4" />
+                  <path d="M0 4C-34 -14 -37 -60 0 -70C37 -60 34 -14 0 4Z" fill="#fff4ea" stroke="#25092a" stroke-width="4" />
                   <path d="M0 -10V-50" stroke="#e9c9b4" stroke-width="2.4" fill="none" />
                 </g>
                 <g transform="rotate(80)">
-                  <path d="M0 4C-34 -14 -37 -60 0 -70C37 -60 34 -14 0 4Z" fill="#fff6e6" stroke="#2a0f26" stroke-width="4" />
+                  <path d="M0 4C-34 -14 -37 -60 0 -70C37 -60 34 -14 0 4Z" fill="#fff4ea" stroke="#25092a" stroke-width="4" />
                   <path d="M0 -10V-50" stroke="#e9c9b4" stroke-width="2.4" fill="none" />
                 </g>
                 <g transform="rotate(140)">
-                  <path d="M0 4C-34 -14 -37 -60 0 -70C37 -60 34 -14 0 4Z" fill="#fff6e6" stroke="#2a0f26" stroke-width="4" />
+                  <path d="M0 4C-34 -14 -37 -60 0 -70C37 -60 34 -14 0 4Z" fill="#fff4ea" stroke="#25092a" stroke-width="4" />
                   <path d="M0 -10V-50" stroke="#e9c9b4" stroke-width="2.4" fill="none" />
                 </g>
                 <g transform="rotate(200)">
-                  <path d="M0 4C-34 -14 -37 -60 0 -70C37 -60 34 -14 0 4Z" fill="#fff6e6" stroke="#2a0f26" stroke-width="4" />
+                  <path d="M0 4C-34 -14 -37 -60 0 -70C37 -60 34 -14 0 4Z" fill="#fff4ea" stroke="#25092a" stroke-width="4" />
                   <path d="M0 -10V-50" stroke="#e9c9b4" stroke-width="2.4" fill="none" />
                 </g>
                 <g transform="rotate(260)">
-                  <path d="M0 4C-34 -14 -37 -60 0 -70C37 -60 34 -14 0 4Z" fill="#fff6e6" stroke="#2a0f26" stroke-width="4" />
+                  <path d="M0 4C-34 -14 -37 -60 0 -70C37 -60 34 -14 0 4Z" fill="#fff4ea" stroke="#25092a" stroke-width="4" />
                   <path d="M0 -10V-50" stroke="#e9c9b4" stroke-width="2.4" fill="none" />
                 </g>
                 <g transform="rotate(320)">
-                  <path d="M0 4C-34 -14 -37 -60 0 -70C37 -60 34 -14 0 4Z" fill="#fff6e6" stroke="#2a0f26" stroke-width="4" />
+                  <path d="M0 4C-34 -14 -37 -60 0 -70C37 -60 34 -14 0 4Z" fill="#fff4ea" stroke="#25092a" stroke-width="4" />
                   <path d="M0 -10V-50" stroke="#e9c9b4" stroke-width="2.4" fill="none" />
                 </g>
                 <g transform="rotate(50)">
-                  <path d="M0 4C-27 -9 -30 -40 0 -47C30 -40 27 -9 0 4Z" fill="#fffdf7" stroke="#2a0f26" stroke-width="4" />
+                  <path d="M0 4C-27 -9 -30 -40 0 -47C30 -40 27 -9 0 4Z" fill="#fffdf7" stroke="#25092a" stroke-width="4" />
                   <path d="M0 -10V-34" stroke="#f0cfd8" stroke-width="2.4" fill="none" />
                 </g>
                 <g transform="rotate(170)">
-                  <path d="M0 4C-27 -9 -30 -40 0 -47C30 -40 27 -9 0 4Z" fill="#fffdf7" stroke="#2a0f26" stroke-width="4" />
+                  <path d="M0 4C-27 -9 -30 -40 0 -47C30 -40 27 -9 0 4Z" fill="#fffdf7" stroke="#25092a" stroke-width="4" />
                   <path d="M0 -10V-34" stroke="#f0cfd8" stroke-width="2.4" fill="none" />
                 </g>
                 <g transform="rotate(290)">
-                  <path d="M0 4C-27 -9 -30 -40 0 -47C30 -40 27 -9 0 4Z" fill="#fffdf7" stroke="#2a0f26" stroke-width="4" />
+                  <path d="M0 4C-27 -9 -30 -40 0 -47C30 -40 27 -9 0 4Z" fill="#fffdf7" stroke="#25092a" stroke-width="4" />
                   <path d="M0 -10V-34" stroke="#f0cfd8" stroke-width="2.4" fill="none" />
                 </g>
-                <circle r="11" fill="#e7b34c" stroke="#2a0f26" stroke-width="3.5" />
+                <circle r="11" fill="#e7b34c" stroke="#25092a" stroke-width="3.5" />
                 <path
                   d="M-5 -3L-2 0M0 -6V-2M5 -3L2 0M-4 5L-1 2M4 5L1 2"
                   stroke="#a8322f"
@@ -3749,7 +4080,7 @@
                 />
               </g>
               <g transform="translate(150 356)">
-                <path d="M0 0H640L616 29 640 58H0L24 29Z" fill="#ffe1a8" stroke="#2a0f26" stroke-width="7" />
+                <path d="M0 0H640L616 29 640 58H0L24 29Z" fill="#ffe1a8" stroke="#25092a" stroke-width="7" />
                 <text
                   x="320"
                   y="43"
@@ -3758,7 +4089,7 @@
                   font-weight="800"
                   font-size="34"
                   letter-spacing="7"
-                  fill="#2a0f26"
+                  fill="#25092a"
                 >
                   SAVANNAH, GEORGIA
                 </text>
@@ -3768,7 +4099,7 @@
         </h1>
         <p id="tT">Magnolia is getting married on Saturday.<br />Hurricane Magnolia lands the same day.</p>
         <div id="tL">
-          <p id="lt" role="status">Loading the ground</p>
+          <p id="lt" role="status">Laying the streets</p>
           <i></i>
         </div>
         <button id="tK" hidden><span class="kb">Press any key</span><span class="tch">Tap to start</span></button>

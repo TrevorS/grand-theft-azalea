@@ -49,7 +49,7 @@ export function title({ cam, gy, D, st, retime, P, snd, still, hh, lights, onPla
         p: [G(fx + 3.4, fz + 27.5, 1.5), G(fx + 2.6, fz + 25.4, 1.6)],
         l: [G(fx + 1.6, fz + 14, 2.5), G(fx + 1.4, fz + 14, 2.5)],
         f: 50,
-        h: 20.15,
+        h: 19.3,
         t: 13,
         w: LOVE,
       },

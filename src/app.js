@@ -6,6 +6,7 @@ import { signals } from './signals.js';
 import { loadCast } from './cast.js';
 import { DOORS, open as openRoom, doorNear, churchDoors, matArray } from './inside.js';
 import { sound, STATIONS, LEVEL, CHAN } from './sound.js';
+import { HUES } from './music.js';
 import { inside as inMall } from './mall.js';
 import { drone } from './drone.js';
 import { birds, motion, CL } from './actors.js';
@@ -15,7 +16,7 @@ import { sprites } from './bake.js';
 import { records } from './records.js';
 import { statuary, unpack } from './statuary.js';
 import { tops as CT } from './church.js';
-import { park, POI } from './park.js';
+import { park, POI, WALK_LAMPS } from './park.js';
 import { life } from './life.js';
 import { animals } from './animals.js';
 import { play } from './play.js';
@@ -33,6 +34,7 @@ import { peanuts } from './peanuts.js';
 import { hurricane } from './storm.js';
 import { selfDrive } from './auto.js';
 import { feel, rough, rumble } from './feel.js';
+import { MAP, INK, AZALEA, PEACH, HAINT, PETAL } from './look.js';
 import { LITE, TINY, TOUCH, SMALL, DIED, stage, survived, picture, src, grown } from './lean.js';
 import { Near, flow } from './flow.js';
 import { glow } from './glow.js';
@@ -523,11 +525,12 @@ function phoneUp() {
         rain,
       };
     },
+    mapTo,
     radio: () => [snd.st, STATIONS, SONG()],
     tune: (i) => {
       snd.pick(i);
       snd.pocket?.(1);
-      if (P.car) toast(STATIONS[i]);
+      if (P.car) dial(i);
     },
     lapse: (v) => (v == null ? LAPSE : (LAPSE = v)),
     hud: () => {
@@ -558,17 +561,17 @@ function countyMap(bare) {
       m = L[i * 4 + 1] / 255,
       w = L[i * 4 + 2] / 255,
       f = (g, tr, mr, wt) => (g * (1 - t) + tr * t) * (1 - m) * (1 - w) + mr * m * (1 - w) + wt * w;
-    I.data.set([f(98, 74, 118, 74), f(100, 88, 124, 132), f(84, 66, 80, 158), 255], i * 4);
+    I.data.set([f(58, 44, 66, 38), f(34, 30, 46, 96), f(64, 52, 76, 112), 255], i * 4);
   }
   y.putImageData(I, 0, 0);
   x.drawImage(s, 0, 0, CM.width, CM.height);
   CM0 = s;
   x.lineCap = x.lineJoin = 'round';
   for (const [lo, hi, col, w] of [
-    [2, 3, '#bdb49a', 0.9],
-    [4, 7, '#d9cda8', 1.5],
-    [8, 11, '#efdfaf', 2.2],
-    [12, 13, '#f2b56b', 2.8],
+    [2, 3, MAP.small, 0.9],
+    [4, 7, MAP.road, 1.5],
+    [8, 11, MAP.main, 2.2],
+    [12, 13, MAP.fast, 2.8],
   ]) {
     x.strokeStyle = col;
     x.lineWidth = w;
@@ -590,7 +593,7 @@ function roadsNear(x) {
     for (let i = -1; i < 2; i++)
       for (let j = -1; j < 2; j++)
         for (const { e, T, a, b } of CO.rk.get(i0 + i + ',' + (j0 + j)) || []) {
-          x.strokeStyle = pass ? (e.hc >= 12 ? '#f2b56b' : e.hc >= 6 ? '#efdfaf' : '#d8d0ba') : '#2c3428';
+          x.strokeStyle = pass ? (e.hc >= 12 ? MAP.fast : e.hc >= 6 ? MAP.main : MAP.road) : MAP.edge;
           x.lineWidth = e.w * 2 + (pass ? 0 : 6);
           x.beginPath();
           for (let q = a; q <= b; q++) x[q > a ? 'lineTo' : 'moveTo']((T[q][0] - P.x) * 2, (-T[q][1] - P.z) * 2);
@@ -649,7 +652,7 @@ async function county() {
   PL = planes({ scene, cam, CO, gy, solids, P, st, snd, toast, $, ui, input: flyIn });
 }
 async function build() {
-  say('Loading the ground', 5);
+  say('Laying the streets', 5);
   let NJ;
   let CJ;
   [G, D, OUT, NJ, CJ] = await Promise.all([get('ground'), get('block'), get('outer'), get('so/net'), get('county_net')]);
@@ -673,7 +676,7 @@ async function build() {
   });
   const net = (NET = network(D));
   const tex = (n, srgb, hold) => picture('img/' + n, { srgb, hold });
-  say('Loading the aerial photo', 14);
+  say('Rolling out the grass', 14);
   [U.tAir.value, U.tGround.value, U.tSky.value, U.tZone.value] = await Promise.all([
     tex('aerial.jpg', 1),
     tex('ground.png', 0, 1),
@@ -681,8 +684,12 @@ async function build() {
     tex('zone.png'),
   ]);
   try {
-    await Promise.race([document.fonts.load('700 40px Overpass'), new Promise((r) => setTimeout(r, 1200))]);
+    await Promise.race([
+      Promise.all(['800 40px Overpass', 'italic 800 40px Overpass', '40px Shrikhand'].map((f) => document.fonts.load(f))),
+      new Promise((r) => setTimeout(r, 1200)),
+    ]);
   } catch {}
+  for (const [u, v] of WALK_LAMPS) D.lamps.push([u, v, 0]);
   const LX = [...D.lamps, [80, -346], [87, -348], [44, -401], [50, -401], [55, -401]];
   U.tLamp.value = K.lampMap({ ...D, lamps: LX });
   U.tSign.value = K.signTex();
@@ -758,7 +765,7 @@ async function build() {
   ground = K.groundMesh(G, gy);
   scene.add(ground);
   for (const o of K.streets(D, gy)) scene.add(o);
-  say('Growing trees from laser returns', 56);
+  say('Growing the live oaks', 56);
   {
     const pre = await grown();
     T = pre ? { trees: pre.trees, pre, n: 0, nb: 0 } : await get('trees');
@@ -779,7 +786,7 @@ async function build() {
   hideX = [...leaf.leaves, ...leaf.moss, ...wd.list, ...pm];
   for (const o of hideX) scene.add(o);
   await tick();
-  say('Placing the benches', 70);
+  say('Setting out the benches', 70);
   for (const o of K.furniture(D, gy, T)) scene.add(o);
   gl = K.globes(D, gy);
   farL = K.farLamps(D);
@@ -903,7 +910,7 @@ async function build() {
   RV.traffic = RV.cars(city, LITE ? 6 : 14);
   S = await get('storm');
   rec = records({ D, S, T, U, st, key });
-  say('Lighting it', 95);
+  say('Waiting for sunset', 95);
   await tick();
   if (D.public) document.querySelector('[data-t=years]').remove();
   under();
@@ -922,6 +929,7 @@ async function build() {
   const car0 = () => myCar;
   car0.south = () => [MAPS[0], D.J.ext];
   PLAY = play({
+    pause: (...a) => pause(...a),
     nav: () => NAV,
     D,
     gy,
@@ -1241,12 +1249,12 @@ function light(envNow) {
   if (moon) sun.color.set('#8fa6d8');
   sun.intensity = moon ? 0.85 * (0.2 + 0.95 * mu) * (1 - dy) * (1 - storm) : (4 * up + 0.9 * warm * up) * (1 - storm * 0.93);
   hemi.color
-    .setRGB(0.67, 0.74, 0.84)
-    .lerp(new THREE.Color(0.58, 0.56, 0.72), LK.warm * 0.75)
+    .setRGB(0.72, 0.745, 0.8)
+    .lerp(new THREE.Color(0.6, 0.55, 0.76), LK.warm * 0.8)
     .lerp(new THREE.Color('#2c4070'), 1 - dy);
   hemi.groundColor
-    .set('#6d6350')
-    .lerp(new THREE.Color('#7a4a35'), LK.warm * 0.7)
+    .set('#75664f')
+    .lerp(new THREE.Color('#8a4e3a'), LK.warm * 0.75)
     .lerp(new THREE.Color('#0d0e12'), 1 - dy);
   LK.hemi = hemi.intensity = (lerp(0.62, 0.4, dy) + 0.5 * dy + LK.warm * 0.35) * (1 + (1 - dy) * 1.5 * (HU?.out || 0));
   U.uNight.value = max(1 - ss(a, -0.09, 0.07), storm * 0.22) * (1 - 0.96 * (HU?.out || 0));
@@ -1258,7 +1266,7 @@ function light(envNow) {
   const f = scene.fog;
   f.color
     .setRGB(0.6, 0.7, 0.78)
-    .lerp(new THREE.Color(1, 0.64, 0.52), LK.warm * 0.8)
+    .lerp(new THREE.Color(1, 0.62, 0.46), LK.warm * 0.85)
     .lerp(new THREE.Color(0.33, 0.36, 0.39), storm)
     .lerp(new THREE.Color(0.014, 0.019, 0.036), 1 - dy);
   f.density =
@@ -1268,9 +1276,9 @@ function light(envNow) {
   f.color.multiplyScalar(1 - 0.42 * (HU?.s || 0));
   LK.ex =
     (1 + 0.45 * (HU?.out || 0) * (1 - dy)) *
-    lerp(2.5, 0.95, dy) *
+    lerp(3.1, 0.95, dy) *
     (1 + storm * lerp(0.25, 0.7, dy)) *
-    (1 - LK.warm * 0.2) *
+    (1 - LK.warm * 0.08) *
     lerp(1, 0.8, 4 * dy * (1 - dy));
   LK.flare = up * (1 - storm) * (0.5 + 0.5 * LK.warm);
   LK.air = 0.0011 + 0.0062 * LK.warm + 0.004 * storm + 0.0062 * (1 - dy) * (1 - 0.75 * skyO.u.uDark.value);
@@ -1293,7 +1301,7 @@ function light(envNow) {
     .multiplyScalar(1 - storm * 0.6);
   q.uHor.value
     .set(0.62, 0.74, 0.85)
-    .lerp(tc.set(1.15, 0.5, 0.24), LK.warm * 0.9)
+    .lerp(tc.set(1.25, 0.52, 0.27), LK.warm * 0.92)
     .multiplyScalar(dy)
     .add(tc.set(0.015, 0.02, 0.035))
     .multiplyScalar(1 - storm * 0.62);
@@ -1338,9 +1346,9 @@ const STORY = [
   [1896, 'The Cathedral’s two spires are finished.'],
   [1900, 'The Victorian blocks are filling in.'],
   [1919, 'The Armstrong mansion is finished.'],
-  [1962, 'The survey photographer walks Monterey ward. A frame house still stands at 20 East Gaston.'],
+  [1962, 'A frame house still stands at 20 East Gaston.'],
   [1963, 'The house at 20 East Gaston is torn down soon after this.'],
-  [2019, 'The laser survey flies over.'],
+  [2019, 'Nearly everything you see is up.'],
   [2026, 'Today.'],
 ];
 function years() {
@@ -1395,17 +1403,18 @@ function minute() {
     s = S[k];
   $('stormT').textContent = !k
     ? 'Choose a storm to see which blocks flood.'
-    : `${st.storm === 'ten' ? '2.84' : '4.17'} inches falls in the first hour. ${m < 3 ? 'Water starts to gather.' : `${Math.round(s.wet[i])}% of the paving on this map has at least 5 cm of water on it, and ${Math.round(s.deep[i])}% has over 15 cm.`}`;
+    : `${st.storm === 'ten' ? '2.84' : '4.17'} inches falls in the first hour. ${m < 3 ? 'Water starts to gather.' : `${Math.round(s.wet[i])}% of the paving on this map has two inches of water on it, and ${Math.round(s.deep[i])}% has more than six inches.`}`;
   if (st.sel?.b) rec.card(st.sel);
 }
 function under() {
   const L = D.pipes.reduce((s, p) => s + p.l.slice(1).reduce((a, q, i) => a + hypot(q[0] - p.l[i][0], q[1] - p.l[i][1]), 0), 0);
   $('underT').textContent =
-    `${(L / 1000).toFixed(1)} km of storm drain. Pink posts are street inlets and gray ones are manholes. Tap a pipe for details.`;
+    `${(L / 1609).toFixed(1)} miles of storm drain. Pink posts are street inlets and gray ones are manholes. Tap a pipe for details.`;
 }
 
 // ---------- map
 let base, OM;
+const WET = -1040; // mean low water, in the survey's centimetres
 function maps() {
   {
     const im = RV.map.image;
@@ -1414,14 +1423,41 @@ function maps() {
     OM.height = im.height;
     const x = OM.getContext('2d');
     x.drawImage(im, 0, 0);
+    // the aerial photograph in the map's own colours, with the river filled in from the survey's heights
+    x.globalCompositeOperation = 'color';
+    x.fillStyle = MAP.built;
+    x.fillRect(0, 0, OM.width, OM.height);
     x.globalCompositeOperation = 'multiply';
-    x.fillStyle = '#8c9a86';
+    x.fillStyle = '#8d6a92';
     x.fillRect(0, 0, OM.width, OM.height);
     x.globalCompositeOperation = 'source-over';
+    x.fillStyle = MAP.land + 'a0';
+    x.fillRect(0, 0, OM.width, OM.height);
+    {
+      const w = E.w,
+        h = E.g.length / w,
+        s = document.createElement('canvas');
+      s.width = w;
+      s.height = h;
+      const y = s.getContext('2d'),
+        I = y.createImageData(w, h);
+      for (let j = 0; j < h; j++)
+        for (let i = 0; i < w; i++) {
+          const k = (j * w + i) * 4;
+          I.data[k] = 38;
+          I.data[k + 1] = 96;
+          I.data[k + 2] = 112;
+          // heights are in centimetres; the rows run south to north
+          I.data[k + 3] = Math.max(0, Math.min(255, (WET - E.g[(h - 1 - j) * w + i]) * 4));
+        }
+      y.putImageData(I, 0, 0);
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(s, 0, 0, OM.width, OM.height);
+    }
     x.lineCap = x.lineJoin = 'round';
     for (const [w, c] of [
-      [8, '#2c332c'],
-      [5, '#e9ddb5'],
+      [8, MAP.edge],
+      [5, MAP.fast],
     ])
       for (const k in E.R) {
         x.lineWidth = w;
@@ -1443,10 +1479,10 @@ function maps() {
       x.fillStyle = f;
       x.fill();
     };
-  x.fillStyle = '#5a6152';
+  x.fillStyle = MAP.land;
   x.fillRect(0, 0, 1400, 4096);
   x.lineCap = x.lineJoin = 'round';
-  for (const w of D.walks) poly(w, '#667058');
+  for (const w of D.walks) poly(w, MAP.walk);
   for (const q of D.squares)
     if (/Square/.test(q[0])) {
       const [a, b, c, d] = q[1];
@@ -1457,7 +1493,7 @@ function maps() {
           [c, d],
           [a, d],
         ],
-        '#3f7a4c',
+        MAP.park,
       );
     } else if (/Forsyth/.test(q[0])) {
       const [a, b, c, d] = q[1];
@@ -1468,18 +1504,18 @@ function maps() {
           [c, d],
           [a, d],
         ],
-        '#3f7a4c',
+        MAP.park,
       );
     }
   for (const pass of [0, 1])
     for (const e of D.net.e) {
-      x.strokeStyle = pass ? (e.k === 2 ? '#fff3d6' : '#f1efe6') : '#3a4038';
+      x.strokeStyle = pass ? (e.k === 2 ? MAP.main : MAP.road) : MAP.edge;
       x.lineWidth = (e.k === 2 ? 19 : 15) + (pass ? 0 : 5);
       x.beginPath();
       e.p.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](...p(...q)));
       x.stroke();
     }
-  x.strokeStyle = '#d9cfa8';
+  x.strokeStyle = MAP.path;
   x.lineWidth = 5;
   for (const w of D.ppaths) {
     x.beginPath();
@@ -1489,7 +1525,7 @@ function maps() {
   for (const b of D.b)
     for (const r of b.r) {
       const [a, c] = p(r[0], r[3]);
-      x.fillStyle = b.lane ? '#8f8674' : b.j.place.length ? '#d9a45f' : '#b3a88f';
+      x.fillStyle = b.lane ? MAP.shed : b.j.place.length ? MAP.old : MAP.built;
       x.fillRect(a, c, (r[2] - r[0]) * 2, (r[3] - r[1]) * 2);
     }
   for (const [u, v] of [
@@ -1498,12 +1534,12 @@ function maps() {
     [70, -19],
   ]) {
     const [a, c] = p(u, v);
-    x.fillStyle = '#f0ddb0';
+    x.fillStyle = MAP.church;
     x.fillRect(a - 26, c - 17, 52, 34);
   }
   {
     const [a, c] = p(...D.fountain);
-    x.fillStyle = '#7fd0e6';
+    x.fillStyle = HAINT;
     x.beginPath();
     x.arc(a, c, 19, 0, 7);
     x.fill();
@@ -1655,7 +1691,7 @@ function pick(x, y) {
       [240, 340, 290, 340],
       [
         'Cathedral Basilica of St. John the Baptist',
-        'Dedicated in 1876, with the spires and white stucco added in 1896. Fire gutted it in 1898. Roof line, transepts and both spires follow the laser scan, which puts the south cross 213 feet up. Doors, windows and pinnacles were modeled by eye from photographs.',
+        'Dedicated in 1876, with the spires and white stucco added in 1896. Fire gutted it in 1898. The crosses on the spires are more than 200 feet up.',
       ],
       'USGS laser survey, OpenStreetMap, SAH Archipedia, Wikimedia Commons photographs',
     );
@@ -1663,15 +1699,15 @@ function pick(x, y) {
       [110, 180, -40, 0],
       [
         'Wesley Monumental United Methodist Church',
-        'Built from 1875 as a memorial to John and Charles Wesley; the spires came in 1895. The two towers differ, and the red door is reached by a double stair of 1926-27. Heights follow the laser scan; details were modeled by eye from photographs.',
+        'Built from 1875 as a memorial to John and Charles Wesley; the spires came in 1895. The two towers differ, and the red door is reached by a double stair of 1926-27.',
       ],
       'USGS laser survey, OpenStreetMap, SAH Archipedia, Wikimedia Commons photographs',
     );
     ch(
       [-110, -40, 220, 250],
       [
-        "St. John's Episcopal Church",
-        'Calvin Otis designed it in the manner of an English parish church, built 1852-53. The spire is copper, and the belfry holds bells dated 1854. Heights follow the laser scan; details were modeled by eye from photographs.',
+        'St. John’s Episcopal Church',
+        'Calvin Otis designed it in the manner of an English parish church, built 1852-53. The spire is copper, and the belfry holds bells dated 1854.',
       ],
       'USGS laser survey, OpenStreetMap, National Register, Wikimedia Commons photographs',
     );
@@ -1714,16 +1750,17 @@ const I = { k: {}, sx: 0, sy: 0, drag: null, pads: {} },
   cv = $('c'),
   down = (k) => I.k[k] || I.pads[k];
 addEventListener('keydown', (e) => {
-  if (/INPUT|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape' && /INPUT|SELECT/.test(e.target.tagName)) e.target.blur();
+  else if (/INPUT|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = KEY(e);
   if (e.key === 'Escape') {
     if (!$('map').hidden) bigMap(false);
+    else if (PZ) pause(false);
     else if (PLAY?.S.photo) PLAY.photo(false);
-    else if (!$('guide').hidden) PLAY.guide(false);
-    else {
-      $('done').hidden = true;
-      rec?.close();
-    }
+    else if (PH?.on) PH.close();
+    else if (!$('done').hidden) $('done').hidden = true;
+    else if (!$('card').hidden) rec?.close();
+    else if (ready && !/load|title|intro/.test(st.mode)) pause(true);
     return;
   }
   if (!ready || st.mode === 'load' || st.mode === 'title' || st.mode === 'intro') {
@@ -1943,7 +1980,7 @@ function enter(c = nearCar()) {
   C.yaw = wrap(C.yaw);
   C.idle = 9;
   snd.door();
-  setTimeout(() => P.car && toast(STATIONS[snd.st]), 500);
+  setTimeout(() => P.car && dial(snd.st), 500);
   ui();
 }
 function leave() {
@@ -1978,7 +2015,7 @@ function leave() {
   ui();
 }
 function tune(d) {
-  toast(STATIONS[snd.station(d)]);
+  dial(snd.station(d));
 }
 let toT = 0;
 const toast = (s) => {
@@ -2063,22 +2100,25 @@ function ui() {
     dn = st.mode === 'drone',
     h = st.hud;
   $('hud').hidden = !(s && h);
-  $('top').hidden = !((s || k || dn || st.mode === 'plane') && h);
+  $('bOpen').hidden = !((s || k || dn || st.mode === 'plane') && h);
   $('phO').hidden = !h || st.mode === 'title' || st.mode === 'load';
   if (!h) PH?.close();
   $('dr').hidden = !dn;
   $('pl').hidden = !(st.mode === 'plane' && h);
   $('dr').classList.toggle('bare', !h);
-  $('bDrone').textContent = dn ? 'Land drone' : 'Drone';
+  $('bDrone').textContent = dn ? 'Land the drone' : 'Drone';
   $('bDrone').hidden = k;
   $('bSky').hidden = dn;
   $('split').hidden = !k || !h;
-  $('bSky').textContent = k ? 'Street view' : 'Sky view';
+  $('bSky').textContent = k ? 'Back to the street' : 'Sky view';
   $('gauge').hidden = !P.car;
   $('dock').classList.toggle('drop', s);
-  if (k && h) $('dock').hidden = false;
-  else if (!h || !$('bMenu').ariaPressed || $('bMenu').ariaPressed === 'false') $('dock').hidden = true;
-  $('bMenu').hidden = $('bGuide').hidden = $('bMap').hidden = k || dn;
+  if (k && h) {
+    $('dock').hidden = $('tabs').hidden = false;
+    if (tab === 'keys') open('light');
+  } else if (!PZ) $('dock').hidden = true;
+  $('bMenu').hidden = k;
+  $('bGuide').hidden = $('bMap').hidden = k || dn;
   if (!s && PLAY?.S.photo) PLAY.photo(false);
   AU?.ui();
   hints();
@@ -2087,25 +2127,15 @@ let hT = 14;
 function hints() {
   const L = P.car
     ? [
-        ['W S', 'Gas and brake'],
-        ['A D', 'Steer'],
-        ['Space', 'Handbrake'],
         ['N', 'GPS'],
-        ['Z', 'Self-drive'],
-        ['K', 'Skip ahead'],
-        ['I', 'Phone'],
-        ['Q E', 'Look around'],
-        ['C', 'Look back'],
         ['R', 'Radio'],
+        ['Space', 'Handbrake'],
         ['F', 'Get out'],
       ]
     : [
         ['W A S D', 'Walk'],
-        ['Q E', 'Turn'],
         ['Shift', 'Run'],
-        ['F', 'Drive'],
         ['Z', 'Call your car'],
-        ['X', 'Drone'],
         ['I', 'Phone'],
         ['M', 'Map'],
       ];
@@ -2113,14 +2143,52 @@ function hints() {
   $('hint').style.opacity = 1;
   hT = 14;
 }
-$('bGuide').onclick = (e) => {
-  if (st.mode === 'sky') sky(false);
-  PLAY.guide($('guide').hidden);
-  e.target.blur();
+// ---------- the pause screen: the game holds still behind it, and one section is open at a time
+let PZ = false;
+const SECT = { guide: 'bGuide', mix: 'bSnd', dock: 'bMenu' };
+function pause(on, s = null, t = null) {
+  if (on && !PZ) {
+    I.k = {};
+    I.pads = {};
+    PH?.close();
+    rec?.close();
+    $('pzN').textContent = town0() || wName;
+    $('pzD').textContent = `${LF.DAY[st.day]}, ${hh(st.hour)}. $${(PH?.cash ?? 0).toFixed(2)} in your wallet.`;
+  }
+  PZ = on;
+  $('pz').hidden = !on;
+  document.body.classList.toggle('pz', on);
+  document.body.classList.toggle('sub', !!s);
+  if (s !== 'guide') document.body.classList.remove('guiding');
+  for (const k in SECT) {
+    if (k !== 'dock' || st.mode !== 'sky') $(k).hidden = s !== k;
+    $(SECT[k]).setAttribute('aria-pressed', s === k && t !== 'keys');
+  }
+  $('bKeys').setAttribute('aria-pressed', t === 'keys');
+  if (s === 'dock') {
+    if (tab !== (t || (tab === 'keys' ? 'light' : tab) || 'light')) open(t || 'light');
+    $('tabs').hidden = t === 'keys';
+    $('dockH').firstElementChild.textContent = t === 'keys' ? 'Controls' : 'Light and weather';
+  } else if (st.mode === 'sky') $('tabs').hidden = false;
+  if (s === 'mix') $('mxS').textContent = STATIONS[snd.st];
+  if (!on) ui();
+}
+// what the section list does when you press the one that is already open
+const sect = (s, t) =>
+  pause(true, $(s).hidden || (s === 'dock' && ($('bKeys').ariaPressed === 'true') !== (t === 'keys')) ? s : null, t);
+$('bOpen').onclick = () => pause(true);
+$('bBack').onclick = () => pause(false);
+$('bPh').onclick = () => {
+  pause(false);
+  PH.toggle();
 };
-$('bMap').onclick = (e) => {
+$('bGuide').onclick = () => {
+  if (st.mode === 'sky') sky(false);
+  $('guide').hidden ? PLAY.guide(true) : pause(true);
+};
+$('bMap').onclick = () => {
+  pause(false);
   bigMap(true);
-  e.target.blur();
 };
 $('act').onclick = (e) => {
   const c = P.in || dr ? { k: 'F' } : PLAY.context(nearCar());
@@ -2138,6 +2206,7 @@ const mute = (m) => {
   snd.mute(m);
 };
 $('bDrone').onclick = (e) => {
+  pause(false);
   fly();
   e.target.blur();
 };
@@ -2154,16 +2223,12 @@ for (const [i, k] of [
     e.target.blur();
   };
 $('bSky').onclick = (e) => {
+  pause(false);
   sky(st.mode !== 'sky');
   e.target.blur();
 };
-$('bMenu').onclick = (e) => {
-  const o = $('dock').hidden;
-  e.target.setAttribute('aria-pressed', o);
-  $('dock').hidden = !o;
-  if (o && !tab) open('light');
-  e.target.blur();
-};
+$('bMenu').onclick = () => sect('dock');
+$('bKeys').onclick = () => sect('dock', 'keys');
 for (const i of ['mxM', 'sndM'])
   $(i).onclick = (e) => {
     snd.start();
@@ -2171,17 +2236,12 @@ for (const i of ['mxM', 'sndM'])
     e.target.blur();
   };
 // the mixer
-const mixer = (on = $('mix').hidden) => {
-  $('mix').hidden = !on;
-  $('bSnd').setAttribute('aria-pressed', on);
-  if (on) $('mxS').textContent = STATIONS[snd.st];
-};
-$('bSnd').onclick = (e) => {
+$('bSnd').onclick = () => {
   snd.start();
-  mixer();
-  e.target.blur();
+  sect('mix');
 };
-$('mxX').onclick = () => mixer(false);
+// on a phone these open straight from its own menu, so closing one goes back to the game
+$('mxX').onclick = $('dockX').onclick = () => pause(!touch);
 $('mxP').onclick = $('mxN').onclick = (e) => {
   tune(e.currentTarget.id === 'mxN' ? 1 : -1);
   $('mxS').textContent = STATIONS[snd.st];
@@ -2217,7 +2277,7 @@ function split(f) {
   sp.style.left = st.split * 100 + '%';
   sp.classList.toggle('mid', st.split > 0.08);
   sp.setAttribute('aria-valuenow', Math.round(st.split * 100));
-  sp.firstElementChild.textContent = st.split > 0.9 ? 'Drag back' : st.split > 0.08 ? 'Raw data | Joined' : 'Raw data';
+  sp.firstElementChild.textContent = st.split > 0.9 ? 'Drag back' : st.split > 0.08 ? 'Data | City' : 'See the data';
   sp.firstElementChild.style.transform = st.split > 0.9 ? 'translateX(-108%)' : '';
   $('raw').hidden = st.split < 0.25;
 }
@@ -2674,6 +2734,62 @@ function place(x, y, z, d, side, dt) {
   cam.lookAt(f0);
   if (C.rol) cam.rotateZ(C.rol);
 }
+let areaN = null;
+const areaT = {},
+  now0 = () => performance.now() / 1000;
+// the square, park or part of town you are in, never a street
+function town0() {
+  const q = D.squares.find((q) => P.x > q[1][0] && P.x < q[1][2] && -P.z > q[1][1] && -P.z < q[1][3]);
+  if (q) return q[0].replace(/ \(.*/, '');
+  if (CO?.out(P.x, P.z)) return town(P.x, -P.z);
+  if (P.z < -1150) return 'River Street';
+  return P.z < 700 ? 'Downtown' : '';
+}
+// the map around you with north up, for the phone
+function mapTo(c) {
+  const x = c.getContext('2d'),
+    W = c.width,
+    H = c.height;
+  x.fillStyle = MAP.land;
+  x.fillRect(0, 0, W, H);
+  x.translate(W / 2, H / 2);
+  x.scale(0.9, 0.9);
+  if (CO) {
+    const k = CO.J.ext;
+    x.drawImage(countyMap(1), (k[0] - P.x) * 2, (-k[3] - P.z) * 2, (k[1] - k[0]) * 2, (k[3] - k[2]) * 2);
+    if (CO.out(P.x, P.z)) roadsNear(x);
+  }
+  if (P.z > 500) {
+    const e = D.J.ext;
+    x.drawImage(MAPS[0], (e[0] - P.x) * 2, (-e[1] - P.z) * 2, e[2] * e[3] * 2, e[2] * e[4] * 2);
+  }
+  if (OM && P.z < 1400)
+    x.drawImage(OM, 0, 0, OM.width, (OM.height * 3840) / 4560, -(P.x + 1700) * 2, -(3060 + P.z) * 2, 6000, 7680);
+  x.drawImage(base, -(P.x + 350) * 2, -(1268 + P.z) * 2);
+  x.rotate(PI - P.yaw);
+  x.fillStyle = AZALEA;
+  x.strokeStyle = PETAL;
+  x.lineWidth = 5;
+  x.beginPath();
+  x.moveTo(0, -26);
+  x.lineTo(17, 18);
+  x.lineTo(0, 9);
+  x.lineTo(-17, 18);
+  x.closePath();
+  x.fill();
+  x.stroke();
+}
+let diT = 0;
+// what you just tuned to, painted across the top
+function dial(i) {
+  const q = $('dial'),
+    [a, g] = STATIONS[i].split(', ');
+  q.style.setProperty('--c', HUES[i]);
+  q.firstElementChild.textContent = a;
+  q.lastElementChild.textContent = i ? SONG() || g : 'Just the street';
+  q.style.opacity = 1;
+  diT = 3;
+}
 function hud(dt) {
   if ((mt -= dt) < 0 && !$('hud').hidden) {
     mt = 0.05;
@@ -2683,7 +2799,7 @@ function hud(dt) {
       H = c.height,
       z = P.car ? 1.15 - min(0.35, P.sp * 0.012) : 1.6;
     x.setTransform(1, 0, 0, 1, 0, 0);
-    x.fillStyle = '#4d5546';
+    x.fillStyle = MAP.land;
     x.fillRect(0, 0, W, H);
     x.translate(W / 2, H * 0.62);
     x.rotate(C.yaw - PI);
@@ -2713,7 +2829,7 @@ function hud(dt) {
         if (k < 1 && r < 11) return;
         x.setTransform(1, 0, 0, 1, W / 2 + X * k, H * 0.62 + Y * k);
         x.fillStyle = col;
-        x.strokeStyle = '#13242e';
+        x.strokeStyle = INK;
         x.lineWidth = 4;
         x.beginPath();
         x.arc(0, 0, r, 0, 7);
@@ -2728,7 +2844,7 @@ function hud(dt) {
       x.lineCap = x.lineJoin = 'round';
       for (const [w, c2] of [
         [17 / z, '#fff'],
-        [11 / z, '#ff3d95'],
+        [11 / z, AZALEA],
       ]) {
         x.lineWidth = w;
         x.strokeStyle = c2;
@@ -2737,8 +2853,8 @@ function hud(dt) {
         x.stroke();
       }
     }
-    for (const s of LF.on) if (!s.quiet) dot(s.at[0], -s.at[1], 10, '#ff9c2b');
-    if (G) dot(G.u, -G.v, 13, '#ff3d95');
+    for (const s of LF.on) if (!s.quiet) dot(s.at[0], -s.at[1], 10, PEACH);
+    if (G) dot(G.u, -G.v, 13, AZALEA);
     x.setTransform(1, 0, 0, 1, W / 2, H * 0.62);
     x.rotate(C.yaw - P.yaw);
     if (!P.car && myCar) {
@@ -2749,17 +2865,17 @@ function hud(dt) {
         Y = dx * sin(a) + dz * cos(a),
         k = min(1, (W / 2 - 24) / (abs(X) || 1), (H * 0.5) / (abs(Y) || 1));
       x.setTransform(1, 0, 0, 1, W / 2 + X * k, H * 0.62 + Y * k);
-      x.fillStyle = '#5ff0c4';
-      x.strokeStyle = '#13242e';
+      x.fillStyle = PETAL;
+      x.strokeStyle = INK;
       x.lineWidth = 4;
       x.beginPath();
-      x.arc(0, 0, 11, 0, 7);
+      x.roundRect(-10, -10, 20, 20, 5);
       x.fill();
       x.stroke();
       x.setTransform(1, 0, 0, 1, W / 2, H * 0.62);
       x.rotate(C.yaw - P.yaw);
     }
-    x.fillStyle = '#ff3d95';
+    x.fillStyle = AZALEA;
     x.strokeStyle = '#fff';
     x.lineWidth = 5;
     x.beginPath();
@@ -2787,6 +2903,19 @@ function hud(dt) {
       wName = a;
       w.textContent = a;
     }
+    const big = town0();
+    if (big !== areaN && st.mode === 'street' && !P.in) {
+      // coming back to a place soon after leaving it doesn't announce it again
+      if (big && now0() - (areaT[big] || -1e9) > 150) {
+        const q = $('area');
+        q.textContent = big;
+        q.classList.remove('on');
+        void q.offsetWidth;
+        q.classList.add('on');
+        areaT[big] = now0();
+      }
+      areaN = big;
+    }
     document.querySelector('#where span').textContent = `${LF.DAY[st.day]}, ${hh(st.hour)}`;
     if (P.car) {
       $('gauge').firstElementChild.textContent = Math.round(P.sp * 2.237);
@@ -2796,6 +2925,7 @@ function hud(dt) {
   if (P.car && !(Math.floor(performance.now() / 100) % 2)) $('gauge').firstElementChild.textContent = Math.round(P.sp * 2.237);
   if (hT > 0 && (hT -= dt) <= 0) $('hint').style.opacity = 0;
   if (toT > 0 && (toT -= dt) <= 0) $('toast').style.opacity = 0;
+  if (diT > 0 && (diT -= dt) <= 0) $('dial').style.opacity = 0;
 }
 const QL = [
   { gi: 96, n: 'Light' },
@@ -3280,6 +3410,7 @@ function draw() {
       t: U.uTime.value,
       night: U.uNight.value,
       warm: LK.warm,
+      poster: st.mode === 'title' ? 0.78 : 0,
       contact: LK.warm != null && st.mode !== 'sky' ? min(1, sun.intensity) * (1 - U.uNight.value) * (1 - skyO.u.storm.value) : 0,
       dof: PLAY?.S.photo ? 1 : 0,
     });
@@ -3293,7 +3424,8 @@ function draw() {
   }
 }
 function loop(now) {
-  const dt = min(0.05, (now - last) / 1000);
+  const real = min(0.05, (now - last) / 1000),
+    dt = PZ ? 1e-4 : real;
   last = now;
   if (st.mode !== 'load') {
     // time-lapse: more of the world for each picture
@@ -3301,7 +3433,7 @@ function loop(now) {
     advance(dt, now);
     draw();
   }
-  fps.push(dt);
+  fps.push(real);
   if (fps.length === 60) {
     const a = fps.reduce((x, y) => x + y) / 60;
     fps = [];

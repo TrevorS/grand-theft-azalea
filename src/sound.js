@@ -304,6 +304,7 @@ export function sound() {
   let RB = null,
     SB = null,
     on1 = 0,
+    ttl = false,
     on2 = null;
   function music() {
     if (st && inCar) {
@@ -311,7 +312,10 @@ export function sound() {
         RB = band(A, N.radio);
         RB.next = (a, b) => N.onSong?.(a, b);
       }
-      if (on1 !== st) RB.tune(SETS[(on1 = st)]);
+      // the title has a song of its own, from the top
+      const w = ttl ? -1 : st;
+      if (on1 !== w) RB.tune(ttl ? ['haint'] : SETS[st], ttl);
+      on1 = w;
       RB.run(t() + 0.35);
     } else if (on1) {
       RB.stop();
@@ -994,6 +998,7 @@ export function sound() {
     tick(dt, q) {
       if (!A || A.state !== 'running') return;
       inCar = q.car || q.title || buds ? 1 : 0;
+      ttl = !!q.title;
       S(N.radio.gain, inCar && st ? (q.title ? 1.1 : q.car ? 1.25 : 0.75) : 0, q.title ? 0.5 : 0.08);
       music();
       street();

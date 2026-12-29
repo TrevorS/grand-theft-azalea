@@ -757,68 +757,61 @@ function vporch(M, F, L, b, bh, fh, dr) {
   solid(M, F, a0, a1, 0, D);
   solid(M, F, dx - 0.7, dx + 0.7, D, D + q);
 }
-export const SIGNS = [
-  'CAFE',
-  'BOOKS',
-  'GALLERY',
-  'BAKERY',
-  'ANTIQUES',
-  'BAR & GRILL',
-  'MARKET',
-  'BARBER',
-  'FLOWERS',
-  'RECORDS',
-  'OYSTERS',
-  'GIFTS',
-  'PIZZA',
-  'TAILOR',
-  'COFFEE',
-  'CYCLES',
+// the shops, by trade
+const TRADES = [
+  [/coffee/, 'Slow Tide Coffee', 'Third Cup'],
+  [/cafe|breakfast/, 'Marsh Hen Café', 'The Front Stoop', 'Biscuit Weather'],
+  [/pizza/, 'Big Slice on Bull', 'Crust & Cobble'],
+  [/seafood/, 'Two Shrimp Oyster Bar', 'Head-On Seafood'],
+  [/\bbar\b|pub/, 'The Gaslight', 'Last Ferry Tavern', 'Low Tide Lounge', 'The Dropped Anchor', 'Go-Cup Corner'],
+  [
+    /restaurant|food/,
+    'Red Rice Kitchen',
+    'Lowcountry Plate',
+    'Catfish Johnny’s',
+    'Two Shrimp Oyster Bar',
+    'The Back Porch',
+    'Tomato Pie',
+  ],
+  [/galler/, 'Haint Blue Gallery', 'Wet Paint', 'Studio on the Lane', 'Little Frame Shop'],
+  [/craft|hobby/, 'Thimble & Thread', 'Clay Date'],
+  [/baker/, 'Back Burner Bakery', 'Sunday Layer Cake'],
+  [/antique/, 'Spanish Moth Antiques', 'Dead Aunt’s Attic', 'Good Bones Antiques'],
+  [/book/, 'Bull Street Books', 'Second Printing'],
+  [/salon|beauty|barber/, 'Clean Neck Barber', 'Big Humidity Hair', 'Frizz Happens'],
+  [/flower|flor|gift/, 'Stem & Thorn', 'Azalea Annie’s', 'Pralines & Such', 'Moss Boss Gifts'],
+  [/grocer|market|conven/, 'Troup Square Market', 'Ice Beer Peaches'],
+  [/fashion|cloth|boutique|apparel/, 'Hem & Haw Tailor', 'Seersucker & Sons', 'Linen Weather', 'Sunday Hats', 'Porch Shoes'],
+  [/hardware|garden|paint/, 'Nail & Level Hardware', 'Porch Paint Supply'],
+  [/./, 'Gnat Line Records', 'Flat Town Cycles', 'Trolley Stop Gifts', 'Side B Records'],
 ];
-const sigOf = (s) =>
-  /coffee/.test(s)
-    ? 14
-    : /cafe|breakfast/.test(s)
-      ? 0
-      : /pizza/.test(s)
-        ? 12
-        : /seafood/.test(s)
-          ? 10
-          : /bar|pub/.test(s)
-            ? 5
-            : /restaurant|food/.test(s)
-              ? [0, 5, 10][(rnd() * 3) | 0]
-              : /galler|art/.test(s)
-                ? 2
-                : /baker/.test(s)
-                  ? 3
-                  : /antique/.test(s)
-                    ? 4
-                    : /book/.test(s)
-                      ? 1
-                      : /salon|beauty/.test(s)
-                        ? 7
-                        : /flor/.test(s)
-                          ? 8
-                          : /grocer|market|conven/.test(s)
-                            ? 6
-                            : /cloth|boutique/.test(s)
-                              ? 13
-                              : [2, 4, 9, 11][(rnd() * 4) | 0];
+export const SIGNS = [...new Set(TRADES.flatMap((t) => t.slice(1)))];
+const turn = TRADES.map(() => 0);
+// shops in the same trade take the names in turn, so the same one never comes up twice on a block
+const sigOf = (s) => {
+  s = s.replace(/_/g, ' ') || 'shop';
+  const k = TRADES.findIndex((t) => t[0].test(s)),
+    t = TRADES[k];
+  return SIGNS.indexOf(t[1 + (turn[k]++ % (t.length - 1))]);
+};
 function shopfront(M, F, L, b, t) {
   const i = sigOf(b.sign || ''),
     w = Math.min(L * 0.72, 5.2),
     a = L / 2 - w / 2,
     c = col(['#1d3a36', '#5b1f22', '#1e2f4a', '#2b2622', '#4b5a2e'][(rnd() * 5) | 0]),
     A = col(['#1f5a4c', '#8d2430', '#22466e', '#c98a2b', '#3a3f3c'][(rnd() * 5) | 0]);
-  box(M, F, a - 0.08, a + w + 0.08, t + 0.06, t + 0.62, 0, 0.1, paint, '#efe9dc');
+  // the name goes on the band over the awning, in front of it, where you can read it from across the street
+  const sw = Math.min(L * 0.9, 4.6),
+    s0 = L / 2 - sw / 2,
+    s1 = t - 0.06;
+  box(M, F, s0 - 0.07, s0 + sw + 0.07, s1 - 0.05, s1 + 0.6, 0.1, 0.16, paint, '#efe9dc');
   M.poly(
     [
-      [a, t + 0.1],
-      [a + w, t + 0.1],
-      [a + w, t + 0.58],
-      [a, t + 0.58],
-    ].map((q) => P(F, q[0], q[1], 0.115)),
+      [s0, s1],
+      [s0 + sw, s1],
+      [s0 + sw, s1 + 0.55],
+      [s0, s1 + 0.55],
+    ].map((q) => P(F, q[0], q[1], 0.17)),
     [
       [0, i],
       [1, i],
@@ -1354,8 +1347,8 @@ export function building(M, b, all, year) {
   }
   if ((b.shop && b.fl > 1) || (b.shop && b.m !== 'brick')) {
     const t = Math.min(3.35, bh + fh * 0.95);
-    box(M, F, 0, L, t, t + 0.45, 0, 0.12, paint, '#3a4a44');
-    box(M, F, 0, L, t + 0.45, t + 0.55, 0, 0.3, paint, TRIM);
+    box(M, F, 0, L, t, t + 0.62, 0, 0.12, paint, '#3a4a44');
+    box(M, F, 0, L, t + 0.62, t + 0.72, 0, 0.3, paint, TRIM);
   }
   if (b.shop) shopfront(M, F, L, b, Math.min(3.45, bh + fh * 0.97));
   if (b.vp) vporch(M, F, L, b, bh, fh, doors[0]);

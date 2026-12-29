@@ -623,6 +623,8 @@ export function sim(D, T, net, solids, gy, scene, opt) {
       return c;
     };
   D.cars.forEach(([x, v, r], i) => {
+    // the survey caught a few cars nosed up onto the squares; nobody parks on the azaleas
+    if (D.squares.some(([, q]) => x > q[0] + 0.4 && x < q[2] - 0.4 && v > q[1] + 0.4 && v < q[3] - 0.4)) return;
     const n = D.nearest(x, v, 16);
     let yaw = r ? 0 : PI / 2;
     if (n && !(x > 38 && x < 108 && abs(v) < 9)) {

@@ -47,7 +47,7 @@ const HOST = [
     [
       'Good evening, Port City.',
       'Hello to everybody working nights at the terminal.',
-      'Send your tracks in. I listen to all of them.',
+      'Send your tracks in. I play one new one every night.',
     ],
   ],
   [
@@ -98,7 +98,7 @@ const HOST = [
     [
       'Buenas tardes, Savannah.',
       'This one goes out to the kitchen crew.',
-      'There’s dancing Saturday on Norwood, starting at eight.',
+      'Dancing Saturday on Norwood, starting at eight. Wear shoes you can turn in.',
     ],
   ],
   [

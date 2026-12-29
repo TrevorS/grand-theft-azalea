@@ -31,6 +31,13 @@ const ZN = 780,
 const CL = { SERVICE: 0, TERT: 4, SEC: 6, PRIM: 8, TRUNK: 10, MOTOR: 12 };
 
 // ---------------------------------------------------------------- street network, joined to the one downtown
+// who lettered a sign: most are plain, some lean, and about one in five got the brush
+const hand = (t) => {
+  let h = 0;
+  for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 997;
+  const k = t ? h % 5 : 1;
+  return (z) => (k === 0 ? `400 ${z}px Shrikhand, serif` : `${k === 3 ? 'italic ' : ''}800 ${z}px Overpass, sans-serif`);
+};
 export function joinNet(D, J) {
   const ns = b64(J.n, Int32Array),
     em = b64(J.e, Int32Array),
@@ -1798,8 +1805,9 @@ class Tile {
         X.textAlign = 'center';
         X.textBaseline = 'middle';
         let fs = 40;
-        X.font = `800 ${fs}px Overpass, sans-serif`;
-        while (X.measureText(t).width > 470 && fs > 16) X.font = `800 ${--fs}px Overpass, sans-serif`;
+        const face = hand(t);
+        X.font = face(fs);
+        while (X.measureText(t).width > 470 && fs > 16) X.font = face(--fs);
         X.fillText(t, x + 256, y + 34);
         const hs = min(1.25, h1 - h0 - 0.1),
           wd = min(bb - a, hs * 8),
@@ -2488,9 +2496,10 @@ class Tile {
         big = L.length > 1 && /^\d+$/.test(L[1]);
       const put = (s, yy, h) => {
         let fs = h;
-        X.font = `800 ${fs}px Overpass, sans-serif`;
+        const face = big ? hand('') : hand(t);
+        X.font = face(fs);
         const w = X.measureText(s).width;
-        if (w > cw - 34) X.font = `800 ${(fs *= (cw - 34) / w)}px Overpass, sans-serif`;
+        if (w > cw - 34) X.font = face((fs *= (cw - 34) / w));
         X.fillText(s, 0, yy + fs * 0.06);
       };
       if (big) {

@@ -1,4 +1,5 @@
 // The Peach: a phone that does things. Rides, stays, a crab who knows the city, planes, the night sky, music, money and messages.
+import { HUES } from './music.js';
 import { rumble } from './feel.js';
 import { SPOTS } from './trips.js';
 const { min, max, hypot, round, floor, random, abs, PI, atan2, sin, cos } = Math,
@@ -12,14 +13,14 @@ const APPS = [
   [
     'ride',
     'Goober',
-    '#1b1b1f,#3a3a42',
+    '#ffcb3d,#ffb02e',
     '<path d="M17 9c-6 0-9 5-8 10 .6 3 2 4 2 6s-3 5-1 10c2 4.500 8 6 13 3 4-2.400 5-6 5-9 0-2-1-4 0-7 1-3 1.500-7-2-10-2.500-2-6-3-9-3Z" fill="#e9b765"/><path d="M13 17l4 3m4-6-2 5m-6 12 5-2m5 6-2-5m5-13-4 2" stroke="#b07f34" stroke-width="2" stroke-linecap="round"/><path d="M33 20l8 5-8 5Z" fill="#fff"/>',
   ],
   [
     'stay',
     'Y’allBnB',
-    '#d8434f,#f08a5d',
-    '<path d="M8 25 24 11l16 14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 25v13h24V25" fill="#fff" opacity=".95"/><path d="M24 35c-7-5-6-10-2.500-10 1.500 0 2.500 1.500 2.500 1.500S25 25 26.500 25C30 25 31 30 24 35Z" fill="#d8434f"/>',
+    '#bfe6e0,#7cc6bf',
+    '<path d="M8 25 24 11l16 14" fill="none" stroke="#0f3b3e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 25v13h24V25" fill="#fff"/><path d="M24 35c-7-5-6-10-2.500-10 1.500 0 2.500 1.500 2.500 1.500S25 25 26.500 25C30 25 31 30 24 35Z" fill="#d8434f"/>',
   ],
   [
     'crab',
@@ -113,18 +114,18 @@ const T = '\uFE0E',
   PGL = { Sun: '☉', Moon: '☽', Mercury: '☿', Venus: '♀', Mars: '♂', Jupiter: '♃', Saturn: '♄', Rising: '↑' },
   // what the Moon stirs up in each house, counted from your sign
   HOUSE = [
-    'A good day to be seen out. Take the walk down Bull Street.',
-    'Check your balance before you book anything.',
-    'A relative calls. Pick up, it’s good news.',
-    'Stay close to home. Something in the kitchen needs fixing.',
-    'Good for a date. Pick somewhere with a table outside.',
-    'Do the errand you’ve been putting off. It takes twenty minutes.',
-    'Someone wants to make up. Let them go first.',
-    'An old bill or an old friend turns up. Deal with it today.',
-    'Good for a trip. Leave early and take the causeway.',
-    'Work notices you. Drive carefully on the way in.',
-    'Friends have a plan for tonight. Say yes.',
-    'Go to bed early. Nothing tonight is worth staying up for.',
+    'Wear the good shirt and walk down Bull Street. Somebody will notice.',
+    'Your cousin wants to split a boat. Do not split a boat.',
+    'Your aunt’s going to call. Answer, it’s good news for once.',
+    'The sink is trying to tell you something. Stay home and listen.',
+    'Get the table outside. Bring bug spray and don’t mention it.',
+    'The tag office is empty today. Go now.',
+    'Somebody owes you an apology and a casserole dish.',
+    'A parking ticket from 2019 finds you. Pay it and move on.',
+    'Go to Tybee before nine or don’t go at all.',
+    'Your boss saw you at the parade. Your boss was also at the parade.',
+    'There’s a cooler in somebody’s truck with your name on it.',
+    'Go to bed. The music on Congress Street will be there tomorrow.',
   ],
   VEN = [
     'bold',
@@ -201,36 +202,108 @@ const WALLS = [
 ];
 // places to rent: name, near where, area, a line, dollars a night, beds, colour of the picture
 export const STAYS = [
-  ['The Piano Parlor', 30, 40, 'Monterey Square', '1850s row house with a walled garden.', 214, 3, '#7c3a2e'],
-  ['Moss & Iron', 215, 262, 'Lafayette Square', 'Parlor floor with an iron balcony over the square.', 189, 2, '#cdb48c'],
-  ['West Jones Garden Flat', -90, 130, 'Near Pulaski Square', 'Garden level with its own door on the lane.', 176, 2, '#6d7f63'],
-  ['Forsyth Front Row', 118, -180, 'Forsyth Park', 'Faces the park. Two minutes’ walk to the fountain.', 240, 4, '#e2d6bd'],
-  ['Sailmaker’s Rest', 190, 700, 'Oglethorpe Square', 'One room, exposed beams, new bathroom.', 165, 1, '#8c8f96'],
-  ['The Painted Victorian', -110, -560, 'Below the park', 'Whole house with a wraparound porch.', 142, 3, '#5b7fa3'],
-  ['Ardsley Bungalow', 760, -2860, 'Ardsley Park', '1920s bungalow, screened porch, off-street parking.', 128, 2, '#4f7a5c'],
-  ['Little Place in Sandfly', 4700, -8480, 'Sandfly', 'Small house near the marina and the barbecue place.', 98, 2, '#c48a4a'],
   [
-    'Bluff Drive Hideout',
-    6374,
-    -8742,
-    'Isle of Hope',
-    'On the bluff, with a view of the river from the porch.',
-    260,
+    'The Piano Parlor',
+    30,
+    40,
+    'Monterey Square',
+    '1850s row house. The piano’s in tune and the neighbors have asked about it.',
+    214,
     3,
-    '#d9d2c0',
+    '#7c3a2e',
   ],
-  ['Back River Cottage', 24499, -1818, 'Tybee Island', 'Two blocks from the beach. Parking for two cars.', 232, 3, '#63b0b5'],
+  [
+    'Moss & Iron',
+    215,
+    262,
+    'Lafayette Square',
+    'Parlor floor with an iron balcony over the square. Good for St. Patrick’s Day.',
+    189,
+    2,
+    '#cdb48c',
+  ],
+  [
+    'West Jones Garden Flat',
+    -90,
+    130,
+    'Near Pulaski Square',
+    'Garden level, with its own door on the lane and a cat who isn’t ours.',
+    176,
+    2,
+    '#6d7f63',
+  ],
+  [
+    'Forsyth Front Row',
+    118,
+    -180,
+    'Forsyth Park',
+    'Faces the park. You can hear the fountain with the windows open.',
+    240,
+    4,
+    '#e2d6bd',
+  ],
+  [
+    'Sailmaker’s Rest',
+    190,
+    700,
+    'Oglethorpe Square',
+    'One room under the roof. Low beams, so mind your head.',
+    165,
+    1,
+    '#8c8f96',
+  ],
+  [
+    'The Painted Victorian',
+    -110,
+    -560,
+    'Below the park',
+    'The whole house, porch on three sides, and it’s pink.',
+    142,
+    3,
+    '#5b7fa3',
+  ],
+  [
+    'Ardsley Bungalow',
+    760,
+    -2860,
+    'Ardsley Park',
+    '1920s bungalow with a screened porch. You’ll want the screens.',
+    128,
+    2,
+    '#4f7a5c',
+  ],
+  [
+    'Little Place in Sandfly',
+    4700,
+    -8480,
+    'Sandfly',
+    'Two bedrooms, close enough to smell the barbecue place.',
+    98,
+    2,
+    '#c48a4a',
+  ],
+  ['Bluff Drive Hideout', 6374, -8742, 'Isle of Hope', 'On the bluff. The porch swing faces the river.', 260, 3, '#d9d2c0'],
+  [
+    'Back River Cottage',
+    24499,
+    -1818,
+    'Tybee Island',
+    'Two blocks from the beach, and it has parking, which is the whole reason to book it.',
+    232,
+    3,
+    '#63b0b5',
+  ],
   [
     'North End Cottage',
     23868,
     1405,
     'Tybee, north end',
-    'Next to the lighthouse. Blackout curtains included.',
+    'Next door to the lighthouse. Blackout curtains included.',
     205,
     2,
     '#e07a5f',
   ],
-  ['Layover Lodge', -11951, 2580, 'By the airport', 'Room by the airport with an early checkout.', 88, 1, '#8a96a3'],
+  ['Layover Lodge', -11951, 2580, 'By the airport', 'A bed near the airport. Coffee’s on at four.', 88, 1, '#8a96a3'],
 ];
 export function phone(X) {
   const { $, P, st, D, snd, toast, hh, TR, V } = X,
@@ -506,7 +579,7 @@ export function phone(X) {
         h +
         (TR.online
           ? `<div class="look"><i></i><b>Looking for riders</b><span>Your phone will buzz when there’s a ride.</span></div>${bt('off', 'Go offline', 'sub')}`
-          : `<p>Pick people up and take them where they’re going. Drive smoothly for a better tip.</p><div class="two"><div><b>${TR.n}</b>rides today</div><div><b>${usd(TR.cash)}</b>earned</div></div>${bt('on', 'Go online', 'pri')}`)
+          : `<p>Pick people up, take them where they’re going, and go easy on the bricks. Smooth rides tip better.</p><div class="two"><div><b>${TR.n}</b>rides today</div><div><b>${usd(TR.cash)}</b>earned</div></div>${bt('on', 'Go online', 'pri')}`)
       );
     },
     stay() {
@@ -519,7 +592,7 @@ export function phone(X) {
           `<div class="hero">${front(s[7], S.see)}</div><h3>${esc(s[0])}</h3><p class="dim">${esc(s[3])}, ${s[6]} bed${s[6] > 1 ? 's' : ''}, ★ ${(4.6 + ((S.see * 7) % 4) / 10).toFixed(1)}</p><p>${esc(s[4])}</p>` +
           (b
             ? `${S.in === S.see ? bt('zz:8', 'Sleep till morning', 'pri') + bt('zz:19', 'Nap till evening', 'sub') + bt('fit', 'Change clothes', 'sub') : bt('nav:' + S.see, `Take me there, ${(m / 1609).toFixed(1)} mi`, 'pri') + '<p class="dim">The door code is under the mat. Press F at the front door.</p>'}${bt('co', 'Check out', 'sub')}`
-            : `<strong>${usd(s[5])} <span>a night</span></strong>${S.cash >= s[5] ? bt('bk', 'Book it', 'pri') : '<p>You don’t have enough for this one. Goober rides pay cash.</p>'}`)
+            : `<strong>$${s[5]} <span>a night</span></strong>${S.cash >= s[5] ? bt('bk', 'Book it', 'pri') : '<p>You don’t have enough for this one. Goober rides pay cash.</p>'}`)
         );
       }
       const L = STAYS.map((s, i) => [s, i, hypot(s[1] - P.x, s[2] + P.z)]).sort(
@@ -527,7 +600,7 @@ export function phone(X) {
       );
       return (
         head('Y’allBnB') +
-        `<div class="st">${L.map(([s, i, d]) => `<button data-a="see:${i}">${front(s[7], i)}<b>${esc(s[0])}</b><span>${esc(s[3])}, ${(d / 1609).toFixed(1)} mi</span><u>${S.book.includes(i) ? 'Yours tonight' : usd(s[5]) + ' a night'}</u></button>`).join('')}</div>`
+        `<div class="st">${L.map(([s, i, d]) => `<button data-a="see:${i}">${front(s[7], i)}<b>${esc(s[0])}</b><span>${esc(s[3])}${d > 80 ? `, ${(d / 1609).toFixed(1)} mi` : ''}</span><u>${S.book.includes(i) ? 'Yours tonight' : '$' + s[5] + ' a night'}</u></button>`).join('')}</div>`
       );
     },
     crab: () =>
@@ -547,11 +620,14 @@ export function phone(X) {
     },
     maps: () =>
       head('Maps') +
-      `<ul class="ls">${Object.entries(SPOTS)
+      `<canvas id="phM" width="600" height="420" aria-label="Map around you"></canvas><ul class="ls">${Object.entries(SPOTS)
         .map(([k, q]) => [k, q[0], hypot(q[1] - P.x, q[2] + P.z)])
         .filter((q) => !/^An? /.test(q[1]))
         .sort((a, b) => a[2] - b[2])
-        .map(([k, n, d]) => `<li>${bt('mp:' + k, `<b>${n}</b><span>${(d / 1609).toFixed(1)} mi</span>`)}</li>`)
+        .map(
+          ([k, n, d]) =>
+            `<li>${bt('mp:' + k, `<b>${n}</b><span>${d > 80 ? (d / 1609).toFixed(1) + ' mi' : 'You’re here'}</span>`)}</li>`,
+        )
         .join('')}</ul>${bt('find', 'Search every street', 'sub')}`,
     msg() {
       if (S.th) {
@@ -573,7 +649,13 @@ export function phone(X) {
       const [cur, L, song] = X.radio();
       return (
         head('Radio') +
-        `<div class="np"><b>${esc(song || 'Radio off')}</b><span>${esc(cur >= 0 ? L[cur] : 'Pick a station')}</span></div><ul class="ls">${L.map((n, i) => `<li>${bt('st:' + i, `<b>${i === cur ? '♪ ' : ''}${esc(n.split(', ')[0])}</b><span>${esc(n.split(', ')[1] || '')}</span>`)}</li>`).join('')}</ul>${P.car ? '' : '<p class="dim">Plays in the car, or through earbuds when you’re walking.</p>'}`
+        `<div class="np" style="--c:${HUES[max(0, cur)]}"><b>${esc(cur > 0 ? L[cur].split(', ')[0] : 'Radio off')}</b><span>${esc(cur > 0 ? song || L[cur].split(', ')[1] : 'Pick a station')}</span></div><ul class="ls">${L.map(
+          (n, i) => {
+            const [a, g] = n.split(', '),
+              [, w, f] = a.match(/^(.*?) ([\d.]+)$/) || [0, a, ''];
+            return `<li style="--c:${HUES[i]}" class="${i === cur ? 'on' : ''}">${bt('st:' + i, `<b>${esc(w)}</b><span>${esc(g || 'Just the street')}</span><u>${f}</u>`)}</li>`;
+          },
+        ).join('')}</ul>${P.car ? '' : '<p class="dim">Plays in the car, or through earbuds when you’re walking.</p>'}`
       );
     },
     sky: () => {
@@ -660,7 +742,7 @@ export function phone(X) {
     if (me == null || S.sub === 'pick')
       return (
         head('Stargrits') +
-        `<p>Horoscopes worked out from where the planets really are. When’s your birthday?</p><div class="zg">${SIGN.map(([n, g, d], i) => `<button data-a="zs:${i}" class="${i === me ? 'on' : ''}"><i>${g + T}</i><b>${n}</b><span>${d}</span></button>`).join('')}</div>`
+        `<p>When’s your birthday?</p><div class="zg">${SIGN.map(([n, g, d], i) => `<button data-a="zs:${i}" class="${i === me ? 'on' : ''}"><i>${g + T}</i><b>${n}</b><span>${d}</span></button>`).join('')}</div>`
       );
     const Z = X.zodiac(),
       g = Object.fromEntries(Z.map((q) => [q[0], q])),
@@ -683,19 +765,19 @@ export function phone(X) {
         : '<p>No planets are in retrograde today.</p>') +
       `<dl><dt>Lucky square</dt><dd>${l.sq}</dd><dt>Lucky hour</dt><dd>${hh(l.hr)}</dd><dt>Lucky station</dt><dd>${esc(X.radio()[1][l.st].split(', ')[0])}</dd><dt>Avoid</dt><dd>${l.av}</dd></dl>${bt('zq', S.lk === l.day ? 'Found today' : 'Take me to my lucky square', 'pri')}${bt('zr', 'Play my station', 'sub')}${bt('sub:duo', 'Compare two signs', 'sub')}` +
       wheel(Z, me) +
-      `<ul class="ls">${Z.map(([n, lon, r]) => `<li><b>${PGL[n] + T} ${n === 'Rising' ? 'Rising now' : n}</b><u>${dg(lon)}${r ? ', backward' : ''}</u></li>`).join('')}</ul><p class="dim">Positions worked out from the planets’ orbits for ${X.date()}, ${hh(st.hour)}. The advice is made up.</p>`
+      `<ul class="ls">${Z.map(([n, lon, r]) => `<li><b>${PGL[n] + T} ${n === 'Rising' ? 'Rising now' : n}</b><u>${dg(lon)}${r ? ', backward' : ''}</u></li>`).join('')}</ul><p class="dim">Planet positions for ${X.date()}, ${hh(st.hour)}. The advice is ours.</p>`
     );
   };
   function duo(a, b) {
     const d = min((a - b + 12) % 12, (b - a + 12) % 12),
       W = [
-        ['Same sign', 'You think alike. One of you should handle the money.'],
-        ['Next-door neighbors', 'You’re polite with each other. It takes a while to get past that.'],
-        ['Easy company', 'You get along without trying.'],
-        ['Friction', 'You argue about directions. You also make up fast.'],
-        ['A natural fit', 'You want the same things at the same time.'],
-        ['Hard to explain', 'Your friends don’t get it. Neither do your calendars.'],
-        ['Opposites', 'You disagree on most things and call each other every day.'],
+        ['Same sign', 'You think alike. One of you has to learn to cook.'],
+        ['Next-door neighbors', 'Very polite. Give it until the second hurricane.'],
+        ['Easy company', 'You can sit on a porch for two hours and say nothing.'],
+        ['Friction', 'You argue about which way to take Waters.'],
+        ['A natural fit', 'You both order the shrimp.'],
+        ['Hard to explain', 'Nobody’s family gets it. The dog does.'],
+        ['Opposites', 'You disagree about everything and talk every day.'],
       ][d];
     return `<div class="du"><i>${SIGN[a][1] + T}</i><i>${SIGN[b][1] + T}</i></div><h3>${SIGN[a][0]} and ${SIGN[b][0]}</h3><p class="big">${W[0]}</p><p>${W[1]}</p>${bt('zd:', 'Try somebody else', 'sub')}`;
   }
@@ -743,6 +825,7 @@ export function phone(X) {
     $('phT').textContent = clock();
     scr.scrollTop = a === S.was ? keep : 0;
     S.was = a;
+    if (a === 'maps') X.mapTo($('phM'));
     if (a === 'crab') {
       const c = $('phC');
       c.scrollTop = c.scrollHeight;
@@ -769,7 +852,7 @@ export function phone(X) {
   const FACT = [
     'Savannah laid out twenty-four squares. Twenty-two are left.',
     'There’s been a light on Tybee since 1736. The bottom sixty feet of this one date from 1773.',
-    'Spanish moss is related to the pineapple.',
+    'Spanish moss isn’t Spanish and isn’t moss. Its closest famous cousin is the pineapple.',
     'The bench in Forrest Gump was a prop. It’s in the history museum now.',
     'In 1862, rifled cannon broke through Fort Pulaski’s walls in about thirty hours.',
     'I’m a blue crab. The Latin name, Callinectes, means beautiful swimmer.',
@@ -880,7 +963,7 @@ export function phone(X) {
     }
     if (has('who are you', 'what are you', 'claude', 'your name', 'are you real', 'ai'))
       return [
-        'I’m Clawd, a crab in a phone in a game. I run on a short list of rules, so I only know a few things.',
+        'I’m Clawd, a crab in a phone in a game. I know the squares, the tides and where to park.',
         ['Tell me something true', 'What’s near me?'],
       ];
     if (has('fact', 'true', 'history', 'tell me')) return [pick(FACT), ['Another one, tell me', 'What’s near me?']];

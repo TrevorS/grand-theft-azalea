@@ -47,7 +47,7 @@ export function southPlaces(POI) {
     -7560,
     60,
     'Oglethorpe Mall',
-    'A single-story mall from 1969, still trading. You can walk in from the parking lot.',
+    'One floor, open since 1969. You can walk in from the parking lot.',
     'DeadMalls.com for the date; OpenStreetMap and laser survey for the shape',
   );
   L(
@@ -55,7 +55,7 @@ export function southPlaces(POI) {
     -7690,
     40,
     'Truman Parkway',
-    'First planned as the Casey Canal Parkway and renamed after President Truman died in 1972. The last stretch, over the Vernon River marsh to Abercorn Street, opened on March 14, 2014. The bridges here follow the laser survey.',
+    'First planned as the Casey Canal Parkway and renamed after President Truman died in 1972. The last stretch, over the Vernon River marsh to Abercorn Street, opened on March 14, 2014.',
     'AARoads; Construction Equipment Guide; Wikipedia; USGS laser survey',
   );
   L(
@@ -87,7 +87,7 @@ export function southPlaces(POI) {
     -11700,
     40,
     'Armstrong Campus',
-    'Armstrong began in 1935 in the Armstrong mansion on Forsyth Park, which you can visit on the old map. The college moved to these 250 acres in January 1966 and joined Georgia Southern University in 2018.',
+    'Armstrong began in 1935 in the Armstrong mansion at the north end of Forsyth Park. The college moved to these 250 acres in January 1966 and joined Georgia Southern University in 2018.',
     'New Georgia Encyclopedia; Georgia Southern University',
   );
   L(

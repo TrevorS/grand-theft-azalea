@@ -1,6 +1,6 @@
 // Keeps the game on the phone once it has been played. Code always comes fresh when there is a connection, because the
 // files only work together. Maps, pictures and models come from the phone, and are thrown away when DATA changes.
-const DATA = 'azalea-data-d23ac6579d',
+const DATA = 'azalea-data-e6c0169ab0',
   CODE = 'azalea-code',
   BIG = /\/(data|img|m|cast|in|title|icons)\//;
 self.addEventListener('install', () => self.skipWaiting());

@@ -1880,14 +1880,14 @@ export function places(D) {
     [-110, 1216],
     11,
     'The river and its tide',
-    'The water here rises and falls about seven feet, twice a day. Its level follows six terms of NOAA’s tide tables for Fort Pulaski, worked out for the 15th of the month you pick. The big ships take the line a real one took on March 17, 2023, at about its speed.',
+    'The water here rises and falls about seven feet, twice a day. Ships headed for the port pass close enough to read the names on the hull.',
     'NOAA CO-OPS station 8670870; MarineCadastre ship positions',
   );
   L(
     [-250, 1238],
     11,
     'Talmadge Memorial Bridge',
-    'Finished in 1991, with a main span of 1,100 feet and 185 feet of clearance for ships. The deck, both pairs of towers and the lines of the cables were read from the laser survey. Take Oglethorpe Avenue west to drive over it.',
+    'Finished in 1991, with a main span of 1,100 feet and 185 feet of clearance for ships. Take Oglethorpe Avenue west to drive over it.',
     'USGS laser survey 2018-19; Structurae',
   );
   L(
@@ -1929,7 +1929,7 @@ export function places(D) {
     [-22, 630],
     11,
     'Independent Presbyterian Church',
-    'The first church burned in 1889 and was rebuilt to the old design. The steeple is 207 feet tall in the laser survey.',
+    'The first church burned in 1889 and was rebuilt to the old design. The steeple is 207 feet tall.',
     'USGS laser survey; National Register',
   );
   L(

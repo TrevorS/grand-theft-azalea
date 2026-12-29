@@ -1,6 +1,6 @@
 # Grand Theft Azalea: Savannah
 
-![Title screen: the riverfront at sunset, framed by azaleas and Spanish moss](docs/title.jpg)
+![Title screen: a wedding by the Forsyth fountain at sunset, with a hurricane coming](docs/title.jpg)
 
 Savannah, Georgia and the rest of Chatham County, in a browser tab. You can walk it, drive it, fly over it or let the car do the work. The map runs from River Street and the squares to the Southside, Sandfly and Isle of Hope, and out to Tybee Island, Pooler, the port and the airport. Streets, buildings, trees and hills come from maps, aerial photos and laser surveys.
 
@@ -29,6 +29,7 @@ It is a parody with no violence in it. People step out of the way, and nobody ge
 | V | Change the camera |
 | X | Launch or land the drone |
 | J | Read about a place, or join in |
+| Esc | Pause: map, city guide, light and weather, sound, controls |
 | B | City guide: events and photos |
 | R, G | Radio (eleven stations), horn |
 | H | Hide everything on screen |
@@ -74,6 +75,7 @@ Then go to http://localhost:8000. three.js loads from a CDN, so you need to be o
 | Path | Holds |
 | --- | --- |
 | `src/app.js` | Start-up, the main loop, the interface |
+| `src/look.js` | The colours everything uses |
 | `src/touch.js`, `src/feel.js` | Touch controls, tilt, shake, and rumble |
 | `src/lean.js`, `m/` | The smaller version for phones: half-size pictures and trees grown ahead of time |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Home Screen app and offline play |

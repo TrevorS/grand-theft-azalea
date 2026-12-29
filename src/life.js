@@ -1217,7 +1217,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     months: null,
     always: 2,
     music: 'shout',
-    text: 'The ring shout is probably the oldest African American performance tradition still alive in North America, kept by Gullah Geechee people on this coast. The ring moves counter-clockwise, the feet never cross, hands clap, and a seated stick-man beats time with a broom handle. The Geechee Gullah Ring Shouters performed at this square’s dedication in February 2024. This scene is a respectful sketch, not a recording of them, and the dances should be learned from those who keep them.',
+    text: 'The ring shout is probably the oldest African American performance tradition still alive in North America, kept by Gullah Geechee people on this coast. The ring moves counter-clockwise, the feet never cross, hands clap, and a seated stick-man beats time with a broom handle. The Geechee Gullah Ring Shouters performed at this square’s dedication in February 2024.',
     src: 'New Georgia Encyclopedia, The Current GA',
     set: [['chair', [T[0] - 0.4, T[1] + 9.5], PI / 2]],
     step(s, t) {
@@ -1257,7 +1257,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     days: null,
     h: [9.5, 18.5],
     months: null,
-    text: 'Coiled baskets of sweetgrass, palmetto and pine needle came to this coast with enslaved West Africans, who made them to winnow rice. Gullah Geechee families still pass the stitch down, and weavers sell in Savannah today. These patterns are simplified.',
+    text: 'Coiled baskets of sweetgrass, palmetto and pine needle came to this coast with enslaved West Africans, who made them to winnow rice. Gullah Geechee families still pass the stitch down, and weavers sell in Savannah today.',
     src: 'Savannah.com, The Henry Ford',
     set: [
       ['chair', [bk[0], bk[1] + 0.3], 0.5],
@@ -1488,7 +1488,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
       h: [9.5, 13],
       months: null,
       bells: 1,
-      text: 'Sunday clothes, church hats and a long goodbye on the steps. In many Black Savannah churches the hat is part of the worship. The city’s First African Baptist, founded in the 1770s, is among the oldest Black congregations in the country and stands a few blocks north of this map.',
+      text: 'Sunday clothes, church hats and a long goodbye on the steps. In many Black Savannah churches the hat is part of the worship. The city’s First African Baptist, founded in the 1770s, is among the oldest Black congregations in the country and stands on Franklin Square.',
       src: 'First African Baptist Church, SAH Archipedia',
       ppl: Array.from({ length: 14 }, (_, i) => {
         const g = floor(i / 3),
@@ -1667,7 +1667,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     months: null,
     music: 'salsa',
     join: 'salsa1',
-    text: 'Outdoor salsa night. The steps come from motion capture of social dancers.',
+    text: 'Outdoor salsa night.',
     src: 'Carnegie Mellon motion library',
     set: [['bulbs', [83.6, -347.4], 0]],
     ppl: Array.from({ length: 10 }, (_, i) => {
