@@ -10,3 +10,6 @@ tools/south/*.json
 tools/south/naip/
 tools/art/frames/
 _t.html
+# only for a private copy
+data/extra.json
+data/survey.json

@@ -132,6 +132,7 @@ Then go to http://localhost:8000. three.js loads from a CDN, so you need to be o
 | `data/` | Map data, ready for the game |
 | `data/county.*`, `data/stars.json` | The wider county and the star catalog |
 | `planes/`, `tools/planes/` | Plane models and sounds with [their own license](planes/README.md), and the scripts that packed them |
+| `tools/downtown/` | How `data/block.json` got its addresses, names, years and parcel lines |
 | `tools/ground/` | `lots.py` lays out the grass strips, sidewalks and yards on each downtown block |
 | `tools/south/` | The scripts that made `data/so` from public downloads |
 | `tools/phone/` | `grow.py` remakes `m/`. Run `stamp.py` after changing any map, picture or model, so installed copies fetch it |

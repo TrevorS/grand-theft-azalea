@@ -14,6 +14,8 @@
 | City of Savannah tree list, street lights, storm drains and parks, through [SAGIS](https://www.sagis.org) | Downtown only | Marked by the city for public use or download |
 | Chatham County pavement outlines, 2008, through SAGIS | Downtown street and lane edges | The layer states no terms |
 | Chatham County pavement, building footprints, parcel lines and building facts, and speed limits, through SAGIS | Southside roads, lots, fences, and the age, size and outside walls of houses | The layers state no terms. |
+| Chatham County parcel digest 2025, through SAGIS | Downtown street addresses, years built and parcel lines | The layers state no terms. Owner fields were never downloaded |
+| [Historic American Buildings Survey](https://www.loc.gov/pictures/collection/hh/), Library of Congress, through the [Digital Library of Georgia](https://dlg.usg.edu) | Names, dates and architects of historic buildings downtown | No known restrictions |
 | Chatham County building footprints and year built, through SAGIS | Buildings outside the old map | The layers state no terms |
 | [USA Structures](https://gis-fema.hub.arcgis.com/pages/usa-structures) (FEMA, Oak Ridge National Laboratory) | Buildings, their use and height, outside the old map | US public domain |
 | [Microsoft US building footprints](https://github.com/microsoft/USBuildingFootprints) | Buildings and heights outside the old map | ODbL 1.0 |
@@ -27,7 +29,16 @@
 
 ### Left out on purpose
 
-The city's address points, historic building outlines and bus stops need a data-sharing agreement, and the 1960s survey cards need permission. None of them are in this repository, and neither are owner names, mailing addresses or sale prices. Downtown house numbers come from OpenStreetMap and Overture. Story counts come from, or were checked against, laser height. County parcel lines helped decide where some attached row houses divide, but the lines are not included.
+The city's address points, historic building outlines with their dates, and bus stops need a data-sharing agreement, and photographs from the 1960s survey cards need permission. None of them are in this repository. Neither are owner names, mailing addresses or sale prices.
+
+What stands in for them:
+
+- Addresses come from OpenStreetMap, Overture and the county's parcel digest.
+- Years come from the federal survey or the county digest. For about half the buildings neither has one, so the Years slider uses the middle of the nearest neighbors' years. Those guesses are never shown on a building's card.
+- The notes on 57 buildings around Monterey Square were written for this project from facts on the survey cards.
+- Story counts come from, or were checked against, laser height.
+
+A private copy can carry the restricted files as `data/extra.json` and `data/survey.json`. The game loads them only when the page sets `globalThis.EXTRA = 1`.
 
 If you look after one of these sources and something here should change, please open an issue.
 

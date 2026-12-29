@@ -1,7 +1,14 @@
 // The card for a building, tree, drain or place.
 const $ = (i) => document.getElementById(i),
   esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// survey photographs, in a private copy that has them, come in one file the first time a card wants one
+let PIX = null;
+const pics = () => (PIX ||= fetch('data/survey.json').then((r) => r.json()));
 export function records({ D, S, T, U, st, key }) {
+  const pic = (id) =>
+    D.pix?.[id]
+      ? `<figure data-pic="${id}"><img alt="${esc(D.pix[id][0])}" /><figcaption>${esc(D.pix[id][1])}</figcaption></figure>`
+      : '';
   const row = (k, v) => (v || v === 0 ? `<span>${k}</span><b>${esc(v)}</b>` : '');
   function card(sel) {
     const C = $('card'),
@@ -11,12 +18,12 @@ export function records({ D, S, T, U, st, key }) {
       const b = sel.b,
         j = b.j,
         i = b.i,
-        built = String(b.cr || b.cy || j.hist?.y || j.parcel?.y || '').replace(/ ?\(.*/, ''),
-        fl = b.card && b.id !== 'whit400' ? b.fl : j.hist?.s || b.fl,
+        built = String(b.cr || b.cy || b.yx || j.parcel?.y || '').replace(/ ?\(.*/, ''),
+        fl = b.fl,
         k = key(),
         dr = k && S[k].door[i],
         now = dr ? dr[Math.max(0, Math.min(9, Math.floor((st.min / 3 - 1) / 3)))] : 0;
-      h = `<h2>${esc(b.name)}</h2>${b.card && b.photo !== 0 ? `<img src="img/c${b.card}.jpg" alt="${esc(b.name)} in the 1960s"><p class="cap">In the 1960s</p>` : ''}${b.note ? `<p>${esc(b.note)}</p>` : ''}${b.by ? `<p><b>${esc(b.by)}</b></p>` : ''}
+      h = `<h2>${esc(b.name)}</h2>${pic(b.id)}${b.note ? `<p>${esc(b.note)}</p>` : ''}${b.by ? `<p><b>${esc(b.by)}</b></p>` : ''}${b.habs ? `<p><a href="https://www.loc.gov/item/${b.habs}/" target="_blank" rel="noopener">Drawings and photos at the Library of Congress</a></p>` : ''}
     <div class="f">${row('Built', built)}${row('Stories', fl)}${row('Height', j.laser.h ? j.laser.h + ' m' : '')}${row('Address', j.addr.join(', '))}${row('Here now', j.place.join(', '))}${j.tree.length ? row('Nearest tree', j.tree[0]) : ''}${dr ? row('Water at the door', now + ' cm') : ''}</div>`;
       U.uSel.value = i;
     } else {
@@ -24,6 +31,11 @@ export function records({ D, S, T, U, st, key }) {
       h = sel.html;
     }
     C.innerHTML = x + h;
+    const f = C.querySelector('[data-pic]');
+    if (f)
+      pics()
+        .then((P) => (P[f.dataset.pic] ? (f.firstChild.src = P[f.dataset.pic]) : f.remove()))
+        .catch(() => f.remove());
     C.hidden = false;
     $('x').onclick = close;
     if (st.sel !== sel) C.scrollTop = 0;
@@ -42,7 +54,7 @@ export function records({ D, S, T, U, st, key }) {
   const ghostCard = () => {
     const g = D.ghost;
     return {
-      html: `<h2>${esc(g.name)}, lost</h2>${D.public ? '' : '<img src="img/c133.jpg" alt="20 East Gaston Street in 1962">'}<p>${esc(g.note)}</p>`,
+      html: `<h2>${esc(g.name)}, lost</h2>${pic(g.id)}<p>${esc(g.note)}</p>`,
     };
   };
 

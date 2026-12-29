@@ -165,7 +165,8 @@ let SO,
   walk;
 const boxes = [],
   snd = sound(),
-  yearOf = (b) => b.j.hist?.y || b.j.parcel?.y || 0;
+  // the year on record, or for the slider alone, a guess from the neighbors
+  yearOf = (b) => +(/1[789]\d\d/.exec(b.cr || b.cy || b.yx || '')?.[0] || b.j.parcel?.y || b.j.ye || 0);
 rumble.speaker(snd.hum);
 const P = {
   x: 33.5,
@@ -765,6 +766,15 @@ async function build() {
   let NJ;
   let CJ;
   [G, D, OUT, NJ, CJ] = await Promise.all([get('ground'), get('block'), get('outer'), get('so/net'), get('county_net')]);
+  if (globalThis.EXTRA) {
+    // a private copy can carry one more file: city survey years, outlines and photographs that can't be handed out
+    const e = await get('extra');
+    for (const b of D.b) if (e.y[b.id]) b.yx = e.y[b.id];
+    Object.assign((D.pix ||= {}), e.pix);
+    D.histo = e.histo;
+    D.addr = e.addr;
+  }
+  $('rawH').hidden = !D.histo.length;
   joinNet(D, NJ);
   joinCounty(D.all, CJ);
   D.J = NJ;
@@ -1024,7 +1034,6 @@ async function build() {
   rec = records({ D, S, T, U, st, key });
   say('Waiting for sunset', 95);
   await tick();
-  if (D.public) document.querySelector('[data-t=years]').remove();
   under();
   maps();
   southPlaces(POI);
@@ -1454,7 +1463,7 @@ function shadow(x, y, z, R) {
 const STORY = [
   [1820, 'Before the squares reached this far south.'],
   [1839, 'Lafayette Square and Madison Square are laid out around now.'],
-  [1847, 'Monterey Square is laid out. The city map dates its first house, on Jones Street, to this year.'],
+  [1847, 'Monterey Square is laid out. Houses go up on Jones Street first.'],
   [1852, 'Rows fill Taylor and Gordon Streets. Forsyth Park is taking shape to the south.'],
   [1858, 'The fountain arrives in Forsyth Park.'],
   [1861, 'War stops work on the Mercer and Hardee houses.'],
@@ -1478,7 +1487,9 @@ function years() {
   const n = D.b.filter((b, i) => target[i]).length;
   $('story').textContent =
     [...STORY].reverse().find((s) => s[0] <= y)[1] +
-    ` ${n.toLocaleString()} of today’s ${D.b.length.toLocaleString()} buildings were standing.`;
+    (y < 2026
+      ? ` About ${(Math.round(n / 10) * 10).toLocaleString()} of today’s ${D.b.length.toLocaleString()} buildings were standing.`
+      : '');
   gh.visible = y >= 1963;
   if (ready && y !== years.y) {
     clearTimeout(fieldT);

@@ -597,6 +597,9 @@
         padding: 8px 10px;
         border-radius: 8px;
       }
+      body:has(#dock:not([hidden]) .pane:not([hidden])) #raw {
+        bottom: 200px;
+      }
       #raw span::before {
         content: '';
         display: inline-block;
@@ -3074,8 +3077,8 @@
     <div id="raw" hidden>
       <span style="--c: #ff9e42">Laser: roof</span><span style="--c: #40bf61">Laser: tree or car</span
       ><span style="--c: #6b7a88">Laser: ground</span><span style="--c: #f2d25c">Tax parcel</span
-      ><span style="--c: #ff5fb0">Historic outline</span><span style="--c: #6fd6ff">Open map outline</span
-      ><span style="--c: #3f8cff">Storm drain</span>
+      ><span style="--c: #ff2f9a">Address</span><span id="rawH" style="--c: #ff5fb0">Historic outline</span
+      ><span style="--c: #6fd6ff">Open map outline</span><span style="--c: #3f8cff">Storm drain</span>
     </div>
     <div id="map" hidden role="dialog" aria-label="Map">
       <canvas aria-label="Map of the city. Tap a street or a place to pick it."></canvas>
@@ -3478,10 +3481,21 @@
         border-radius: 4px;
         background: #ddd;
       }
-      #card .cap {
-        font-size: 14px;
+      #card a {
+        color: var(--peach);
+        text-underline-offset: 3px;
+      }
+      #card figure {
+        margin: 0;
+      }
+      #card img:not([src]) {
+        aspect-ratio: 4/3;
+        background: #ffffff14;
+      }
+      #card figcaption {
+        font-size: 13px;
         color: var(--soft);
-        margin-top: -8px;
+        padding-top: 5px;
       }
       #x {
         position: sticky;
