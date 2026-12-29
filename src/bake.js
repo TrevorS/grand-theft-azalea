@@ -290,7 +290,7 @@ export function sprites(R, pre) {
     vertexShader:
       'in vec3 k;in vec2 t;out vec3 vk,vn;out vec2 vt;void main(){vk=k;vn=normal;vt=t;gl_Position=vec4(position.xy,-position.z*.9,1.);}',
     fragmentShader:
-      'precision highp float;in vec3 vk,vn;in vec2 vt;layout(location=0) out vec4 a;layout(location=1) out vec4 b;void main(){vec3 n=normalize(vn);if(n.z<0.)n=-n;float tn=vk.x;if(vk.y<.3){tn*=.82+.3*smoothstep(.1,.0,abs(vt.y))+.1*smoothstep(.35,.5,abs(fract(vt.x*6.-abs(vt.y)*.9)-.5));}else if(vk.y>.6)tn*=.7+.42*vt.x;a=vec4(clamp(tn,0.,1.),vk.y,vk.z,1.);b=vec4(n*.5+.5,1.);}',
+      'precision highp float;in vec3 vk,vn;in vec2 vt;layout(location=0) out vec4 a;layout(location=1) out vec4 b;void main(){vec3 n=normalize(vn);if(n.z<0.)n=-n;float tn=vk.x;if(vk.y<.3){tn*=.82+.3*(1.-smoothstep(.0,.1,abs(vt.y)))+.1*smoothstep(.35,.5,abs(fract(vt.x*6.-abs(vt.y)*.9)-.5));}else if(vk.y>.6)tn*=.7+.42*vt.x;a=vec4(clamp(tn,0.,1.),vk.y,vk.z,1.);b=vec4(n*.5+.5,1.);}',
   });
   const S = R.capabilities.maxTextureSize >= 4096 && !LITE ? 2048 : 1024,
     ms = new THREE.WebGLRenderTarget(S, S, { count: 2, samples: 4 }),

@@ -40,6 +40,8 @@ If you look after one of these sources and something here should change, please 
 | [Poly Haven](https://polyhaven.com) | Surface textures and furniture | CC0 |
 | [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu) | How people move | Free to use. The data was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217 |
 | The New York Public Library | Stereo photograph of the Pulaski Monument | No known restrictions |
+| [FlightGear c172p](https://github.com/c172p-team/c172p), [Citation-Bravo](https://github.com/FGMEMBERS/Citation-Bravo) and [CitationX](https://github.com/FGMEMBERS/CitationX) | The two planes, their cockpits and their sounds | GPL 2, for the files in `planes/` only. See [planes/README.md](planes/README.md) |
+| [JSBSim](https://github.com/JSBSim-Team/jsbsim) | Measured numbers for how a 172 flies | LGPL 2.1 |
 | [Shrikhand](https://github.com/jonpinhorn/shrikhand) and [Overpass](https://github.com/RedHatOfficial/Overpass) | Lettering | SIL Open Font License 1.1, texts in `title/` |
 
 The title art is original. It is drawn over the game's own pictures by `tools/art/title_art.py`.

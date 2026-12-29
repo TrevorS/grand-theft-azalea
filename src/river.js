@@ -335,7 +335,7 @@ function land(E, map) {
       vary(s);
       s.fragmentShader = s.fragmentShader.replace(
         '#include <map_fragment>',
-        '#include <map_fragment>\n{float d=distance(vW,cameraPosition),k=1.-smoothstep(30.,220.,d);vec3 c=diffuseColor.rgb;c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.35)*.5;float gn=smoothstep(.0,.05,c.g-max(c.r,c.b)+.012);float n=fb(vW.xz*.9)*.6+vm(vW.xz*7.)*.4;c*=mix(1.,.62+.76*n,k*(.5+.5*gn));c=mix(c,vec3(.12,.1,.07)*(.7+.6*n),smoothstep(-10.4,-11.6,vW.y)*.8);diffuseColor.rgb=c*(1.-.3*uWet);}',
+        '#include <map_fragment>\n{float d=distance(vW,cameraPosition),k=1.-smoothstep(30.,220.,d);vec3 c=diffuseColor.rgb;c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.35)*.5;float gn=smoothstep(.0,.05,c.g-max(c.r,c.b)+.012);float n=fb(vW.xz*.9)*.6+vm(vW.xz*7.)*.4;c*=mix(1.,.62+.76*n,k*(.5+.5*gn));c=mix(c,vec3(.12,.1,.07)*(.7+.6*n),(1.-smoothstep(-11.6,-10.4,vW.y))*.8);diffuseColor.rgb=c*(1.-.3*uWet);}',
       );
     }),
   );

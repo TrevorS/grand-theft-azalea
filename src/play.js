@@ -65,13 +65,13 @@ export function play({
       uniforms: { t: { value: 0 }, c: { value: new THREE.Color('#ff4fa3') }, n: { value: 0 } },
       vertexShader: 'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:
-        'uniform float t,n;uniform vec3 c;varying vec2 q;void main(){float a=pow(1.-q.y,2.6)*.5+.35*smoothstep(.03,.0,abs(q.y-fract(t*.22)))*(1.-q.y);gl_FragColor=vec4(c*a*(1.6-.7*n),a*.35);}',
+        'uniform float t,n;uniform vec3 c;varying vec2 q;void main(){float a=pow(1.-q.y,2.6)*.5+.35*(1.-smoothstep(.0,.03,abs(q.y-fract(t*.22))))*(1.-q.y);gl_FragColor=vec4(c*a*(1.6-.7*n),a*.35);}',
     }),
     rm = mm.clone();
   rm.uniforms.t = mm.uniforms.t;
   rm.uniforms.n = mm.uniforms.n;
   rm.fragmentShader =
-    'uniform float t,n;uniform vec3 c;varying vec2 q;void main(){float r=length(q-.5)*2.;float a=smoothstep(.08,.0,abs(r-.9))*.9+.35*smoothstep(.1,.0,abs(r-fract(t*.5)*.9))*(1.-fract(t*.5));if(r>1.)discard;gl_FragColor=vec4(c*a*(1.6-.7*n),a*.6);}';
+    'uniform float t,n;uniform vec3 c;varying vec2 q;void main(){float r=length(q-.5)*2.;float a=(1.-smoothstep(.0,.08,abs(r-.9)))*.9+.35*(1.-smoothstep(.0,.1,abs(r-fract(t*.5)*.9)))*(1.-fract(t*.5));if(r>1.)discard;gl_FragColor=vec4(c*a*(1.6-.7*n),a*.6);}';
   const col = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 36, 1, true), mm),
     rg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), rm);
   rg.rotation.x = -PI / 2;

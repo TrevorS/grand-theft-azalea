@@ -45,7 +45,21 @@ The phone has apps for picking up passengers or getting a ride (Goober), renting
 
 **Look**, under Light and weather, is the finish on the picture: Console, Comic or Plain.
 
-**Planes** are at the airport. **Fly a plane** on the title or pause screen puts you in one on the runway. W adds power, the arrows climb and bank, Q and E turn the nose, Space brakes and V changes the view.
+**Planes** are at the airport. **Fly a plane** on the title or pause screen puts you in one on the runway. There are two: a four-seat propeller plane built from a Cessna 172, which lifts off at about 58 knots, and a small jet built from a Citation Bravo, which lifts off at about 110.
+
+| Key | In a plane |
+| --- | --- |
+| W, S | More or less power |
+| Arrows | Climb, descend and bank |
+| Q, E | Turn the nose |
+| Space | Brakes |
+| V | Behind the plane, in the seat, or out on the wing |
+| L | Flaps |
+| C | Wheels up or down (jet) |
+| Y | Flying help on or off |
+| F | Get out |
+
+**Flying help** starts on. It holds the bank and climb you ask for, works the flaps and wheels, and stops you stalling. Turn it off and the plane does what the numbers say: it stalls, swings on takeoff and needs trimming. Walls, trees, water and hard landings break things either way. Clouds are solid enough to fly into, and some have rain under them.
 
 With the drone up, you hang from it. W A S D flies, Q and E turn, Space and C go up and down, Shift goes fast, the mouse or arrows aim the camera, the wheel zooms, L follows your car, O orbits, V switches view, P takes a photo, R records a video and K brings it back.
 
@@ -97,7 +111,10 @@ Then go to http://localhost:8000. three.js loads from a CDN, so you need to be o
 | `src/storm.js` | The story, the hurricane, the surge and the wedding |
 | `src/county.js` | The rest of Chatham County: ground, 185,000 buildings, roads and trees |
 | `src/parkway.js` | Guardrail, exit signs and mile posts on the parkways and interstates |
-| `src/sights.js`, `src/planes.js` | Tybee light and pier, Fort Pulaski, the port, the airport, and the planes |
+| `src/sights.js` | Tybee light and pier, Fort Pulaski, the port and the airport |
+| `src/planes.js`, `src/hangar.js` | The planes, their cockpits and gauges, and loading the models |
+| `src/flight.js` | How they fly, land and break |
+| `src/plumes.js`, `src/planesnd.js` | Propeller blur, jet fans, exhaust, heat haze and trails, and the sound |
 | `src/touch.js`, `src/knobs.js` | Phone controls, and the wheel, pedals and jar drawn for them |
 | `src/tea.js`, `src/face.js` | The squirt gun, and your face on the player |
 | `src/phone.js`, `src/trips.js` | The phone, and passengers |
@@ -114,6 +131,7 @@ Then go to http://localhost:8000. three.js loads from a CDN, so you need to be o
 | `src/arch.js`, `src/church.js`, `src/river.js`, `src/park.js` | Houses, churches, riverfront and bridge, Forsyth Park |
 | `data/` | Map data, ready for the game |
 | `data/county.*`, `data/stars.json` | The wider county and the star catalog |
+| `planes/`, `tools/planes/` | Plane models and sounds with [their own license](planes/README.md), and the scripts that packed them |
 | `tools/south/` | The scripts that made `data/so` from public downloads |
 | `tools/phone/` | `grow.py` remakes `m/`. Run `stamp.py` after changing any map, picture or model, so installed copies fetch it |
 | `tools/test/smoke.py` | Loads the game in headless Chrome and checks nothing broke |
@@ -123,6 +141,7 @@ Then go to http://localhost:8000. three.js loads from a CDN, so you need to be o
 - **Water.** A grid of 512 by 512 cells follows you. Each cell knows the ground height from the laser survey and whether a wall stands there. Every step works out how much water crosses each edge, so water speeds up in narrow streets and slows on open ground. The surge level, the river and the rain feed it, and cars push it.
 - **Light.** The street around you is drawn as a small plan of lights and obstacles. Short rays packed close together and long rays spread apart carry light across it, so a headlight throws a shadow behind a parked car. The cost stays the same however many lights there are. The method is Alexander Sannikov's [radiance cascades](https://github.com/Raikiri/RadianceCascadesPaper).
 - **The hurricane.** One shape in the sky, with an eye, a wall and spiral bands, turning around its own centre. The eye is about a mile across, so it is much smaller than a real one.
+- **Clouds.** From a plane, the clouds are a real volume. For each spot on screen the graphics card walks out through the sky and adds up how much cloud and rain is in the way and how much sun gets through. The same shapes decide when you are inside one.
 - **Falling trees.** Every branch and leaf knows which tree it belongs to, and the graphics card tips the whole tree at once.
 
 The water and light need WebGL 2 with float textures. Where those are missing, the game uses a flat flood.
@@ -131,4 +150,4 @@ The scripts for the downtown and county data are not here. They grew over many p
 
 ## Licenses
 
-The code is MIT. Data and assets have their own terms, listed in [CREDITS.md](CREDITS.md). The street data comes from OpenStreetMap, under the Open Database License.
+The code is MIT. The plane models and sounds in `planes/` are GPL 2. Data and assets have their own terms, listed in [CREDITS.md](CREDITS.md). The street data comes from OpenStreetMap, under the Open Database License.

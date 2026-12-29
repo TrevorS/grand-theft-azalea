@@ -657,37 +657,8 @@ export function sound() {
       go();
       if (on === 1) N.rg = setInterval(go, 2600);
     },
-    // an aeroplane: a flat-four and its propeller, or two small turbines and the air
-    plane(v, thr, sp, jet) {
-      if (!A) return;
-      if (!N.plO) {
-        if (!v) return;
-        N.pl = A.createGain();
-        N.pl.gain.value = 0;
-        N.plF = A.createBiquadFilter();
-        N.plF.type = 'lowpass';
-        N.plF.frequency.value = 700;
-        N.plF.connect(N.pl).connect(BUS.cars);
-        N.plO = [1, 2.01, 3.02, 0.5].map((k, i) => {
-          const o = A.createOscillator(),
-            g = A.createGain();
-          o.type = 'sawtooth';
-          g.gain.value = [0.5, 0.26, 0.14, 0.4][i];
-          o.connect(g).connect(N.plF);
-          o.start();
-          return [o, k];
-        });
-        N.plW = loop(N.w, 900, 'bandpass', 0.5, 0, BUS.cars);
-        N.plH = loop(N.w, 3200, 'bandpass', 5, 0, BUS.cars);
-      }
-      const r = jet ? 60 + thr * 50 : 62 + thr * 96;
-      for (const [o, k] of N.plO) S(o.frequency, r * k, 0.12);
-      S(N.plF.frequency, jet ? 260 : 420 + thr * 900, 0.15);
-      S(N.pl.gain, v * (jet ? 0.05 + thr * 0.05 : 0.1 + thr * 0.13), 0.12);
-      S(N.plW.g, v * Math.min(0.3, (sp / (jet ? 190 : 80)) ** 2 * 0.17 + (jet ? thr * 0.16 : 0)), 0.15);
-      S(N.plH.g, v * (jet ? 0.02 + thr * 0.03 : 0), 0.15);
-      if (N.plH.b) S(N.plH.b.frequency, 1500 + thr * 2600, 0.3);
-    },
+    // what the planes need to play their own recordings
+    raw: () => (A ? { A, out: BUS.cars } : null),
     // a copy of the sound for the video recorder
     tap() {
       if (!A) return null;

@@ -128,7 +128,7 @@ export function nightSky({ scene, J, st, year = 2026 }) {
       uniforms: u,
       vertexShader: `attribute vec3 col;attribute float mag;uniform mat3 rot;uniform vec3 sun;uniform float storm,uTime,lim,px;uniform sampler2D tCl;varying vec3 vC;${CL}
       void main(){vec3 d=rot*position;gl_Position=projectionMatrix*modelViewMatrix*vec4(d*2400.,1.);
-      float night=smoothstep(.02,-.2,normalize(sun).y),up=max(d.y,0.);
+      float night=(1.-smoothstep(-.2,.02,normalize(sun).y)),up=max(d.y,0.);
       // the air takes the faint ones near the horizon, and the city's glow takes more
       float ext=.28/(up+.06),f=pow(10.,-.4*(mag+ext-1.)),lit=smoothstep(lim+.5,lim-.8,mag+ext*.5);
       float tw=1.+.35*sin(uTime*(7.+fract(mag*91.7)*9.)+mag*777.)*exp(-up*3.)*step(-50.,mag);

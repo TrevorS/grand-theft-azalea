@@ -7,7 +7,7 @@ import hashlib, os, re
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 h = hashlib.sha256()
-for d in ('cast', 'data', 'icons', 'img', 'in', 'm', 'title'):
+for d in ('cast', 'data', 'icons', 'img', 'in', 'm', 'planes', 'title'):
     for r, ds, fs in sorted(os.walk(os.path.join(ROOT, d))):
         for f in sorted(fs):
             p = os.path.join(r, f)

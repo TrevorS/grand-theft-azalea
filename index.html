@@ -695,6 +695,26 @@
         max-width: calc(100vw - 560px);
         transition: opacity 0.5s;
       }
+      #plK {
+        position: fixed;
+        left: 50%;
+        bottom: 20px;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 18px;
+        color: #fff4ea;
+        padding: 7px 14px;
+        border-radius: 8px;
+        background: #1f0b2499;
+        pointer-events: none;
+        z-index: 5;
+        transition: opacity 0.5s;
+      }
+      #plK[hidden],
+      #plK:empty {
+        display: none;
+      }
+      #plK span,
       #hint span {
         font-size: 16px;
         font-weight: 700;
@@ -1340,29 +1360,56 @@
       }
       #pl {
         position: fixed;
-        left: 50%;
-        bottom: max(18px, env(safe-area-inset-bottom));
-        transform: translateX(-50%);
-        display: grid;
-        justify-items: center;
-        gap: 8px;
-        color: #fff;
-        text-shadow: 0 1px 4px #000a;
+        left: 0;
+        right: 0;
+        top: max(16px, env(safe-area-inset-top));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        color: #fff4ea;
+        text-shadow: 0 1px 4px #000b;
         pointer-events: none;
+        z-index: 5;
       }
-      @media (pointer: coarse) {
-        #pl {
-          bottom: auto;
-          top: 74px;
-        }
-      }
-      #pl[hidden] {
+      #pl[hidden],
+      #plE[hidden],
+      #plV2[hidden] {
         display: none;
       }
+      #plR {
+        display: flex;
+        align-items: baseline;
+        gap: 20px;
+        padding: 7px 20px 4px;
+        border-radius: 8px;
+        background: #1f0b24b8;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      #plR .v {
+        white-space: nowrap;
+      }
+      #plR b {
+        font-size: 25px;
+        font-weight: 800;
+        font-style: italic;
+        font-variant-numeric: tabular-nums;
+        display: inline-block;
+        min-width: 2.1ch;
+        text-align: right;
+      }
+      #pl[data-v='1'] #plR {
+        background: #1f0b2466;
+      }
       #plM {
-        min-height: 26px;
         font-weight: 700;
         font-size: 17px;
+      }
+      #plM:not(:empty) {
+        padding: 5px 14px 3px;
+        border-radius: 7px;
+        background: #1f0b2480;
       }
       #plM kbd {
         background: #fff;
@@ -1372,50 +1419,74 @@
         font: inherit;
         text-shadow: none;
       }
-      #plR {
-        display: flex;
-        align-items: center;
-        gap: 22px;
-        background: #1f0b24c4;
-        border-radius: 80px;
-        padding: 6px 34px;
-      }
-      #plR canvas {
-        width: 104px;
-        height: 104px;
-        border-radius: 50%;
-      }
-      #plR .v {
-        width: 104px;
-        text-align: center;
-        line-height: 1.1;
-      }
-      #plR .v b {
-        display: block;
-        font-size: 36px;
-        font-style: italic;
-        font-variant-numeric: tabular-nums;
-      }
-      #plR .v span,
-      #plX {
-        font-size: 14px;
-      }
-      #plX {
-        display: flex;
-        gap: 22px;
-        background: #1f0b24c4;
-        border-radius: 20px;
-        padding: 6px 18px;
-        font-variant-numeric: tabular-nums;
-      }
       #plT i {
         display: inline-block;
-        vertical-align: middle;
         width: 84px;
-        height: 7px;
-        margin-left: 8px;
+        height: 8px;
+        margin-left: 9px;
         border-radius: 4px;
-        background: linear-gradient(#ff5fae 0 0) 0 / calc(var(--p, 0) * 100%) 100% no-repeat #ffffff33;
+        background: linear-gradient(90deg, #ffb27d calc(var(--p, 0) * 100%), #ffffff38 0);
+      }
+      #plE {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+      #plE button,
+      #plV2 button {
+        pointer-events: auto;
+        min-height: 54px;
+        padding: 6px 24px 3px;
+        border: 0;
+        border-radius: 8px;
+        background: #ff4f9e;
+        color: #1f0b24;
+        font:
+          italic 800 19px/1.1 Overpass,
+          sans-serif;
+      }
+      #plE button + button,
+      #plV2 button {
+        background: #fff4ea;
+      }
+      #plV2 {
+        position: fixed;
+        inset: 0;
+        z-index: 9;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 18px;
+        background: #1f0b24d9;
+        color: #fff4ea;
+        text-align: center;
+        font-size: 24px;
+      }
+      #plV2 b {
+        font-style: italic;
+        font-weight: 800;
+        max-width: 12em;
+        line-height: 1.15;
+      }
+      #plV2 svg {
+        animation: tip 2.6s ease-in-out infinite;
+      }
+      @keyframes tip {
+        0%,
+        25% {
+          rotate: 0deg;
+        }
+        55%,
+        85% {
+          rotate: -90deg;
+        }
+        100% {
+          rotate: 0deg;
+        }
       }
       #dr {
         position: fixed;
@@ -2589,36 +2660,24 @@
         max-width: min(330px, 78vw);
       }
       .tc #pl {
-        top: calc(var(--t) + 52px);
-        left: 0;
-        right: 0;
-        transform: none;
+        top: calc(var(--t) + 54px);
+        bottom: auto;
+        flex-direction: column;
         gap: 5px;
       }
-      .tc #plM {
-        order: 3;
-        font-size: 14px;
-        min-height: 0;
-      }
       .tc #plR {
-        gap: 8px;
-        padding: 3px 14px;
+        gap: 13px;
+        padding: 4px 13px 2px;
+        font-size: 12px;
       }
-      .tc #plR canvas {
-        width: 54px;
-        height: 54px;
+      .tc #plR b {
+        font-size: 19px;
       }
-      .tc #plR .v {
-        width: 58px;
-      }
-      .tc #plR .v b {
-        font-size: 21px;
-      }
-      .tc #plR .v span {
-        font-size: 11px;
-      }
-      .tc #plX {
+      .tc #plT {
         display: none;
+      }
+      .tc #plM {
+        font-size: 14px;
       }
       @media (orientation: landscape) {
         .tc #pl {
@@ -3003,17 +3062,23 @@
         <button id="phB" aria-label="Home"></button>
       </div>
     </div>
+    <div id="plK" hidden></div>
     <div id="pl" hidden>
-      <div id="plM"></div>
       <div id="plR">
-        <div class="v"><b id="plS">0</b><span>knots</span></div>
-        <canvas id="plC" width="132" height="132"></canvas>
-        <div class="v"><b id="plA">0</b><span>feet up</span></div>
+        <span class="v"><b id="plS">0</b> knots</span><span class="v"><b id="plA">0</b> feet</span
+        ><span class="v"><b id="plV">0</b> a minute</span><span class="v"><b id="plH">000</b>°</span
+        ><span id="plT" class="v">Power<i></i></span>
       </div>
-      <div id="plX">
-        <span>Heading <b id="plH">000</b></span
-        ><span id="plT">Power<i></i></span><span><b id="plV">0</b> ft/min</span>
-      </div>
+      <div id="plM"></div>
+      <div id="plE" hidden><button id="plE1">Back to the runway</button><button id="plE2">Get out here</button></div>
+    </div>
+    <div id="plV2" hidden>
+      <svg viewBox="0 0 80 80" width="96" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true">
+        <rect x="26" y="12" width="28" height="56" rx="6" />
+        <path d="M34 60h12" stroke-linecap="round" />
+      </svg>
+      <b>Turn your phone sideways to fly</b>
+      <button id="plU">Stay upright</button>
     </div>
     <div id="dr" hidden>
       <div id="drN"></div>
@@ -3261,6 +3326,8 @@
           <dd>Launch or land the drone. Space climbs, C drops, arrows tilt the camera</dd>
           <dt>O, V, K</dt>
           <dd>Drone: circle a subject, change view, fly home</dd>
+          <dt>L, C, Y</dt>
+          <dd>Plane: flaps, wheels (jet), flying help. W and S are the power, V changes your seat</dd>
           <dt>M</dt>
           <dd>Map, routes and quick travel</dd>
           <dt>T</dt>

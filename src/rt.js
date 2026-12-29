@@ -180,6 +180,23 @@ export function worldField(D, T, extra, ok = () => 1) {
   RTU.tWC.value = c;
 }
 // ---- tiling 3D noise for the clouds
+let N3D = null;
+// the same noise the picture uses, so the game can ask whether a place is inside a cloud
+export const noiseAt = (x, y, z, h = 0) => {
+  if (!N3D) return 0;
+  const N = 64,
+    w = (v) => ((v % 1) + 1) % 1,
+    X = w(x) * N - 0.5 + N,
+    Y = w(y) * N - 0.5 + N,
+    Z = w(z) * N - 0.5 + N,
+    i = X | 0,
+    j = Y | 0,
+    k = Z | 0,
+    g = (a, b, c) => N3D[(((c % N) * N + (b % N)) * N + (a % N)) * 4 + h] / 255,
+    l = (a, b, t) => a + (b - a) * t,
+    p = (c) => l(l(g(i, j, c), g(i + 1, j, c), X - i), l(g(i, j + 1, c), g(i + 1, j + 1, c), X - i), Y - j);
+  return l(p(k), p(k + 1), Z - k);
+};
 function noise3() {
   const N = 64,
     d = new Uint8Array(N * N * N * 4);
@@ -256,6 +273,7 @@ function noise3() {
     d[i * 4 + 2] = b[i] * 255;
     d[i * 4 + 3] = c[i] * 255;
   }
+  N3D = d;
   const t = new THREE.Data3DTexture(d, N, N, N);
   t.format = THREE.RGBAFormat;
   t.minFilter = t.magFilter = THREE.LinearFilter;
@@ -264,7 +282,7 @@ function noise3() {
   t.needsUpdate = true;
   return t;
 }
-const CLOUD = `uniform highp sampler3D tN;uniform float uCT,uCov;
+export const CLOUD = `uniform highp sampler3D tN;uniform float uCT,uCov;
 float cden(vec3 p,bool hi){float h=clamp((p.y-1050.)/1500.,0.,1.);vec3 q=p+vec3(uCT*9.,0.,uCT*3.);float wx=textureLod(tN,vec3(q.xz/15000.,.31),0.).r*.6+textureLod(tN,vec3(q.xz/5200.,.72),0.).r*.55;float cv=smoothstep(1.-uCov,1.35-uCov,wx);if(cv<.01)return 0.;float g=smoothstep(0.,.09,h)*smoothstep(.25+.75*cv,.12+.3*cv,h);vec4 n=textureLod(tN,q/2600.,0.);float b=n.r*.75+n.g*.35;float d=clamp((b*g-(1.-cv)*.52-.2)*2.6,0.,1.);if(hi&&d>0.){vec4 e=textureLod(tN,q/520.+vec3(0.,-uCT*.004,0.),0.);d=clamp(d-(1.-(e.g*.6+e.b*.4))*.34*(1.-d),0.,1.);}return d;}`;
 // The hurricane, as a shape in the air. It turns around its own centre: an eye open to the sky, a wall around it that
 // leans back as it climbs, and long arms of cloud winding out for miles. Scaled down so the eye is about a mile across.
@@ -272,7 +290,7 @@ const HUR = `uniform vec4 uHur;uniform vec3 uCamP;uniform float uHk;
 float hden(vec3 p,bool hi){vec2 q=p.xz-uHur.xy;float r=length(q)+1.,h=p.y;if(h>9400.||h<0.)return 0.;float th=atan(q.y,q.x)-uHur.z,lr=log(r/900.),cs=cos(uHur.z),sn=sin(uHur.z);vec2 q2=vec2(q.x*cs+q.y*sn,-q.x*sn+q.y*cs);
 vec4 n=textureLod(tN,vec3(lr*.8+h*.00005,h/3100.+th*.09,th*.1591549*4.),0.);float ri=980.+h*.46+n.g*420.;float inn=smoothstep(ri-90.,ri+200.,r);if(inn<=0.)return 0.;
 float top=mix(9200.,5200.,smoothstep(.7,2.6,lr)),bs=mix(-420.,620.,smoothstep(.8,1.7,lr))+n.b*160.;float g=smoothstep(bs,bs+320.,h)*smoothstep(top,top*.7,h);if(g<=0.)return 0.;
-float arm=.5+.5*cos(2.*th-lr*4.6),wall=smoothstep(1.5,.7,lr-h*.00009),cv=max(wall,smoothstep(.18,.8,arm)*.92);
+float arm=.5+.5*cos(2.*th-lr*4.6),wall=(1.-smoothstep(.7,1.5,lr-h*.00009)),cv=max(wall,smoothstep(.18,.8,arm)*.92);
 float d=clamp((n.r*.85+n.b*.35)*g*inn*1.25-(1.-cv)*.62-.2,0.,1.);if(hi&&d>0.){vec4 e=textureLod(tN,vec3(q2/1500.,h/780.+uCT*.0006),0.),f=textureLod(tN,vec3(q2/430.,h/300.-uCT*.003),0.);d=clamp(d-(1.-(e.g*.55+e.b*.25+f.g*.2))*.62*(1.-d*.6),0.,1.);}return min(1.,d*2.4);}`;
 export function rays(R, skySrc, tex) {
   // everything that updates light, a slice per frame

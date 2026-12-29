@@ -11,7 +11,7 @@ import { inside as inMall } from './mall.js';
 import { drone } from './drone.js';
 import { birds, motion, CL } from './actors.js';
 import { post } from './post.js';
-import { RTU, rays, worldField, lampField } from './rt.js';
+import { RTU, rays, worldField, lampField, noiseAt } from './rt.js';
 import { sprites } from './bake.js';
 import { records } from './records.js';
 import { statuary, unpack } from './statuary.js';
@@ -218,6 +218,58 @@ function surface(im) {
   };
 }
 // the rest of the county comes in behind the start, a few megabytes at a time
+// what the weather is at a point in the air; filled in once the sky is up
+const WX = {
+  shw: 0.55, // how much of the sky has a shower in it: none at 0, all of it at 1
+  B0: 620,
+  at(x, y, z) {
+    const t = gR?.cu.uCT.value || 0,
+      cov = gR?.cu.uCov.value ?? 0.6,
+      ss2 = (a, b, v) => {
+        const k = clamp((v - a) / (b - a), 0, 1);
+        return k * k * (3 - 2 * k);
+      },
+      qx = x + t * 9,
+      qz = z + t * 3,
+      py = 1050 + (y - this.B0) * 1.17,
+      o = { cloud: 0, rain: 0 },
+      // showers keep off the runway unless a storm is in
+      dry = max(ss2(0.6, 1, this.shw), ss2(3500, 6500, hypot(x + 12300, z + 2600)));
+    if (py > 1050 && py < 2550) {
+      const h = (py - 1050) / 1500,
+        wx = noiseAt(qx / 15000, qz / 15000, 0.31) * 0.6 + noiseAt(qx / 5200, qz / 5200, 0.72) * 0.55,
+        cv = ss2(1 - cov, 1.35 - cov, wx);
+      if (cv > 0.01) {
+        const g = ss2(0, 0.09, h) * (1 - ss2(0.12 + 0.3 * cv, 0.25 + 0.75 * cv, h)),
+          b = noiseAt(qx / 2600, py / 2600, qz / 2600) * 0.75 + noiseAt(qx / 2600, py / 2600, qz / 2600, 1) * 0.35;
+        o.cloud = clamp((b * g - (1 - cv) * 0.52 - 0.2) * 2.6, 0, 1);
+      }
+    }
+    if (this.shw > 0.01 && y > this.B0) {
+      const s = ss2(0.62 - this.shw * 0.26, 0.8 - this.shw * 0.26, noiseAt(qx / 21000, qz / 21000, 0.15)) * dry,
+        h = (y - this.B0) / 1700;
+      if (s > 0.02 && h < 1)
+        o.cloud = max(
+          o.cloud,
+          clamp(
+            (noiseAt(qx / 2300, y / 2300, qz / 2300) * 0.8 + noiseAt(qx / 2300, y / 2300, qz / 2300, 1) * 0.5) *
+              ss2(0, 0.05, h) *
+              (1 - ss2(0.3 + 0.35 * s, 0.5 + 0.5 * s, h)) *
+              1.7 -
+              (1 - s) * 0.8 -
+              0.32,
+            0,
+            1,
+          ),
+        );
+    }
+    if (this.shw > 0.01 && y < this.B0 + 240) {
+      const s = noiseAt((qx + (this.B0 - y) * 0.35) / 21000, qz / 21000, 0.15);
+      o.rain = dry * ss2(0.62 - this.shw * 0.26, 0.8 - this.shw * 0.26, s) * (y > this.B0 ? 1 - (y - this.B0) / 240 : 1);
+    }
+    return o;
+  },
+};
 let TEA = null,
   FACE = null;
 let CO = null,
@@ -558,6 +610,7 @@ function phoneUp() {
 // one picture of the whole county for the maps: land, marsh, water and roads
 let CM = null,
   CM0 = null;
+let CML;
 function countyMap(bare) {
   if (CM) return bare ? CM0 : CM;
   const N = 2400,
@@ -582,6 +635,17 @@ function countyMap(bare) {
   y.putImageData(I, 0, 0);
   x.drawImage(s, 0, 0, CM.width, CM.height);
   CM0 = s;
+  // the same ground in chart colours, for the planes
+  CML = document.createElement('canvas');
+  CML.width = CML.height = 1536;
+  for (let i = 0; i < 1536 * 1536; i++) {
+    const t = L[i * 4] / 255,
+      m = L[i * 4 + 1] / 255,
+      w = L[i * 4 + 2] / 255,
+      f = (g, tr, mr, wt) => (g * (1 - t) + tr * t) * (1 - m) * (1 - w) + mr * m * (1 - w) + wt * w;
+    I.data.set([f(62, 34, 74, 24), f(72, 58, 84, 78), f(58, 40, 52, 100), 255], i * 4);
+  }
+  CML.getContext('2d').putImageData(I, 0, 0);
   x.lineCap = x.lineJoin = 'round';
   for (const [lo, hi, col, w] of [
     [2, 3, MAP.small, 0.9],
@@ -627,8 +691,8 @@ function flyIn() {
     thr: k('w') - k('s') + (g.gas || 0) + (I.pads.up || 0) - (I.pads.down || 0),
     pitch: clamp1(k('ArrowDown') - k('ArrowUp') - g.y - I.sy),
     roll: -roll,
-    steer: roll,
-    yaw: k('q') - k('e') - g.rx,
+    steer: -roll,
+    yaw: k('e') - k('q') + g.rx,
     brake: k('space') || I.pads.brake || 0,
     lx: m[0] || 0,
     ly: m[1] || 0,
@@ -667,7 +731,9 @@ async function county() {
   CO = new County({ scene, J, L: X.getImageData(0, 0, 1536, 1536).data, B, map, land, land2, SO, D, gy, solids, LITE });
   sights(CO);
   E.county = SO.county = solids.county = CO;
-  PL = planes({ scene, cam, CO, gy, solids, P, st, snd, toast, $, ui, input: flyIn });
+  PL = planes({ scene, cam, CO, gy, solids, P, C, st, snd, toast, $, ui, still, input: flyIn });
+  PL.cut = () => px.cut();
+  PL.wx = WX;
 }
 async function build() {
   say('Laying the streets', 5);
@@ -1295,7 +1361,8 @@ function light(envNow) {
     .lerp(new THREE.Color(0.33, 0.36, 0.39), storm)
     .lerp(new THREE.Color(0.014, 0.019, 0.036), 1 - dy);
   f.density =
-    (0.0004 + LK.warm * 0.0008 + storm * 0.0014 + (1 - dy) * 0.0004) * (st.mode === 'sky' ? 0.4 : st.mode === 'drone' ? 0.6 : 1);
+    (0.0004 + LK.warm * 0.0008 + storm * 0.0014 + (1 - dy) * 0.0004) *
+    (st.mode === 'sky' ? 0.4 : st.mode === 'drone' ? 0.6 : st.mode === 'plane' ? 0.4 : 1);
   U.uSunC.value.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(moon ? 0 : up * (1 - storm) * (0.35 + 0.75 * warm));
   f.density *= 1 + 1.1 * (HU?.s || 0);
   f.color.multiplyScalar(1 - 0.42 * (HU?.s || 0));
@@ -1848,7 +1915,7 @@ function back() {
 function act(k) {
   if (FACE?.on) return;
   if (!$('map').hidden && k !== 'm') return;
-  if (st.mode === 'plane' && !/^[thmnrbi]$/.test(k)) {
+  if (st.mode === 'plane' && !/^[thmnrbip]$/.test(k)) {
     PL.key(k);
     return;
   }
@@ -2167,6 +2234,7 @@ function ui() {
   if (!h) PH?.close();
   $('dr').hidden = !dn;
   $('pl').hidden = !(st.mode === 'plane' && h);
+  document.body.classList.toggle('flying', st.mode === 'plane');
   $('dr').classList.toggle('bare', !h);
   $('bDrone').textContent = dn ? 'Land the drone' : 'Drone';
   $('bDrone').hidden = k;
@@ -2188,23 +2256,35 @@ function ui() {
 }
 let hT = 14;
 function hints() {
-  const L = P.car
-    ? [
-        ['N', 'GPS'],
-        ['R', 'Radio'],
-        ['Space', 'Handbrake'],
-        ['F', 'Get out'],
-      ]
-    : [
-        ['W A S D', 'Walk'],
-        ['Shift', 'Run'],
-        ['Z', 'Call your car'],
-        ['1', 'Sweet tea'],
-        ['I', 'Phone'],
-        ['M', 'Map'],
-      ];
-  $('hint').innerHTML = touch ? '' : L.map(([a, b]) => `<span><kbd>${a}</kbd>${b}</span>`).join('');
-  $('hint').style.opacity = 1;
+  const L =
+    st.mode === 'plane'
+      ? [
+          ['W S', 'Power'],
+          ['Arrows', 'Fly'],
+          ['V', 'Seat'],
+          ['L', 'Flaps'],
+          ...(PL?.on?.k === 'jet' ? [['C', 'Wheels']] : []),
+          ['Y', 'Flying help'],
+          ['F', 'Get out'],
+        ]
+      : P.car
+        ? [
+            ['N', 'GPS'],
+            ['R', 'Radio'],
+            ['Space', 'Handbrake'],
+            ['F', 'Get out'],
+          ]
+        : [
+            ['W A S D', 'Walk'],
+            ['Shift', 'Run'],
+            ['Z', 'Call your car'],
+            ['1', 'Sweet tea'],
+            ['I', 'Phone'],
+            ['M', 'Map'],
+          ];
+  $(st.mode === 'plane' ? 'plK' : 'hint').innerHTML = touch ? '' : L.map(([a, b]) => `<span><kbd>${a}</kbd>${b}</span>`).join('');
+  $('plK').hidden = st.mode !== 'plane';
+  $('hint').style.opacity = $('plK').style.opacity = 1;
   hT = 14;
 }
 // ---------- the pause screen: the game holds still behind it, and one section is open at a time
@@ -2885,34 +2965,96 @@ function dial(i) {
   q.style.opacity = 1;
   diT = 3;
 }
+// the chart you fly by: land, water, roads and runways for ten miles around, redrawn as you cross it
+const CH = { c: null, x: 0, z: 0, s: 0.09 };
+function chart() {
+  const N = LITE ? 1024 : 1536,
+    s = CH.s;
+  if (CH.c && hypot(P.x - CH.x, P.z - CH.z) < (LITE ? 1500 : 2600)) return CH.c;
+  const c = (CH.c ||= document.createElement('canvas'));
+  c.width = c.height = N;
+  CH.x = P.x;
+  CH.z = P.z;
+  const x = c.getContext('2d'),
+    k = CO.J.ext,
+    X = (u) => N / 2 + (u - P.x) * s,
+    Y = (v) => N / 2 + (-v - P.z) * s,
+    r = N / 2 / s;
+  x.fillStyle = '#1d4c5c';
+  x.fillRect(0, 0, N, N);
+  countyMap(1);
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(CML, X(k[0]), Y(k[3]), (k[1] - k[0]) * s, (k[3] - k[2]) * s);
+  x.lineCap = x.lineJoin = 'round';
+  for (const [lo, hi, col, w] of [
+    [4, 5, '#6d7a66', 1.6],
+    [6, 7, '#a9a88c', 2.4],
+    [8, 11, '#e9cf8e', 3.6],
+    [12, 13, '#ff9d5c', 5],
+  ]) {
+    x.strokeStyle = col;
+    x.lineWidth = w;
+    x.beginPath();
+    for (const e of D.all.e) {
+      if (e.hc < lo || e.hc > hi) continue;
+      const q = e.p[0];
+      if (abs(q[0] - P.x) > r + 900 || abs(-q[1] - P.z) > r + 900) continue;
+      e.p.forEach((q, j) => x[j ? 'lineTo' : 'moveTo'](X(q[0]), Y(q[1])));
+    }
+    x.stroke();
+  }
+  for (const [w, col] of [
+    [17, '#141a1c'],
+    [11, '#f4f1e6'],
+  ]) {
+    x.strokeStyle = col;
+    x.lineWidth = w;
+    x.lineCap = 'butt';
+    for (const R of CO.runways) {
+      const e = w > 12 ? 40 : 0;
+      x.beginPath();
+      x.moveTo(X(R.p[0] - R.d[0] * e), Y(R.p[1] - R.d[1] * e));
+      x.lineTo(X(R.p[0] + R.d[0] * (R.L + e)), Y(R.p[1] + R.d[1] * (R.L + e)));
+      x.stroke();
+    }
+  }
+  return c;
+}
 function hud(dt) {
-  if ((mt -= dt) < 0 && !$('hud').hidden) {
+  if ((mt -= dt) < 0 && (!$('hud').hidden || st.mode === 'plane')) {
     mt = 0.05;
     const c = $('mini').firstElementChild,
       x = c.getContext('2d'),
       W = c.width,
       H = c.height,
-      z = P.car ? 1.15 - min(0.35, P.sp * 0.012) : 1.6;
+      z = st.mode === 'plane' ? clamp(0.8 - (P.y + 12) * 0.0004, 0.32, 0.8) : P.car ? 1.15 - min(0.35, P.sp * 0.012) : 1.6;
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.fillStyle = MAP.land;
     x.fillRect(0, 0, W, H);
     x.translate(W / 2, H * 0.62);
     x.rotate(C.yaw - PI);
     x.scale(z, z);
-    if (CO) {
+    const fly = st.mode === 'plane' && CO;
+    if (fly) {
+      const q = 0.5 + 0.35 * clamp((P.y + 12) / 900, 0, 1),
+        c2 = chart(),
+        g = (1 / z) * (1.35 - q);
+      x.scale(g, g);
+      x.drawImage(c2, -c2.width / 2 + (CH.x - P.x) * CH.s, -c2.height / 2 + (CH.z - P.z) * CH.s);
+    } else if (CO) {
       const m = countyMap(1),
         k = CO.J.ext;
       x.drawImage(m, (k[0] - P.x) * 2, (-k[3] - P.z) * 2, (k[1] - k[0]) * 2, (k[3] - k[2]) * 2);
       if (CO.out(P.x, P.z)) roadsNear(x);
     }
-    if (P.z > 500) {
+    if (!fly && P.z > 500) {
       const e = D.J.ext;
       x.drawImage(MAPS[0], (e[0] - P.x) * 2, (-e[1] - P.z) * 2, e[2] * e[3] * 2, e[2] * e[4] * 2);
     }
-    if (OM && P.z < 1400)
+    if (!fly && OM && P.z < 1400)
       x.drawImage(OM, 0, 0, OM.width, (OM.height * 3840) / 4560, -(P.x + 1700) * 2, -(3060 + P.z) * 2, 6000, 7680);
-    x.drawImage(base, -(P.x + 350) * 2, -(1268 + P.z) * 2);
-    const rt = PLAY.path(),
+    if (!fly) x.drawImage(base, -(P.x + 350) * 2, -(1268 + P.z) * 2);
+    const rt = !fly && PLAY.path(),
       G = PLAY.S.goal,
       dot = (u, w, r, col) => {
         const dx = (u - P.x) * 2 * z,
@@ -2948,11 +3090,11 @@ function hud(dt) {
         x.stroke();
       }
     }
-    for (const s of LF.on) if (!s.quiet) dot(s.at[0], -s.at[1], 10, PEACH);
-    if (G) dot(G.u, -G.v, 13, AZALEA);
+    if (!fly) for (const s of LF.on) if (!s.quiet) dot(s.at[0], -s.at[1], 10, PEACH);
+    if (G && !fly) dot(G.u, -G.v, 13, AZALEA);
     x.setTransform(1, 0, 0, 1, W / 2, H * 0.62);
     x.rotate(C.yaw - P.yaw);
-    if (!P.car && myCar) {
+    if (!fly && !P.car && myCar) {
       const dx = (myCar.x - P.x) * 2 * z,
         dz = (myCar.z - P.z) * 2 * z,
         a = C.yaw - PI,
@@ -3018,7 +3160,7 @@ function hud(dt) {
     }
   }
   if (P.car && !(Math.floor(performance.now() / 100) % 2)) $('gauge').firstElementChild.textContent = Math.round(P.sp * 2.237);
-  if (hT > 0 && (hT -= dt) <= 0) $('hint').style.opacity = 0;
+  if (hT > 0 && (hT -= dt) <= 0) $('hint').style.opacity = $('plK').style.opacity = 0;
   if (toT > 0 && (toT -= dt) <= 0) $('toast').style.opacity = 0;
   if (diT > 0 && (diT -= dt) <= 0) $('dial').style.opacity = 0;
 }
@@ -3114,7 +3256,24 @@ function advance(dt, now) {
     skyO.u.storm.value = s0 + (sk - s0) * min(1, dt * 1.4);
     light(1);
   }
-  rn.material.uniforms.uA.value += (raining - rn.material.uniforms.uA.value) * min(1, dt * 2);
+  // in the air it only rains where the rain is
+  const fl = st.mode === 'plane';
+  let air = raining;
+  if (fl && PL?.on) {
+    WX.shw += ((raining ? 1 : hz > 0.02 ? 1 : 0.55) - WX.shw) * min(1, dt);
+    const q = WX.at(cam.position.x, cam.position.y, cam.position.z);
+    WX.here = (WX.here || 0) + (q.cloud - (WX.here || 0)) * min(1, dt * 5);
+    air = cam.position.y > WX.B0 + 300 ? 0 : max(raining ? 0.8 : 0, q.rain);
+    PL.rain += (max(air, q.cloud * 0.35) - PL.rain) * min(1, dt * 1.5);
+    PL.storm = skyO.u.storm.value;
+    rn.material.uniforms.uCV.value.copy(PL.on.v);
+  } else {
+    WX.here = 0;
+    if (PL) PL.rain = 0;
+    rn.material.uniforms.uCV.value.setScalar(0);
+  }
+  skyO.u.uCK.value = fl && !(HU?.hk > 0.3) ? 0 : 1;
+  rn.material.uniforms.uA.value += (air - rn.material.uniforms.uA.value) * min(1, dt * 2);
   rn.visible = rn.material.uniforms.uA.value > 0.02 && !hall;
   rn.material.uniforms.uC.value.copy(cam.position);
   wat.u.uRain.value = raining;
@@ -3207,19 +3366,12 @@ function advance(dt, now) {
     orbit.update();
   }
   // far ground needs the near plane pushed out, or it shimmers
-  const nr = st.mode === 'plane' ? (PL.view ? 0.3 : 1.2) : st.mode === 'drone' ? (cam.position.y > 25 ? 0.7 : 0.2) : 0.12;
+  const nr = st.mode === 'plane' ? PL.near : st.mode === 'drone' ? (cam.position.y > 25 ? 0.7 : 0.2) : 0.12;
   if (cam.near !== nr) {
     cam.near = nr;
     cam.updateProjectionMatrix();
   }
-  const target0 =
-    st.mode === 'sky'
-      ? 40
-      : st.mode === 'drone'
-        ? DR.fov
-        : st.mode === 'plane'
-          ? 60 + min(14, (PL.on?.v.length() || 0) * 0.07)
-          : C.fov;
+  const target0 = st.mode === 'sky' ? 40 : st.mode === 'drone' ? DR.fov : st.mode === 'plane' ? PL.fov : C.fov;
   if (st.mode !== 'title' && abs(cam.fov - target0) > 0.05) {
     cam.fov += (target0 - cam.fov) * min(1, dt * 4.5);
     cam.updateProjectionMatrix();
@@ -3297,6 +3449,11 @@ function advance(dt, now) {
   }
   city.draw(cam, who, LITE ? 90 : 150);
   if (P.car) P.y = P.car.sy ?? gy(P.x, P.z) - (P.car.type === 'cabrio' ? 0.02 : 0);
+  // whoever is flying is in the aeroplane, not standing where they got in
+  if (st.mode === 'plane') {
+    city.crowd.set(city.PL, 0, -90, 0, 0, 0, 0, 0, 1);
+    city.crowd.flush(1);
+  }
   if (P.car && P.show) {
     const c = P.car,
       o = P.car;
@@ -3359,7 +3516,7 @@ function advance(dt, now) {
     night: U.uNight.value,
     dusk: LK.warm,
     month: st.month,
-    rain: raining * skyO.u.storm.value,
+    rain: fl2() ? (PL.view === 1 ? 1.2 : 0.7) * rn.material.uniforms.uA.value : raining * skyO.u.storm.value,
     hall,
     wind: U.uWind.value,
     green: 0.4 + 0.6 * gN,
@@ -3472,6 +3629,8 @@ const nearStep = () => {
   if (!nt || glT++ % [3, 2, 1][ql] === 0 || !RTU.uRC.value.w)
     GL.step({ on: nt, x, z, y: gy(P.x, P.z), k: 1, windows: 1.15 * U.uNight.value * (1 - (HU.out || 0)), fill: gather });
 };
+const fl2 = () => st.mode === 'plane' && PL?.on;
+let gy0 = -12;
 function draw() {
   FACE?.step();
   renderer.info.reset();
@@ -3511,8 +3670,10 @@ function draw() {
       warm: LK.warm,
       poster: st.mode === 'title' ? 0.78 : 0,
       look: st.mode === 'title' ? 0 : LOOK,
+      hz: 1 / (1 + max(0, cam.position.y - gy0) / 90),
       contact: LK.warm != null && st.mode !== 'sky' ? min(1, sun.intensity) * (1 - U.uNight.value) * (1 - skyO.u.storm.value) : 0,
       dof: PLAY?.S.photo ? 1 : 0,
+      cloud: skyO.u.uCK.value < 0.5 && !WX.off ? { cu: gR.cu, fade: 1, rain: WX.shw, here: WX.here || 0 } : null,
     });
   FACE?.after?.();
   if (x > 0 && raw?.isScene) {
@@ -3795,6 +3956,7 @@ const skip = () => {
     leave,
     skipAhead,
     looks,
+    WX,
     get FACE() {
       return FACE;
     },

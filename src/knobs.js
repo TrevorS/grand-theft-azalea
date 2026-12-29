@@ -18,6 +18,8 @@ const P = {
   tilt: '<rect x="8" y="4.5" width="8" height="14" rx="1.8" transform="rotate(24 12 12)"/><path d="M3 9a9 9 0 0 1 3-4.500M21 15a9 9 0 0 1-3 4.5"/>',
   hand: '<circle cx="12" cy="12" r="6"/><path d="M12 9v3.500M12 15v.1M4.6 5.500a10 10 0 0 0 0 13M19.4 5.500a10 10 0 0 1 0 13"/>',
   wheel: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3"/>',
+  flaps: '<path d="M3 9c5-3 9-3 13 0l-3 2.5C9 11 6 10.5 3 9zM15 11.5l5 6.5"/>',
+  gear: '<circle cx="12" cy="17" r="4"/><path d="M12 13V4M7 4h10"/>',
   fast: '<path d="M5 6l6 6-6 6M13 6l6 6-6 6"/>',
   tea: '<path d="M7 8h10l-1 12H8zM6 5h12v3H6zM8 13h8"/>',
   away: '<path d="M7 8h10l-1 12H8zM6 5h12v3H6zM3 3l18 18"/>',

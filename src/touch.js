@@ -41,11 +41,13 @@ const PADS = {
     ['land', 'Land', 46, 138, 14],
   ],
   plane: [
-    ['lever', 'Power', [60, 160], 14, 10],
-    ['wheel', 'Brakes', 50, 84, 12],
-    ['view', 'Camera', 46, 86, 72],
-    ['out', 'Get out', 46, 142, 14],
-    ['tilt', 'Tilt', 40, 14, 168, 'L'],
+    ['lever', 'Power', [58, 170], 12, 8],
+    ['wheel', 'Brakes', 48, 80, 8],
+    ['view', 'Camera', 46, 81, 64],
+    ['flaps', 'Flaps', 46, 81, 118],
+    ['gear', 'Wheels', 46, 135, 64],
+    ['out', 'Get out', 46, 135, 8],
+    ['tilt', 'Tilt', 40, 14, 150, 'L'],
   ],
 };
 const TIPS = {
@@ -132,6 +134,8 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
     fast: 1,
     land: 1,
     wheel: 1,
+    flaps: 1,
+    gear: 1,
   };
 
   // ---- the stick, and the wheel that takes its place in a car
@@ -198,6 +202,8 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
     call: () => act('z'),
     out: () => act('f'),
     land: () => act('f'),
+    flaps: () => act('l'),
+    gear: () => act('c'),
     auto: () => act('z'),
     tilt: () => setTilt(!S.tilt),
     tea: () => act('1'),
@@ -254,6 +260,7 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
     rest();
     for (const [id, t, s, r, b, L] of PADS[mode] || []) {
       if (id === 'gas' && S.auto) continue;
+      if (id === 'gear' && PL()?.on?.k !== 'jet') continue;
       const [w, h] = (Array.isArray(s) ? s : [s, s]).map((v) => round(v * sc)),
         // a permission question has to come from an ordinary tap on an ordinary button
         sw = ticks && rumble.on && !!tap[id] && id !== 'tilt',
@@ -610,7 +617,7 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
     };
   };
   const row = (t, k, L) =>
-    `<div class="r" role="group" aria-label="${t}"><b>${t}</b><div>${L.map(([v, n]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${String(k === 'rumble' ? +rumble.on : S[k]) === String(v)}">${n}</button>`).join('')}</div></div>`;
+    `<div class="r" role="group" aria-label="${t}"><b>${t}</b><div>${L.map(([v, n]) => `<button data-k="${k}" data-v="${v}" aria-pressed="${String(k === 'rumble' ? +rumble.on : k === 'fly' ? +(localStorage.getItem('gta-fly') ?? 1) : S[k]) === String(v)}">${n}</button>`).join('')}</div></div>`;
   const controls = () => {
     sheet.className = 'set';
     sheet.hidden = false;
@@ -630,7 +637,7 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
             [1, 'Away'],
           ])
         : row('Steering', 'steer', STEER)
-    }${row('Look by moving the phone', 'gyro', yn)}${row('Shake for car or radio', 'shake', yn)}${row(navigator.vibrate ? 'Vibration' : 'Rumble', 'rumble', yn)}${row(
+    }${row('Flying help', 'fly', yn)}${row('Look by moving the phone', 'gyro', yn)}${row('Shake for car or radio', 'shake', yn)}${row(navigator.vibrate ? 'Vibration' : 'Rumble', 'rumble', yn)}${row(
       'Gas pedal',
       'auto',
       [
@@ -651,7 +658,10 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
       if (!b) return;
       const { k, v } = b.dataset;
       if (k === 'rumble') rumble.set(+v);
-      else S[k] = k === 'steer' ? v : +v;
+      else if (k === 'fly') {
+        localStorage.setItem('gta-fly', v);
+        if (PL()) PL().easy = +v;
+      } else S[k] = k === 'steer' ? v : +v;
       if (/tilt|gyro|shake/.test(k)) {
         G.no = 0;
         await sensors();
@@ -701,7 +711,9 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
   cv.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
 
-  let pollT = 0;
+  let pollT = 0,
+    upr = false;
+  $('plU').onclick = () => (upr = true);
   let wide = innerWidth > innerHeight;
   addEventListener('resize', () => {
     if (wide !== innerWidth > innerHeight) {
@@ -750,6 +762,8 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
           PLAY()?.S.photo ||
           !$('dock').hidden;
         root.hidden = busy;
+        // flying is laid out for a phone held sideways
+        $('plV2').hidden = m !== 'plane' || upr || innerWidth > innerHeight || innerWidth > 700;
         document.body.classList.toggle('tcSky', st.mode === 'sky');
         const big = $('ph').classList.contains('on') || $('ph').classList.contains('open');
         root.classList.toggle('ph', big);
@@ -834,22 +848,9 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
             e = abs(n) < 0.03 ? 0 : cl((n - sign(n) * 0.03) * 1.15, -0.6, 0.5),
             q = o?.q;
           if (q) {
-            const bank = Math.atan2(2 * (q.x * q.y + q.w * q.z), 1 - 2 * (q.x * q.x + q.z * q.z)),
-              nose = Math.asin(cl(2 * (q.y * q.z - q.w * q.x)));
-            I.sx = o.gnd ? cl(r) : cl((cl(abs(r) < 0.05 ? 0 : r, -1.2, 1.2) - bank) * 1.8);
-            I.sy = o.gnd ? -cl(e * 2.5) : -cl((e - nose) * 2.6);
+            I.sx = cl(abs(r) < 0.04 ? 0 : r / 0.95);
+            I.sy = -cl(e * 2.6);
           }
-        }
-        // the stick asks for an angle and the plane finds it, so it won't roll over or stand on its tail
-        const O = m === 'plane' && !(tilting() && stick.id == null) && PL()?.on;
-        if (O && !O.gnd && O.q) {
-          const q = O.q,
-            sp = O.v?.length?.() || 0,
-            bank = Math.atan2(2 * (q.x * q.y + q.w * q.z), 1 - 2 * (q.x * q.x + q.z * q.z)),
-            nose = Math.asin(cl(2 * (q.y * q.z - q.w * q.x))),
-            up = stick.y > 0 ? stick.y * 0.24 * cl((sp - 19) / 9, 0, 1) : stick.y * 0.4;
-          I.sx = cl((stick.x * 0.85 - bank) * 1.8);
-          I.sy = -cl((up - nose) * 2.6);
         }
         if (m === 'plane') {
           const v = cl((lever - (PL()?.on?.thr || 0)) * 9);
@@ -862,6 +863,7 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
     },
     G,
     sensors,
+    power: (v) => (lever = v),
     menu,
     controls,
     build,

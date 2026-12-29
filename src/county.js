@@ -1,6 +1,7 @@
 // The rest of Chatham County: Tybee, Pooler, the airport, the port and the marsh between. Ground from elevation, land cover and the
 // aerial photo; 185,000 buildings merged from five footprint sets; the main roads, joined to the south side's street network.
 import * as THREE from 'three';
+import { LITE, lose } from './lean.js';
 import { patch, U, b64 } from './world.js';
 import { vin, roadMat } from './south.js';
 const { min, max, abs, floor, ceil, sin, cos, atan2, hypot, PI, sqrt, sign, round } = Math,
@@ -397,7 +398,7 @@ export class County {
   vec2 p=vec2(P.x,-P.y);float d=distance(vW,cameraPosition),nr=1.-smoothstep(60.,420.,d),n1=fb(p*.021),n2=fb(p*.19),n3=vn(p*1.7);
   vec3 ph=texture2D(map,vMapUv).rgb,la=texture2D(tLa,vMapUv).rgb,lb=texture2D(tLb,vMapUv).rgb;float lum=dot(ph,vec3(.3,.59,.11));
   vec3 far=mix(vec3(lum),ph,1.5)*.5;float tr=la.r,mr=smoothstep(.35,.65,la.g+(n2-.5)*.35),wt=smoothstep(.42,.6,la.b+(n2-.5)*.16);
-  float sd=max(smoothstep(.25,.6,lb.g+(n2-.5)*.3),smoothstep(-11.2,-11.9,vW.y)*step(24000.,p.x)*(1.-mr));
+  float sd=max(smoothstep(.25,.6,lb.g+(n2-.5)*.3),(1.-smoothstep(-11.9,-11.2,vW.y))*step(24000.,p.x)*(1.-mr));
   vec3 grass=mix(vec3(.055,.085,.024),vec3(.16,.17,.06),clamp(n2*.9+lum*1.1-.1,0.,1.))*(.75+.5*n1);grass=mix(grass,vec3(.05,.045,.03)*(.7+.8*n3),smoothstep(.35,.8,tr)*.7);
   float cl=1.-smoothstep(14.,90.,d);vec4 tg=mtl(p/2.3,4.),tc=mtl(p/2.6,3.);grass*=mix(1.,dt(tg,.244),cl*.85);grass=mix(grass,vec3(.2,.17,.1)*(.7+.6*n3),smoothstep(.62,.8,fb(p*.31+9.))*.5*cl);vec3 pave=vec3(.15,.148,.142)*(.75+.5*n2);vec3 sand=vec3(.55,.49,.38)*(.86+.22*n2)*(.94+.1*n3)*mix(1.,dt(tc,.092),.45*cl)*(1.-.1*cl*smoothstep(.4,.6,vn(vec2(p.x*1.1+p.y*.4,p.y*3.1))));
   vec3 nc=mix(grass,pave,smoothstep(.5,.9,lb.r)*step(lum,.75));nc=mix(nc,sand,sd);
@@ -670,10 +671,10 @@ export class County {
           sd = h1(i) * 90,
           pu = (x, y, z, nx, ny, nz, a, bb, r) => {
             V.push(x, y, z);
-            N2.push(nx, ny, nz);
+            N2.push(nx * 127, ny * 127, nz * 127, 0);
             Uu.push(a, bb, -1, b.h);
             K.push(b.k, sd, r);
-            Cc.push(b.c[0] / 255, b.c[1] / 255, b.c[2] / 255);
+            Cc.push(b.c[0], b.c[1], b.c[2], 0);
           };
         let s = 0;
         b.q.forEach((a, j) => {
@@ -699,11 +700,12 @@ export class County {
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(N2, 3));
+      g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(N2), 4, true));
       g.setAttribute('aU', new THREE.Float32BufferAttribute(Uu, 4));
       g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 3));
-      g.setAttribute('aC', new THREE.Float32BufferAttribute(Cc, 3));
+      g.setAttribute('aC', new THREE.BufferAttribute(new Uint8Array(Cc), 4, true));
       g.computeBoundingSphere();
+      if (LITE) for (const a in g.attributes) lose(g.attributes[a]);
       const o2 = new THREE.Mesh(g, pm);
       o2.matrixAutoUpdate = false;
       o2.receiveShadow = true;
