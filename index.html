@@ -504,6 +504,35 @@
           margin-top: 0;
         }
       }
+      @media (max-height: 460px) {
+        #tM button {
+          min-height: 40px;
+          font-size: 22px;
+        }
+        #tM #goW {
+          min-height: 38px;
+        }
+        #load.menu #tT {
+          display: none;
+        }
+      }
+      @media (max-height: 370px) {
+        #tM button {
+          min-height: 34px;
+          font-size: 19px;
+        }
+        #tH {
+          flex-wrap: nowrap;
+        }
+        #tM #goW {
+          white-space: nowrap;
+          min-height: 34px;
+          padding: 3px 12px 0;
+        }
+        #tW b {
+          font-size: 16px;
+        }
+      }
       #split {
         position: fixed;
         top: 0;
@@ -2030,7 +2059,7 @@
       <div id="area" class="brush" aria-hidden="true"></div>
     </div>
     <style>
-      /* thumbs */
+      /* thumbs. --s shrinks everything a little on smaller phones */
       #tc {
         position: fixed;
         inset: 0;
@@ -2044,6 +2073,7 @@
       #tc[hidden],
       #tcX[hidden],
       #tcH[hidden],
+      #tcC[hidden],
       #lost[hidden] {
         display: none;
       }
@@ -2056,75 +2086,111 @@
         -webkit-touch-callout: none;
         -webkit-tap-highlight-color: transparent;
       }
+      body.tc {
+        --t: max(8px, env(safe-area-inset-top));
+        --b: max(10px, calc(env(safe-area-inset-bottom) - 6px));
+        --l: max(10px, calc(env(safe-area-inset-left) - 6px));
+        --r: max(10px, calc(env(safe-area-inset-right) - 6px));
+      }
       #tcZ {
         position: absolute;
         left: 0;
         bottom: 0;
-        width: 42%;
-        height: 72%;
+        width: calc(var(--l) + 142px * var(--s));
+        height: calc(var(--b) + 146px * var(--s));
         pointer-events: auto;
         touch-action: none;
       }
       #tc[data-mode='car']:not([data-steer='slide']) :is(#tcZ, #tcS) {
         display: none;
       }
+      #tc[data-steer='arrows'] #tcW,
+      #tc:not([data-mode='car']) :is(#tcW, #tcD),
+      #tc[data-mode='car'] #tcS {
+        display: none;
+      }
+      /* a rubber cap on a sprung stick, in a steel gate */
       #tcS {
         position: absolute;
-        left: calc(94px + env(safe-area-inset-left));
-        top: calc(100% - 100px - env(safe-area-inset-bottom));
-        width: 112px;
-        height: 112px;
-        margin: -56px 0 0 -56px;
+        left: calc(var(--l) + 6px * var(--s));
+        bottom: calc(var(--b) + 4px * var(--s));
+        width: calc(124px * var(--s));
+        height: calc(124px * var(--s));
         border-radius: 50%;
-        background: #1f0b2440;
-        box-shadow: inset 0 0 0 2px #fff7;
-        opacity: 0.6;
+        background:
+          radial-gradient(circle, #0b0609 0 30%, #1b1016 46%, #2f2229 61%, #0000 62%),
+          conic-gradient(from 20deg, #6d666b, #d9d5d6, #77717a, #c9c4c6, #6b656b, #e1dcdc, #6d666b);
+        box-shadow:
+          0 3px 8px #0008,
+          inset 0 2px 1px #fff9,
+          inset 0 -2px 2px #0007;
+        opacity: 0.72;
+        transition: opacity 0.2s;
       }
       #tcS.on {
         opacity: 1;
-        background: #1f0b2466;
-      }
-      #tcS.run {
-        box-shadow:
-          inset 0 0 0 3px #ff8cc6,
-          0 0 0 5px #ff4f9e55;
       }
       #tcS i {
         position: absolute;
-        inset: 29px;
+        inset: 25%;
         border-radius: 50%;
-        background: #fff4ea;
-        box-shadow: 0 2px 8px #0007;
+        background:
+          radial-gradient(circle at 50% 42%, #4b3a42 0 34%, #1d1217 52%, #3d2f36 60%, #0000 61%),
+          repeating-conic-gradient(#120a0d 0 6deg, #4a3b42 6deg 12deg);
+        box-shadow:
+          0 7px 10px #000a,
+          inset 0 2px 2px #fff5;
       }
-      #tc[data-mode='car'] #tcS {
-        height: 76px;
-        width: 148px;
-        margin: -38px 0 0 -74px;
-        border-radius: 38px;
+      #tcS.run {
+        box-shadow:
+          0 3px 8px #0008,
+          0 0 0 3px #ff4f9e;
       }
-      #tc[data-mode='car'] #tcS i {
-        inset: 11px 47px;
+      #tcW {
+        position: absolute;
+        left: calc(var(--l) + 2px);
+        bottom: var(--b);
+        width: calc(134px * var(--s));
+        height: calc(134px * var(--s));
+        filter: drop-shadow(0 4px 5px #0009);
+        opacity: 0.94;
+      }
+      #tcW.on {
+        opacity: 1;
+      }
+      #tcW svg,
+      #tcD svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      #tcD {
+        position: absolute;
+        left: calc(var(--l) + 142px * var(--s));
+        bottom: calc(var(--b) + 2px);
+        width: calc(72px * var(--s));
+        height: calc(72px * var(--s));
+        filter: drop-shadow(0 3px 4px #0008);
       }
       #tcP {
         position: absolute;
-        right: env(safe-area-inset-right);
-        left: env(safe-area-inset-left);
-        bottom: env(safe-area-inset-bottom);
+        right: var(--r);
+        left: var(--l);
+        bottom: var(--b);
         height: 0;
       }
       #tcP > *,
       #tcA button,
-      #tcM button {
+      #tcM button,
+      #tcC {
         pointer-events: auto;
         touch-action: none;
         border: 0;
         padding: 0;
-        color: #fff;
-        background: #1f0b2494;
-        box-shadow: inset 0 0 0 2px #fff6;
-        text-shadow: 0 1px 4px #000a;
+        color: #fff4ea;
         font-weight: 700;
-        font-size: 15px;
+        font-size: 13px;
         line-height: 1.05;
         -webkit-user-select: none;
         user-select: none;
@@ -2134,316 +2200,495 @@
         display: grid;
         place-items: center;
         text-align: center;
+      }
+      /* dash buttons: black plastic in a chrome ring, with a symbol that lights */
+      #tcP > .k,
+      #tcM button,
+      #tcC,
+      #tcA button {
         border-radius: 50%;
+        background:
+          linear-gradient(#5b4b53, #2a1c23 45%, #170d12) padding-box,
+          linear-gradient(#f6f2f0, #7d767b 45%, #cfc9ca) border-box;
+        border: 2px solid transparent;
+        box-shadow:
+          0 3px 5px #0008,
+          inset 0 1px 1px #fff6;
       }
-      #tcP > .on,
+      #tcP > .k svg {
+        width: 56%;
+        height: 56%;
+      }
+      #tcP > .k.on,
       #tcA button.on,
-      #tcP > [aria-pressed='true'] {
-        background: #ff4f9e;
-        box-shadow: inset 0 0 0 2px #fff;
+      #tcM button:active,
+      #tcC:active {
+        background:
+          linear-gradient(#140a0f, #33232b) padding-box,
+          linear-gradient(#a9a2a5, #6d666b) border-box;
+        box-shadow: inset 0 3px 5px #000b;
+        translate: 0 1px;
       }
-      #tcP :is(.t-view, .t-out, .t-land, .t-horn, .t-call, .t-fast, .t-snap, .t-hand) {
-        font-size: 13px;
+      #tcP > .k:is(.on, [aria-pressed='true']) svg {
+        color: #ffb27d;
+        filter: drop-shadow(0 0 4px #ff8a3d);
+      }
+      #tcP > .t-jump:not(.on),
+      #tcP > .t-up:not(.on),
+      #tcP > .t-dn:not(.on) {
+        background:
+          linear-gradient(#ff8cc0, #e63c8a 50%, #a81f61) padding-box,
+          linear-gradient(#f6f2f0, #7d767b 45%, #cfc9ca) border-box;
+      }
+      /* names show until you've used them once */
+      #tcP em {
+        position: absolute;
+        top: calc(100% - 7px);
+        font:
+          700 11px/1 Overpass,
+          sans-serif;
+        white-space: nowrap;
+        background: #1f0b24;
+        border-radius: 3px;
+        padding: 3px 5px 1px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s;
+      }
+      .new #tcP em {
+        opacity: 1;
       }
       #tcP input {
         position: absolute;
         opacity: 0;
         pointer-events: none;
       }
+      /* pedals: drilled metal with rubber feet, hinged at the floor */
       #tcP .t-gas,
       #tcP .t-brake {
-        border-radius: 20px;
-        font-size: 18px;
+        border-radius: 9px;
+        transform-origin: 50% 100%;
+        transform: perspective(260px) rotateX(-9deg);
+        color: #2b1330;
+        background:
+          radial-gradient(circle at 50% 34%, #1a1014 0 3.5px, #57484f 4px 5px, #0000 5.5px) 0 0 / 33.3% 22px,
+          linear-gradient(100deg, #8f898c, #f1edec 32%, #a8a2a5 58%, #dcd7d7 78%, #837d81);
+        box-shadow:
+          inset 0 0 0 2px #fff8,
+          inset 0 0 0 4px #4b4147,
+          0 6px 8px #0009;
+        transition: transform 0.07s;
       }
-      #tcP .t-gas {
-        background: #1c6b4bb8;
+      #tcP .t-brake {
+        background:
+          repeating-linear-gradient(#17100f 0 6px, #40353a 6px 8px, #0b0708 8px 11px) 50% / calc(100% - 14px) calc(100% - 14px)
+            no-repeat,
+          linear-gradient(100deg, #8f898c, #f1edec 32%, #a8a2a5 58%, #dcd7d7 78%, #837d81);
       }
-      #tcP .t-gas.on {
-        background: #26a06c;
+      #tcP :is(.t-gas, .t-brake).on {
+        transform: perspective(260px) rotateX(24deg);
+        filter: brightness(0.82);
       }
-      #tcP .t-jump,
-      #tcP .t-up,
-      #tcP .t-dn {
-        font-size: 18px;
+      #tcP :is(.t-gas, .t-brake) span {
+        background: #1f0b24;
+        color: #fff4ea;
+        border-radius: 4px;
+        padding: 4px 7px 2px;
+        font-size: calc(13px * var(--s));
       }
+      #tcP.self :is(.t-gas, .t-brake, .t-hand) {
+        opacity: 0.45;
+      }
+      /* throttle: a red knob in a brass slot */
       #tcP .t-lever {
-        border-radius: 33px;
+        border-radius: 12px;
+        background:
+          linear-gradient(90deg, #0000 41%, #0a0507 42% 58%, #0000 59%),
+          repeating-linear-gradient(#0000 0 14px, #3a2408 14px 15px) 6px 50% / 9px calc(100% - 44px) no-repeat,
+          linear-gradient(100deg, #8a6420, #e9c978 35%, #b98a35 65%, #77541a);
+        box-shadow:
+          inset 0 0 0 1.5px #fff3c9aa,
+          0 4px 8px #0009;
       }
-      #tcP .t-lever span {
+      #tcP .t-lever::after {
+        content: 'Power';
         position: absolute;
-        left: 0;
-        right: 0;
-        bottom: calc(100% + 6px);
+        bottom: calc(100% + 5px);
+        text-shadow: 0 1px 4px #000c;
       }
       #tcP .t-lever i {
         position: absolute;
-        left: 7px;
-        right: 7px;
-        height: 52px;
-        bottom: calc(6px + (100% - 64px) * var(--v, 0));
-        border-radius: 26px;
-        background: #fff4ea;
+        left: 8%;
+        right: 8%;
+        height: calc(36px * var(--s));
+        bottom: calc(5px + (100% - 10px - 36px * var(--s)) * var(--v, 0));
+        border-radius: 9px;
+        background: linear-gradient(#ff9b8d, #e33d3a 30%, #a51520 70%, #d3403f);
+        box-shadow:
+          0 5px 7px #000a,
+          inset 0 1px 1px #fff9;
       }
-      #tcP .t-lever.on {
-        background: #1f0b24c0;
+      #tcP .t-squirt {
+        background: none;
+        border: 0;
+        filter: drop-shadow(0 4px 5px #0008);
+      }
+      #tcP .t-squirt svg {
+        width: 100%;
+        height: 100%;
+        transition: transform 0.08s;
+      }
+      #tcP .t-squirt.on svg {
+        transform: scale(0.93) rotate(-3deg);
       }
       #tcA {
         position: absolute;
-        left: calc(16px + env(safe-area-inset-left));
-        bottom: calc(18px + env(safe-area-inset-bottom));
-        display: flex;
-        gap: 12px;
-      }
-      #tcA button {
-        width: 88px;
-        height: 96px;
-        border-radius: 20px;
-      }
-      #tcA svg {
-        width: 40px;
-        height: 40px;
-      }
-      #tcM {
-        position: absolute;
-        right: calc(12px + env(safe-area-inset-right));
-        top: calc(10px + env(safe-area-inset-top));
+        left: calc(var(--l) + 2px);
+        bottom: var(--b);
         display: flex;
         gap: 10px;
       }
-      #tcM button {
-        width: 48px;
-        height: 48px;
-        border-radius: 14px;
-        box-shadow: none;
+      #tcA button {
+        width: calc(64px * var(--s));
+        height: calc(74px * var(--s));
+        border-radius: 12px;
+      }
+      #tcA svg {
+        width: 60%;
+      }
+      #tcM,
+      #tcC {
+        position: absolute;
+        right: var(--r);
+        top: var(--t);
+      }
+      #tcM {
+        display: flex;
+        gap: 6px;
+      }
+      #tcM button,
+      #tcC {
+        width: 42px;
+        height: 42px;
         display: grid;
         place-items: center;
       }
-      #tcH span {
+      /* fingers get more room than the drawing shows */
+      #tcM button::after,
+      #tcC::after {
+        content: '';
         position: absolute;
-        bottom: calc(176px + env(safe-area-inset-bottom));
-        left: calc(20px + env(safe-area-inset-left));
-        font-weight: 700;
-        font-size: 17px;
-        line-height: 1.25;
-        text-shadow: 0 1px 6px #000c;
-        width: 180px;
+        width: 48px;
+        height: 54px;
       }
-      #tcH span + span {
-        left: auto;
-        right: calc(16px + env(safe-area-inset-right));
-        bottom: 56%;
-        width: 160px;
-        text-align: right;
+      #tcM svg {
+        width: 22px;
+        height: 22px;
+      }
+      /* the one way out of everything */
+      #tcC {
+        position: fixed;
+        z-index: 60;
+        width: 48px;
+        height: 48px;
+        background:
+          linear-gradient(#ff8cc0, #e63c8a 50%, #a81f61) padding-box,
+          linear-gradient(#f6f2f0, #7d767b 45%, #cfc9ca) border-box;
+      }
+      #tcC::after {
+        width: 72px;
+        height: 72px;
+      }
+      #tcC svg {
+        width: 26px;
+        height: 26px;
+      }
+      #tcH {
+        position: absolute;
+        left: 50%;
+        translate: -50% 0;
+        bottom: calc(var(--b) + 206px * var(--s));
+        width: min(290px, 78vw);
+        padding: 9px 13px 7px;
+        border-radius: 8px;
+        background: #1f0b24d9;
+        font-weight: 600;
+        font-size: 14px;
+        line-height: 1.3;
+        text-align: center;
+      }
+      @media (orientation: landscape) {
+        #tcH {
+          bottom: calc(var(--b) + 90px * var(--s));
+        }
       }
       /* left-handed */
       .mir #tcZ {
         left: auto;
         right: 0;
       }
-      .mir #tcS:not(.on) {
-        left: calc(100% - 94px - env(safe-area-inset-right));
-      }
-      .mir #tcA {
+      .mir :is(#tcS, #tcW, #tcA) {
         left: auto;
-        right: calc(16px + env(safe-area-inset-right));
+        right: calc(var(--r) + 4px);
       }
-      .mir #tcH span {
+      .mir #tcD {
         left: auto;
-        right: calc(16px + env(safe-area-inset-right));
-        text-align: right;
-      }
-      .mir #tcH span + span {
-        right: auto;
-        left: calc(20px + env(safe-area-inset-left));
-        text-align: left;
+        right: calc(var(--r) + 142px * var(--s));
       }
       /* the rest of the screen makes room */
-      .tc #bOpen,
-      .tc #phO,
-      .tc #hint {
+      .tc :is(#bOpen, #dockX, #mxX, #mapX, #guideX, #phO, #hint, #gauge, #ad, #drB, #where span) {
         display: none;
       }
       .tc #mini {
-        left: calc(12px + env(safe-area-inset-left));
-        top: calc(10px + env(safe-area-inset-top));
+        left: var(--l);
+        top: var(--t);
         bottom: auto;
-        width: 124px;
-        height: 92px;
+        width: calc(88px * var(--s));
+        height: calc(88px * var(--s));
+        border-radius: 50%;
+        border: 0;
+        box-shadow:
+          0 0 0 2px #cfc9ca,
+          0 0 0 3.5px #3a2c32,
+          0 4px 8px #0007;
+      }
+      .tc #mini canvas {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
       }
       .tc #where {
-        left: calc(148px + env(safe-area-inset-left));
-        top: calc(14px + env(safe-area-inset-top));
+        left: calc(var(--l) + 88px * var(--s) + 12px);
+        top: calc(var(--t) + 12px);
         bottom: auto;
-        max-width: calc(100vw - 290px);
+        max-width: calc(100vw - 88px * var(--s) - 150px);
       }
       .tc #where b {
-        font-size: 18px;
-      }
-      .tc #where span {
+        display: block;
         font-size: 14px;
-      }
-      .tc #gauge {
-        right: auto;
-        left: calc(148px + env(safe-area-inset-left));
-        top: calc(56px + env(safe-area-inset-top));
-        bottom: auto;
-        text-align: left;
-      }
-      .tc #area {
-        right: calc(18px + env(safe-area-inset-right));
-        bottom: auto;
-        top: 40%;
-        font-size: 38px;
-      }
-      .tc #dial {
-        top: calc(150px + env(safe-area-inset-top));
-        width: max-content;
-      }
-      .tc #ad kbd {
-        display: none;
-      }
-      .tc #gauge b {
-        font-size: 34px;
-      }
-      .tc #gauge div {
-        font-size: 13px;
-        max-width: calc(100vw - 172px);
+        white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
+      }
+      .tc #hud:has(#nav:not([hidden])) #where {
+        display: none;
+      }
+      .tc #area {
+        right: calc(var(--r) + 4px);
+        bottom: auto;
+        top: 38%;
+        font-size: 30px;
+      }
+      .tc #dial {
+        top: calc(var(--t) + 96px * var(--s) + 6px);
+        width: max-content;
+        scale: 0.72;
+        transform-origin: 50% 0;
+      }
+      /* the turn, on one line. Tap it for the rest */
+      .tc #nav {
+        left: calc(var(--l) + 88px * var(--s) + 10px);
+        top: calc(var(--t) + 1px);
+        width: calc(100vw - var(--l) - var(--r) - 88px * var(--s) - 112px);
+        max-width: 330px;
+        border-radius: 7px;
+        box-shadow:
+          inset 0 0 0 1.5px #f4f7f2,
+          0 2px 6px #0007;
+      }
+      .tc #nav .nv {
+        grid-template-columns: 26px minmax(0, 1fr);
+        gap: 8px;
+        padding: 6px 10px 5px 8px;
+      }
+      .tc #nav .nv.now {
+        box-shadow: inset 0 0 0 1.5px #f4f7f2;
+      }
+      .tc #nav .nv b {
+        font-size: 17px;
+      }
+      .tc #nav .nv span {
+        font-size: 13px;
+        line-height: 1.1;
+        margin-top: 1px;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+      .tc #nav:not(.open) :is(p, footer) {
+        display: none;
+      }
+      .tc #nav.open {
+        z-index: 3;
+      }
+      .tc #nav p {
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+      .tc #nav footer {
+        padding: 2px 4px 2px 10px;
+        gap: 9px;
+        font-size: 13px;
+        flex-wrap: wrap;
+      }
+      .tc #nav footer span b {
+        font-size: 15px;
+      }
+      .tc #nav footer button {
+        font-size: 13px;
+        padding: 2px 7px 0;
       }
       .tc #act {
         left: auto;
-        right: calc(116px + env(safe-area-inset-right));
+        right: var(--r);
         top: auto;
-        bottom: calc(92px + env(safe-area-inset-bottom));
+        bottom: calc(var(--b) + 150px * var(--s));
         transform: none;
-        min-height: 54px;
-        padding: 6px 20px 4px;
-        border-radius: 27px;
-        background: #ff4f9e;
-        max-width: 46vw;
+        min-height: 46px;
+        padding: 4px 18px 2px;
+        font-size: 16px;
+        border-radius: 23px;
+        color: #fff;
+        background: linear-gradient(#ff8cc0, #e63c8a 50%, #b32669);
+        box-shadow:
+          0 0 0 2px #cfc9ca,
+          0 4px 7px #0008,
+          inset 0 1px 1px #fff9;
+        max-width: 56vw;
       }
       .tc:has(.mir) #act {
         right: auto;
-        left: calc(116px + env(safe-area-inset-left));
+        left: var(--l);
       }
       .tc #task {
-        top: calc(112px + env(safe-area-inset-top));
-        left: calc(12px + env(safe-area-inset-left));
-        width: min(250px, 60vw);
-        padding: 8px 12px 6px;
+        top: calc(var(--t) + 88px * var(--s) + 10px);
+        left: var(--l);
+        width: auto;
+        max-width: min(230px, 56vw);
+        padding: 6px 10px 4px;
+        border-radius: 7px;
       }
       .tc #task b {
-        font-size: 17px;
-      }
-      .tc #task :is(span, i) {
         font-size: 14px;
       }
-      .tc #toast {
-        top: calc(66px + env(safe-area-inset-top));
-        font-size: 17px;
-        white-space: normal;
-        text-align: center;
-        width: min(420px, 74vw);
+      .tc #task :is(span, i) {
+        font-size: 12px;
       }
-      .tc #drB {
+      .tc #task button {
         display: none;
       }
-      .tc #ad {
-        bottom: auto;
-        left: auto;
-        top: calc(64px + env(safe-area-inset-top));
-        right: calc(12px + env(safe-area-inset-right));
+      .tc #toast {
+        top: calc(var(--t) + 88px * var(--s) + 14px);
+        font-size: 14px;
+        padding: 8px 14px 6px;
+        white-space: normal;
+        text-align: center;
+        width: max-content;
+        max-width: min(330px, 78vw);
       }
       .tc #pl {
-        top: calc(8px + env(safe-area-inset-top));
-        scale: 0.62;
-        transform-origin: 50% 0;
+        top: calc(var(--t) + 52px);
+        left: 0;
+        right: 0;
+        transform: none;
+        gap: 5px;
+      }
+      .tc #plM {
+        order: 3;
+        font-size: 14px;
+        min-height: 0;
+      }
+      .tc #plR {
+        gap: 8px;
+        padding: 3px 14px;
+      }
+      .tc #plR canvas {
+        width: 54px;
+        height: 54px;
+      }
+      .tc #plR .v {
+        width: 58px;
+      }
+      .tc #plR .v b {
+        font-size: 21px;
+      }
+      .tc #plR .v span {
+        font-size: 11px;
+      }
+      .tc #plX {
+        display: none;
+      }
+      @media (orientation: landscape) {
+        .tc #pl {
+          top: var(--t);
+        }
       }
       .tc #dock.drop {
-        top: calc(66px + env(safe-area-inset-top));
+        top: calc(var(--t) + 58px);
         max-height: calc(100dvh - 80px);
         overflow: auto;
       }
-      @media (orientation: portrait) {
-        /* narrow: speed and station go under the map instead of beside it */
-        .tc #gauge {
-          left: calc(14px + env(safe-area-inset-left));
-          top: calc(108px + env(safe-area-inset-top));
-        }
-        .tc #gauge div {
-          max-width: 60vw;
-        }
-        .tc #where span {
-          font-size: 13px;
-          white-space: nowrap;
-        }
-        .tc #where b {
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          display: block;
-        }
-        #tcZ {
-          width: 46%;
-          height: 46%;
-        }
-        .tc #where {
-          max-width: calc(100vw - 280px);
-        }
-        .tc #pl {
-          top: calc(112px + env(safe-area-inset-top));
-        }
-        #tcP {
-          bottom: calc(10px + env(safe-area-inset-bottom));
-        }
-      }
-      /* menu */
+      /* the menu comes up from the bottom and leaves the street in view */
       #tcX {
         position: fixed;
         inset: 0;
         z-index: 11;
-        background:
-          url(title/azalea_r.webp) calc(100% + 40px) calc(100% + 40px) / 260px no-repeat,
-          #1f0b24e0;
-        display: grid;
-        place-items: center;
-        padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right))
-          calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        background: linear-gradient(#0000 40%, #1f0b2499);
+        touch-action: none;
+      }
+      #tcX > div {
+        position: relative;
+        width: min(520px, 100%);
+        margin: 0 auto;
+        max-height: min(70dvh, 640px);
         overflow: auto;
-        touch-action: manipulation;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+        background: #1f0b24f2;
+        color: #fff4ea;
+        border-radius: 18px 18px 0 0;
+        box-shadow:
+          inset 0 1.5px 0 #ffb27d,
+          0 -6px 24px #0008;
+        padding: 26px max(14px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom))
+          max(14px, env(safe-area-inset-left));
+      }
+      #tcX .grip {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 26px;
+        touch-action: none;
+        background: linear-gradient(#fff6, #fff6) 50% 10px / 44px 5px no-repeat;
       }
       #tcX .g {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
-        gap: 10px;
-        width: min(640px, 100%);
+        grid-template-columns: repeat(3, 1fr);
+        gap: 7px;
       }
       #tcX .g button {
-        min-height: 60px;
+        min-height: 46px;
         border: 0;
-        border-radius: 8px;
-        background: var(--land);
-        color: var(--ink);
-        font-weight: 800;
-        font-style: italic;
-        font-size: 17px;
-        padding: 6px 10px;
+        border-radius: 7px;
+        background: #fff4ea1f;
+        color: inherit;
+        font-weight: 700;
+        font-size: 14px;
+        line-height: 1.1;
+        padding: 4px 6px 2px;
       }
       #tcX .g button:active {
         background: #ff4f9e;
       }
-      #tcX .p {
-        width: min(480px, 100%);
-        background: var(--land);
-        color: var(--ink);
-        border-radius: 8px;
-        padding: 16px 18px;
-      }
       #tcX h2 {
-        margin: 0 0 8px;
-        font-size: 22px;
+        margin: 0 0 4px;
+        font-size: 20px;
         font-style: italic;
         font-weight: 800;
       }
@@ -2451,23 +2696,24 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 4px 10px;
         flex-wrap: wrap;
-        padding: 7px 0;
+        padding: 4px 0;
+        font-size: 15px;
       }
       #tcX .r div {
         display: flex;
-        gap: 6px;
+        gap: 5px;
       }
       #tcX .r button {
-        min-height: 44px;
-        padding: 0 13px;
+        min-height: 42px;
+        padding: 2px 12px 0;
         border: 0;
-        border-radius: 8px;
+        border-radius: 7px;
         background: #ffffff1c;
         color: inherit;
         font-weight: 700;
-        font-size: 15px;
+        font-size: 14px;
       }
       #tcX .r button[aria-pressed='true'] {
         background: var(--route);
@@ -2475,14 +2721,159 @@
       }
       #tcX .done {
         width: 100%;
-        min-height: 48px;
-        margin-top: 10px;
+        min-height: 46px;
+        margin-top: 8px;
         border: 0;
-        border-radius: 8px;
-        background: var(--ink);
+        border-radius: 7px;
+        background: #fff4ea;
         color: var(--plum);
         font-weight: 800;
-        font-size: 17px;
+        font-size: 16px;
+      }
+      @media (orientation: landscape) {
+        #tcX {
+          align-items: flex-end;
+          justify-content: stretch;
+          background: linear-gradient(90deg, #0000 40%, #1f0b2480);
+        }
+        #tcX > div {
+          margin: 0;
+          width: min(400px, 60vw);
+          height: 100dvh;
+          max-height: none;
+          border-radius: 18px 0 0 18px;
+          padding-top: max(26px, env(safe-area-inset-top));
+          padding-right: max(66px, calc(env(safe-area-inset-right) + 50px));
+        }
+      }
+      /* your face */
+      #fc[hidden],
+      #fc [hidden] {
+        display: none !important;
+      }
+      #fc {
+        position: fixed;
+        inset: 0;
+        z-index: 12;
+        display: flex;
+        justify-content: flex-end;
+        pointer-events: none;
+      }
+      #fc .p {
+        pointer-events: auto;
+        width: min(420px, 100%);
+        overflow: auto;
+        background: #1f0b24f5;
+        color: #fff4ea;
+        box-shadow: inset 1.5px 0 0 #ffb27d;
+        padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+          20px;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      #fc h2 {
+        margin: 0 56px 0 0;
+        font-size: 21px;
+        font-weight: 800;
+        font-style: italic;
+      }
+      #fc p {
+        margin: 0 0 9px;
+        font-size: 15px;
+        line-height: 1.35;
+      }
+      #fc[data-s='pick'] :is(.s2, #fcN),
+      #fc[data-s='fit'] .s1 {
+        display: none;
+      }
+      #fcC {
+        display: block;
+        width: 100%;
+        height: clamp(150px, 27dvh, 340px);
+        border-radius: 8px;
+        touch-action: none;
+        cursor: grab;
+      }
+      #fc .two {
+        display: flex;
+        gap: 8px;
+      }
+      #fc .two > * {
+        flex: 1;
+        min-height: 46px;
+        display: grid;
+        place-items: center;
+        border: 0;
+        border-radius: 7px;
+        padding: 3px 8px 0;
+        font:
+          700 15px/1.1 Overpass,
+          sans-serif;
+        text-align: center;
+        background: #ffffff1f;
+        color: inherit;
+        cursor: pointer;
+      }
+      #fc .two > .go:not(.alt) {
+        background: #ff4f9e;
+        color: #1f0b24;
+      }
+      #fc label input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+      }
+      #fc label:focus-within {
+        outline: 3px solid #a5dcd6;
+      }
+      #fc .lb {
+        font-size: 15px;
+      }
+      #fcB {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        flex: none;
+        padding: 3px;
+        touch-action: pan-x;
+      }
+      #fcB button {
+        flex: none;
+        width: 58px;
+        height: 68px;
+        padding: 0;
+        border: 0;
+        border-radius: 7px;
+        background: #6d4a63;
+        overflow: hidden;
+      }
+      #fcB canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #fcB [aria-pressed='true'] {
+        box-shadow: 0 0 0 3px #ff4f9e;
+      }
+      body.fcO :is(#hud, #tc, #bOpen, #phO, #talk) {
+        display: none;
+      }
+      @media (orientation: portrait) {
+        #fc {
+          align-items: flex-end;
+        }
+        #fc .p {
+          width: 100%;
+          max-height: 64dvh;
+          border-radius: 18px 18px 0 0;
+          box-shadow: inset 0 1.5px 0 #ffb27d;
+          padding: 16px 16px calc(12px + env(safe-area-inset-bottom));
+        }
+        #fc h2 {
+          margin: 0;
+        }
       }
       #tD {
         margin: 8px 0 0 9%;
@@ -2530,8 +2921,9 @@
       <nav id="top">
         <button id="bBack">Back to the game</button><button id="bMap">Map</button
         ><button id="bGuide" aria-pressed="false">City guide</button><button id="bPh">Phone</button
-        ><button id="bDrone">Drone</button><button id="bSky" aria-pressed="false">Sky view</button
-        ><button id="bMenu" aria-pressed="false">Light and weather</button><button id="bSnd" aria-pressed="false">Sound</button
+        ><button id="bFly">Fly a plane</button><button id="bDrone">Drone</button
+        ><button id="bSky" aria-pressed="false">Sky view</button><button id="bMenu" aria-pressed="false">Light and weather</button
+        ><button id="bFace">Your face</button><button id="bSnd" aria-pressed="false">Sound</button
         ><button id="bKeys" aria-pressed="false">Controls</button>
       </nav>
     </div>
@@ -2581,6 +2973,28 @@
       </svg>
     </button>
     <button id="phN" aria-live="polite"></button>
+    <div id="fc" hidden role="dialog" aria-label="Your face">
+      <div class="p">
+        <h2>Put your face on him</h2>
+        <div class="s1">
+          <p>Take a photo straight on, in even light. It stays in this browser and isn’t uploaded.</p>
+          <div class="two">
+            <label class="go">Take a photo<input id="fcI" type="file" accept="image/*" capture="user" /></label
+            ><label class="go alt">Pick a photo<input id="fcJ" type="file" accept="image/*" /></label>
+          </div>
+        </div>
+        <div class="s2">
+          <p>Drag the circles onto the eyes and mouth. Pinch to zoom in.</p>
+          <canvas id="fcC"></canvas>
+        </div>
+        <b class="lb">Build and hair</b>
+        <div id="fcB"></div>
+        <div class="two bt">
+          <button id="fcR" class="alt">Go back to him</button><button id="fcN" class="alt">Another photo</button
+          ><button id="fcD" class="go">Done</button>
+        </div>
+      </div>
+    </div>
     <div id="ph" role="dialog" aria-label="Phone">
       <div class="bz">
         <div class="tp"><time id="phT">9:41</time><span class="nt"></span><i class="bt"></i></div>
@@ -2782,6 +3196,12 @@
           <div class="seg" id="pic">
             <button data-q="a" aria-pressed="true">Automatic</button><button data-q="0" aria-pressed="false">Light</button
             ><button data-q="1" aria-pressed="false">High</button><button data-q="2" aria-pressed="false">Ultra</button>
+          </div>
+        </div>
+        <div class="row">
+          <span>Look</span>
+          <div class="seg" id="fin">
+            <button data-l="1">Console</button><button data-l="2">Comic</button><button data-l="0">Plain</button>
           </div>
         </div>
         <p>Azaleas flower in March and April, crepe myrtles in summer.</p>
@@ -4104,7 +4524,7 @@
         </div>
         <button id="tK" hidden><span class="kb">Press any key</span><span class="tch">Tap to start</span></button>
         <div id="tM" hidden>
-          <button id="goS">Play the story</button><button id="go">Free roam</button
+          <button id="goS">Play the story</button><button id="go">Free roam</button><button id="goF">Fly a plane</button
           ><button id="goT">Take a self-driving tour</button>
           <div id="tH">
             <p id="tW" style="margin: 0"></p>

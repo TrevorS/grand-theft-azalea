@@ -998,6 +998,12 @@ export function lively({ D, net, city, LF, gy, P, st, snd, cam, solids, SO, scen
       if (k.c?.traffic)
         setTimeout(() => say({ at: () => [k.c.x, gy(k.c.x, k.c.z) + 1.9, k.c.z], f0: 120 }, pick(SAY.DRIVER), 0, 1), 1300);
     },
+    // sweet tea: the first splash, a proper soaking, and enough
+    tea(p, k) {
+      say(p, pick(SAY[['TEA', 'TEA2', 'TEA3'][k]]), 0, 1);
+      if (k !== 1) snd.hey(p.f0 || (p.f0 = 100 + random() * 120), 0.26, pan(p.x, p.z), 1);
+      if (k === 1) look(p.x, p.z, 12, null, 1);
+    },
     dodge(p) {
       if (t - (p.dg || -99) < 4) return;
       p.dg = t;

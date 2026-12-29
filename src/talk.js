@@ -104,6 +104,40 @@ export const CRASH = [
   'I got that on video.',
 ];
 export const TREE = ['He hit the tree!', 'Not the oak!', 'Is the tree okay?', 'That tree didn’t move.'];
+// sweet tea, from a stranger, at speed
+export const TEA = [
+  'Is that sweet tea?',
+  'This is linen!',
+  'Cold! Cold! Cold!',
+  'Is there lemon in that?',
+  'Excuse you!',
+  'My mama saw that.',
+  'That is a waste of good tea.',
+  'I just had my hair done!',
+  'You did not.',
+  'Boy, if you don’t…',
+  'Bless your heart.',
+  'Hey! I’m working!',
+  'It’s ninety degrees. Do it again.',
+];
+export const TEA2 = [
+  'It’s in my shoes!',
+  'I’m going to be so sticky.',
+  'Okay, that’s actually nice.',
+  'Somebody get this man’s jar!',
+  'How much is in there?',
+  'Not the phone! Not the phone!',
+  'Who puts mint in it?',
+  'I’m telling your aunt.',
+];
+export const TEA3 = [
+  'I’m going home!',
+  'Now I’ve got ants!',
+  'You win! You win!',
+  'This was dry-clean only!',
+  'I’m calling your mother!',
+  'I’ll be back with a bigger jar!',
+];
 export const DODGE = ['Hey!', 'Watch it!', 'This is the sidewalk!', 'Slow down!', 'Lord!', 'Are you serious?', 'Look out!'];
 export const UP = [
   'I’m okay. I’m okay.',

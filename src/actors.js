@@ -888,10 +888,10 @@ export function crowd(n, NH = 14) {
         f.w ??
         (f.dress === 1 || f.long === 1 ? true : f.cut != null || f.dress === 0 ? Math.random() < 0.3 : Math.random() < 0.5);
     let L = f.kind
-      ? KD.filter((k) => k.name === f.kind)
-      : KD.filter((k) => (k.g === 'female') === !!w && (race < 0 || k.lum === race) && !k.tags.length);
-    if (!L.length) L = KD.filter((k) => race < 0 || k.lum === race);
-    if (!L.length) L = KD;
+      ? KD.filter((k) => k.name === f.kind && !k.mine)
+      : KD.filter((k) => (k.g === 'female') === !!w && (race < 0 || k.lum === race) && !k.tags.length && !k.mine);
+    if (!L.length) L = KD.filter((k) => !k.mine && (race < 0 || k.lum === race));
+    if (!L.length) L = KD.filter((k) => !k.mine);
     kind[i] = L[(Math.random() * L.length) | 0];
     tint[i] = f.top ? lin(f.top) : pick(TO);
   };

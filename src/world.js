@@ -91,7 +91,7 @@ const dedupe = (f) => {
 // phones: four taps of the shadow map and nothing that marches
 const SHADOW_S = `
 float dTap(sampler2D m,vec2 u){return unpackRGBAToDepth(textureLod(m,u,0.));}
-float sunShade(sampler2D m,vec2 sz,float bias,vec4 sc,vec3 w){vec3 q=sc.xyz/sc.w;q.z+=bias;float far=rtSun(w),cl=textureLod(tSunF,rtUv(w.xz),0.).b;vec2 e=min(q.xy,1.-q.xy);float in_=smoothstep(0.,.06,min(e.x,e.y))*step(q.z,1.);if(in_<=0.)return far;vec2 a=vec2(.7,1.3)/sz.x;float s=step(q.z,dTap(m,q.xy+a))+step(q.z,dTap(m,q.xy-a))+step(q.z,dTap(m,q.xy+vec2(-a.y,a.x)))+step(q.z,dTap(m,q.xy+vec2(a.y,-a.x)));return mix(far,s*.25*cl,in_);}
+float sunShade(sampler2D m,vec2 sz,float bias,vec4 sc,vec3 w){vec3 q=sc.xyz/sc.w;q.z+=bias;float far=rtSun(w),cl=textureLod(tSunF,rtUv(w.xz),0.).b;vec2 e=min(q.xy,1.-q.xy);float in_=smoothstep(0.,.06,min(e.x,e.y))*step(q.z,1.);if(in_<=0.)return far;vec2 g=q.xy*sz-.5,f=fract(g),b=(floor(g)+.5)/sz,o=1./sz;f=f*f*(3.-2.*f);float s=mix(mix(step(q.z,dTap(m,b)),step(q.z,dTap(m,b+vec2(o.x,0.))),f.x),mix(step(q.z,dTap(m,b+vec2(0.,o.y))),step(q.z,dTap(m,b+o)),f.x),f.y);return mix(far,s*cl,in_);}
 float contact(vec3 w,vec3 n){return 1.;}
 `;
 const SHADOW = `
@@ -2722,4 +2722,66 @@ export function ghost(g, gy) {
   const r = new THREE.Group();
   r.add(o, f);
   return r;
+}
+
+// sweet tea in the air and on the ground: streaks that stretch with their speed, and dark spots that dry
+export function teaDrops(n) {
+  const g = new THREE.InstancedBufferGeometry(),
+    a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4),
+    b = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4),
+    born = new Float32Array(n);
+  for (let i = 0; i < n; i++) a.array[i * 4 + 1] = -90;
+  a.setUsage(THREE.DynamicDrawUsage);
+  b.setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
+  g.setAttribute('aP', a);
+  g.setAttribute('aV', b);
+  g.instanceCount = n;
+  const m = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    // marks these spots as moving, so the smoothing between frames doesn't wipe the stream away
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    uniforms: PU({}),
+    vertexShader: `attribute vec4 aP,aV;varying vec2 q;varying float vK;varying vec3 vL;${LITP}void main(){q=position.xy;vK=aV.w;vec3 c=aP.xyz,p;if(aV.w<0.){p=c+vec3(position.x,0.,position.y)*aP.w;}else{vec3 v=aV.xyz,ax=normalize(v+vec3(0.,1e-4,0.)),sd=normalize(cross(ax,cameraPosition-c)+vec3(1e-5));p=c+ax*position.y*(aP.w+length(v)*.014)+sd*position.x*max(aP.w,distance(c,cameraPosition)*.0032);}vL=c.y<-60.?vec3(0.):lit(c+vec3(0.,.1,0.),.5);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    fragmentShader:
+      'varying vec2 q;varying float vK;varying vec3 vL;void main(){float d=length(q);if(d>1.)discard;if(vK<0.){float k=(1.-smoothstep(.55,1.,d+.12*sin(atan(q.y,q.x)*5.)))*-vK;gl_FragColor=vec4(vL*vec3(.05,.02,.006)*k,k*.42);return;}float r=1.-d*d,sp=smoothstep(.45,.05,length(q-vec2(-.3,.25)));vec3 c=mix(vec3(.42,.17,.03),vec3(1.,.55,.16),smoothstep(.2,1.,r));gl_FragColor=vec4(vL*(c*.8+sp*1.1)*smoothstep(0.,.35,r),smoothstep(0.,.35,r)*.95);}',
+  });
+  const o = new THREE.Mesh(g, m);
+  o.frustumCulled = false;
+  o.renderOrder = 6;
+  o.visible = false;
+  return {
+    mesh: o,
+    set(i, x, y, z, s, vx, vy, vz, k) {
+      const A = a.array,
+        B = b.array,
+        j = i * 4;
+      A[j] = x;
+      A[j + 1] = y;
+      A[j + 2] = z;
+      A[j + 3] = s;
+      B[j] = vx;
+      B[j + 1] = vy;
+      B[j + 2] = vz;
+      B[j + 3] = k;
+      if (k < 0) born[i] = 1;
+    },
+    show(v, dt) {
+      o.visible = v;
+      if (!v) return;
+      for (let i = 0; i < n; i++)
+        if (born[i] > 0) {
+          born[i] -= dt / 22;
+          b.array[i * 4 + 3] = -Math.min(1, Math.max(0.001, born[i] * 2.5));
+          if (born[i] <= 0) a.array[i * 4 + 1] = -90;
+        }
+      a.needsUpdate = b.needsUpdate = true;
+    },
+  };
 }

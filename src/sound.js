@@ -305,6 +305,7 @@ export function sound() {
     SB = null,
     on1 = 0,
     ttl = false,
+    sq = null,
     on2 = null;
   function music() {
     if (st && inCar) {
@@ -659,7 +660,7 @@ export function sound() {
     // an aeroplane: a flat-four and its propeller, or two small turbines and the air
     plane(v, thr, sp, jet) {
       if (!A) return;
-      if (!N.pl) {
+      if (!N.plO) {
         if (!v) return;
         N.pl = A.createGain();
         N.pl.gain.value = 0;
@@ -756,6 +757,43 @@ export function sound() {
           BUS.city,
           sf ? 0.7 : 0.5,
         );
+    },
+    // the squirt gun: a hiss with the pump in it
+    squirt(on, lv = 1) {
+      if (!A) return;
+      if (!sq) {
+        if (!on) return;
+        const n = A.sampleRate,
+          b = A.createBuffer(1, n, n),
+          a = b.getChannelData(0),
+          src = A.createBufferSource(),
+          f = A.createBiquadFilter(),
+          h = A.createBiquadFilter();
+        for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (0.75 + 0.25 * Math.sin((i / n) * 6.2832 * 9));
+        src.buffer = b;
+        src.loop = true;
+        f.type = 'bandpass';
+        f.Q.value = 0.8;
+        h.type = 'highpass';
+        h.frequency.value = 900;
+        sq = { g: A.createGain(), f };
+        sq.g.gain.value = 0;
+        src.connect(f).connect(h).connect(sq.g).connect(out);
+        src.start();
+      }
+      sq.g.gain.setTargetAtTime(on ? 0.17 : 0, t(), on ? 0.012 : 0.03);
+      // the jar runs low and the note climbs, like filling a bottle
+      sq.f.frequency.setTargetAtTime(2300 + (1 - lv) * 1900, t(), 0.05);
+    },
+    splat(d = 5) {
+      if (!A) return;
+      const v = 0.16 / (1 + d * 0.12);
+      tone(520 + Math.random() * 260, t(), 0.07, v, 'sine', out, 0.002, 190);
+    },
+    pump() {
+      if (!A) return;
+      tone(240, t(), 0.05, 0.09, 'triangle', out, 0.002, 160);
+      tone(330, t() + 0.11, 0.05, 0.1, 'triangle', out, 0.002, 210);
     },
     // for an iPhone, whose browser can't buzz: low enough to feel in the hand, high enough for its speaker to make
     hum(v, d) {

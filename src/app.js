@@ -34,6 +34,8 @@ import { peanuts } from './peanuts.js';
 import { hurricane } from './storm.js';
 import { selfDrive } from './auto.js';
 import { feel, rough, rumble } from './feel.js';
+import { teaGun } from './tea.js';
+import { faceUI } from './face.js';
 import { MAP, INK, AZALEA, PEACH, HAINT, PETAL } from './look.js';
 import { LITE, TINY, TOUCH, SMALL, DIED, stage, survived, picture, src, grown } from './lean.js';
 import { Near, flow } from './flow.js';
@@ -79,7 +81,9 @@ renderer.shadowMap.autoUpdate = !LITE;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.info.autoReset = false;
-let pr = min(devicePixelRatio, TINY ? 0.9 : LITE ? (small ? 1.25 : 1) : 1.75);
+// a phone starts at half its own sharpness or better and climbs from there while the frames keep coming
+let pr = min(devicePixelRatio, TINY ? 0.9 : LITE ? (small ? 1.5 : 1.15) : 1.75);
+const prTop = () => (LITE && !TINY ? min(devicePixelRatio, small ? 2 : 1.6, Math.sqrt(2.1e6 / (innerWidth * innerHeight))) : pr);
 const scene = new THREE.Scene(),
   cam = new THREE.PerspectiveCamera(58, 1, 0.12, 60000),
   orbit = new OrbitControls(cam, $('c'));
@@ -214,6 +218,8 @@ function surface(im) {
   };
 }
 // the rest of the county comes in behind the start, a few megabytes at a time
+let TEA = null,
+  FACE = null;
 let CO = null,
   PL = null,
   TR = null,
@@ -373,7 +379,17 @@ function tripNews(w) {
   HU?.trip(w);
 }
 async function goPlane(k) {
-  if (!CO || !PL) return toast('The airport is still opening');
+  if (P.in) goOut();
+  if (!CO || !PL) {
+    veil(1);
+    toast('Driving out to the airport');
+    try {
+      await countyUp();
+    } catch {
+      veil(0);
+      return toast('The airport didn’t load. Check your connection and try again');
+    }
+  }
   if (st.mode === 'drone') fly(false);
   if (P.car) {
     if (AU.on) AU.disengage();
@@ -619,6 +635,8 @@ function flyIn() {
   };
 }
 const clamp1 = (x) => max(-1, min(1, x));
+let coP = null;
+const countyUp = () => (coP ||= county());
 async function county() {
   const bin = (n) => fetch('data/' + n).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(Error(n))));
   const pic = (n, srgb) =>
@@ -894,6 +912,9 @@ async function build() {
   city.opt.onUp = (p) => LV.up(p);
   AN = LF.animals = animals({ D, gy, scene, city, solids, LITE });
   hero();
+  FACE = faceUI({ $, crowd: city.crowd, P, C, st, cam, toast, gy, leave, still });
+  FACE.load?.().catch((e) => console.warn(e));
+  TEA = teaGun({ scene, city, gy, solids, cam, P, snd, LV, feel });
   city.crowd.dress(city.PL, {
     kind: 'marcus',
     gait: 'walk2',
@@ -1029,6 +1050,10 @@ async function build() {
       PLAY: () => PLAY,
       DR: () => DR,
       home: HOME,
+      TEA: () => TEA,
+      top: topmost,
+      back,
+      face: () => FACE?.open(),
     });
   HU = hurricane({
     ...{ scene, cam, D, P, C, st, snd, toast, gy, solids, TR, PH, PLAY, $, city, RV, LITE, still },
@@ -1754,13 +1779,7 @@ addEventListener('keydown', (e) => {
   else if (/INPUT|SELECT/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = KEY(e);
   if (e.key === 'Escape') {
-    if (!$('map').hidden) bigMap(false);
-    else if (PZ) pause(false);
-    else if (PLAY?.S.photo) PLAY.photo(false);
-    else if (PH?.on) PH.close();
-    else if (!$('done').hidden) $('done').hidden = true;
-    else if (!$('card').hidden) rec?.close();
-    else if (ready && !/load|title|intro/.test(st.mode)) pause(true);
+    if (!back() && ready && !/load|title|intro/.test(st.mode)) pause(true);
     return;
   }
   if (!ready || st.mode === 'load' || st.mode === 'title' || st.mode === 'intro') {
@@ -1788,7 +1807,46 @@ addEventListener('blur', () => {
   I.k = {};
   I.pads = {};
 });
+let teaN = 0;
+// the squirt gun, out or away
+function tea(v) {
+  if (P.car || P.in || st.mode !== 'street') return;
+  if (TEA.show(v) && !touch && !teaN++) toast('Hold the mouse button to squirt');
+}
+// what is on top of the game right now, if anything
+const topmost = () =>
+  FACE?.on
+    ? 'face'
+    : !$('map').hidden
+      ? 'map'
+      : PZ
+        ? 'menu'
+        : PLAY?.S.photo
+          ? 'photo'
+          : PH?.on
+            ? 'phone'
+            : !$('done').hidden
+              ? 'done'
+              : !$('card').hidden
+                ? 'card'
+                : st.mode === 'sky'
+                  ? 'sky'
+                  : '';
+function back() {
+  const k = topmost();
+  if (k === 'face') FACE.close(true);
+  else if (k === 'map') bigMap(false);
+  else if (k === 'menu') pause(false);
+  else if (k === 'photo') PLAY.photo(false);
+  else if (k === 'phone') PH.close();
+  else if (k === 'done') $('done').hidden = true;
+  else if (k === 'card') rec?.close();
+  else if (k === 'sky' && touch) sky(false);
+  else return false;
+  return true;
+}
 function act(k) {
+  if (FACE?.on) return;
   if (!$('map').hidden && k !== 'm') return;
   if (st.mode === 'plane' && !/^[thmnrbi]$/.test(k)) {
     PL.key(k);
@@ -1833,7 +1891,8 @@ function act(k) {
       const q = P.in.W(P.in.door[0], 0.6);
       hypot(P.x - q[0], P.z - q[1]) < 1.7 ? goOut() : toast('Walk back to the front door to leave');
     } else P.car ? leave() : dr ? goIn(dr) : board();
-  } else if (k === 'r') tune(1);
+  } else if (k === '1') tea();
+  else if (k === 'r') tune(1);
   else if (k === 'g') {
     snd.horn(P.car ? 1 : 0.15);
     if (P.car) LV.horn();
@@ -1856,6 +1915,7 @@ cv.addEventListener('pointerdown', (e) => {
     return;
   }
   I.drag = [e.clientX, e.clientY, e.clientX, e.clientY, e.pointerId];
+  if (TEA?.out && !touch && e.button === 0) TEA.on = true;
   if (st.mode !== 'sky') cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove', (e) => {
@@ -1876,6 +1936,7 @@ cv.addEventListener('pointermove', (e) => {
   if (hypot(d[2] - d[0], d[3] - d[1]) > 6) C.idle = 0;
 });
 addEventListener('pointerup', (e) => {
+  if (TEA && !touch) TEA.on = false;
   const d = I.drag;
   I.drag = null;
   if (
@@ -1884,7 +1945,8 @@ addEventListener('pointerup', (e) => {
     hypot(e.clientX - d[0], e.clientY - d[1]) < 6 &&
     ready &&
     !PLAY.S.photo &&
-    (st.mode === 'sky' || st.mode === 'street') &&
+    !TEA?.out &&
+    (st.mode === 'sky' || (st.mode === 'street' && !touch)) &&
     e.clientX > st.split * innerWidth
   ) {
     const s = pick(e.clientX, e.clientY);
@@ -2119,6 +2181,7 @@ function ui() {
   } else if (!PZ) $('dock').hidden = true;
   $('bMenu').hidden = k;
   $('bGuide').hidden = $('bMap').hidden = k || dn;
+  $('bFly').hidden = st.mode === 'plane';
   if (!s && PLAY?.S.photo) PLAY.photo(false);
   AU?.ui();
   hints();
@@ -2136,6 +2199,7 @@ function hints() {
         ['W A S D', 'Walk'],
         ['Shift', 'Run'],
         ['Z', 'Call your car'],
+        ['1', 'Sweet tea'],
         ['I', 'Phone'],
         ['M', 'Map'],
       ];
@@ -2185,6 +2249,14 @@ $('bPh').onclick = () => {
 $('bGuide').onclick = () => {
   if (st.mode === 'sky') sky(false);
   $('guide').hidden ? PLAY.guide(true) : pause(true);
+};
+$('bFace').onclick = () => {
+  pause(false);
+  FACE.open();
+};
+$('bFly').onclick = () => {
+  pause(false);
+  goPlane('prop');
 };
 $('bMap').onclick = () => {
   pause(false);
@@ -2363,6 +2435,22 @@ const MN = [
     $('monthO').textContent = MN[st.month - 1];
     $('hour').value = st.hour;
   };
+// the finish over the picture
+let LOOK = 1;
+try {
+  LOOK = +(localStorage.getItem('gta-look') ?? 1);
+} catch {}
+const looks = (v) => {
+  if (v != null) {
+    LOOK = v;
+    try {
+      localStorage.setItem('gta-look', v);
+    } catch {}
+  }
+  for (const b of document.querySelectorAll('#fin button')) b.setAttribute('aria-pressed', +b.dataset.l === LOOK);
+};
+for (const b of document.querySelectorAll('#fin button')) b.onclick = () => looks(+b.dataset.l);
+looks();
 for (const b of document.querySelectorAll('#pic button'))
   b.onclick = () => {
     for (const o of document.querySelectorAll('#pic button')) o.setAttribute('aria-pressed', o === b);
@@ -2627,7 +2715,14 @@ function street(dt) {
     C.rol = lerp(C.rol || 0, 0, min(1, dt * 6));
     const bob = still ? 0 : sin(P.ph * 2) * min(1, P.sp / 5) * (fp ? 0.035 : 0.018);
     C.fy = C.fy == null || C.snap || abs(C.fy - P.y) > 2 ? P.y : lerp(C.fy, P.y, min(1, dt * 13));
-    place(P.x, C.fy + 1.56 + bob - (C.dip || 0), P.z, fp ? 0 : C.d * 0.82, fp ? 0 : 0.42, dt);
+    place(
+      P.x,
+      C.fy + 1.56 + bob - (C.dip || 0),
+      P.z,
+      fp ? 0 : C.d * lerp(0.82, 0.66, TEA?.up || 0),
+      fp ? 0 : 0.42 * min(1, cam.aspect * 1.1) + 0.3 * (TEA?.up || 0),
+      dt,
+    );
     C.fov = ph ? PLAY.S.fov : 57 + 8 * (P.run || 0) * min(1, P.sp / 5);
     const c = P.in ? null : nearCar();
     dr = P.in ? null : doorNear(P.x, P.z, P.y);
@@ -2934,7 +3029,9 @@ const QL = [
 ];
 let ql = LITE ? 0 : 1,
   auto = true,
-  prM = pr,
+  prM = prTop(),
+  cap = 0,
+  was = null,
   good = 0,
   pool = 0;
 const setQ = (v) => {
@@ -3166,6 +3263,7 @@ function advance(dt, now) {
   NAV?.step(sdt);
   city.step(sdt, who);
   LV.step(sdt, who, U.uWet.value * raining);
+  TEA?.step(sdt, st.mode === 'street' && P.show && !P.car && !P.in && !P.air && !P.act && !P.get && !PLAY.S.photo);
   LF.step(sdt, who, { hour: st.hour, month: st.month, day: st.day }, U.uWet.value);
   AN.step(sdt, P, !!P.car);
   PLAY.step(sdt, U.uNight.value);
@@ -3375,6 +3473,7 @@ const nearStep = () => {
     GL.step({ on: nt, x, z, y: gy(P.x, P.z), k: 1, windows: 1.15 * U.uNight.value * (1 - (HU.out || 0)), fill: gather });
 };
 function draw() {
+  FACE?.step();
   renderer.info.reset();
   nearStep();
   RTU.uFr.value = (RTU.uFr.value + 1) % 61;
@@ -3399,7 +3498,7 @@ function draw() {
   renderer.setViewport(0, 0, w, h);
   if (x < w)
     px.render(scene, cam, {
-      ex: LK.ex,
+      ex: LK.ex * (FACE?.on ? 1.35 : 1),
       bloom: LK.bloom,
       light: sun,
       air: LK.air,
@@ -3411,9 +3510,11 @@ function draw() {
       night: U.uNight.value,
       warm: LK.warm,
       poster: st.mode === 'title' ? 0.78 : 0,
+      look: st.mode === 'title' ? 0 : LOOK,
       contact: LK.warm != null && st.mode !== 'sky' ? min(1, sun.intensity) * (1 - U.uNight.value) * (1 - skyO.u.storm.value) : 0,
       dof: PLAY?.S.photo ? 1 : 0,
     });
+  FACE?.after?.();
   if (x > 0 && raw?.isScene) {
     renderer.setRenderTarget(null);
     renderer.setScissorTest(true);
@@ -3437,8 +3538,19 @@ function loop(now) {
   if (fps.length === 60) {
     const a = fps.reduce((x, y) => x + y) / 60;
     fps = [];
+    // Low Power Mode holds Safari to 30 frames however little there is to draw. If fewer dots didn't help, that is why,
+    // so put them back
+    if (was && LITE) {
+      if (abs(a - 0.0333) < 0.0016 && a > was[0] * 0.94) {
+        cap = 1;
+        pr = max(pr, was[1]);
+        size();
+      }
+      was = null;
+    }
     if (!document.hidden && pool-- <= 0) {
-      if (a > 0.027) {
+      if (a > (cap ? 0.038 : 0.027)) {
+        was = [a, pr];
         good = 0;
         pool = 1;
         if (auto && ql === 2) setQ(1);
@@ -3453,9 +3565,9 @@ function loop(now) {
           dens *= 0.8;
           U.uDens.value = dens;
         }
-        if (++falls > 1) auto2 = false;
-      } else if (a < 0.0178 && auto && auto2) {
-        if (++good > 5) {
+        if (++falls > (LITE ? 4 : 1)) auto2 = false;
+      } else if (a < (cap ? 0.0342 : LITE ? 0.0215 : 0.0178) && auto && auto2) {
+        if (++good > (LITE ? 2 : 5)) {
           good = 0;
           if (pr < prM) {
             pr = min(prM, pr * 1.18);
@@ -3500,7 +3612,9 @@ async function wake(S) {
 }
 async function play1(S, tour) {
   const story = tour === 'story';
-  if (story) tour = false;
+  const fly1 = tour === 'plane';
+  if (story || fly1) tour = false;
+  if (fly1) S = { ...S, n: ['Savannah airport'], hour: 17.3 };
   const L = $('load'),
     K = $('tC');
   K.innerHTML = `<b>${S.n[0].toUpperCase() + S.n.slice(1)}</b><span>${hh(S.hour)}</span>`;
@@ -3524,9 +3638,13 @@ async function play1(S, tour) {
   };
   last = performance.now();
   for (let i = 0; i < 20; i++) advance(0.03, last);
-  st.mode = still || tour ? 'street' : 'intro';
+  st.mode = still || tour || fly1 ? 'street' : 'intro';
   C.snap = tour ? 1 : 0;
   ui();
+  if (fly1) {
+    intro = null;
+    await goPlane('prop');
+  }
   await new Promise((r) => setTimeout(r, still ? 30 : 1100));
   L.classList.add('out');
   setTimeout(() => L.remove(), 1300);
@@ -3676,7 +3794,16 @@ const skip = () => {
     enter,
     leave,
     skipAhead,
+    looks,
+    get FACE() {
+      return FACE;
+    },
+    back,
+    topmost,
     goPlane,
+    get TEA() {
+      return TEA;
+    },
     hail,
     get HAIL() {
       return HAIL;
@@ -3744,7 +3871,7 @@ const skip = () => {
     function go() {
       // on a phone it waits until the game itself is up and settled
       if (LITE && (st.mode === 'title' || st.mode === 'intro')) return setTimeout(go, 4000);
-      county().catch((e) => console.error(e));
+      countyUp().catch((e) => console.error(e));
     },
     LITE ? 9000 : 1500,
   );

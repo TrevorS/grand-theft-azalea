@@ -1,62 +1,63 @@
-// Controls for thumbs. The left thumb moves: put it down anywhere on that side and a stick appears under it. The right
-// thumb has the buttons for whatever you are doing, and dragging anywhere else looks around. Two fingers zoom.
+// Controls for thumbs. The bottom left corner steers: a wheel in the car, a stick everywhere else. The bottom right has
+// the few buttons for whatever you are doing. Everything else on the screen looks around. Two fingers zoom.
 import { rumble } from './feel.js';
+import { icon, WHEEL, CLOCK, JAR, needle } from './knobs.js';
 
-const { min, max, abs, hypot, sign } = Math,
+const { min, max, abs, hypot, sign, round } = Math,
   cl = (x, a = -1, b = 1) => min(b, max(a, x)),
   KEY = 'gta-touch',
   STEER = [
-    ['slide', 'Slide'],
+    ['slide', 'Wheel'],
     ['arrows', 'Arrows'],
   ];
-const ICON = {
-  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
-  phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
-  left: '<path d="M15 5l-8 7 8 7z" fill="currentColor"/>',
-  right: '<path d="M9 5l8 7-8 7z" fill="currentColor"/>',
-};
-const svg = (k) =>
-  `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
-
-// what the right thumb gets: id, words, size, how far from the right and from the bottom
+// what the right thumb gets: id, name, size, how far from the right and from the bottom, all in points on the biggest
+// phone and scaled down from there. An L puts it on the steering side
 const PADS = {
   walk: [
-    ['jump', 'Jump', 84, 18, 18],
-    ['view', 'View', 58, 116, 14],
-    ['call', 'Call car', 64, 30, 116],
+    ['jump', 'Jump', 64, 14, 12],
+    ['tea', 'Sweet tea', 52, 88, 12],
+    ['call', 'Call your car', 46, 23, 88],
+    ['view', 'Camera', 46, 91, 76],
+  ],
+  tea: [
+    ['squirt', 'Squirt', [84, 104], 14, 12],
+    ['away', 'Put it away', 46, 110, 12],
+    ['jump', 'Jump', 46, 110, 68],
   ],
   car: [
-    ['gas', 'Gas', [84, 124], 14, 14],
-    ['brake', 'Brake', [84, 92], 108, 14],
-    ['hand', 'Drift', 62, 119, 118],
-    ['out', 'Get out', 60, 26, 150],
-    ['horn', 'Horn', 54, 204, 14],
-    ['view', 'View', 54, 204, 76],
+    ['gas', 'Gas', [60, 106], 14, 8],
+    ['brake', 'Brake', [76, 68], 82, 8],
+    ['out', 'Get out', 44, 22, 126],
+    ['view', 'Camera', 44, 74, 126],
+    ['auto', 'Self-drive', 44, 126, 126],
+    ['hand', 'Handbrake', 44, 126, 80],
+    ['tilt', 'Tilt', 40, 14, 152, 'L'],
   ],
   drone: [
-    ['up', 'Up', 76, 18, 104],
-    ['dn', 'Down', 76, 18, 18],
-    ['fast', 'Fast', 62, 108, 18],
-    ['snap', 'Photo', 62, 108, 90],
-    ['land', 'Land', 58, 184, 18],
+    ['up', 'Up', 58, 14, 78],
+    ['dn', 'Down', 58, 14, 12],
+    ['snap', 'Photo', 50, 82, 70],
+    ['fast', 'Fast', 46, 84, 14],
+    ['land', 'Land', 46, 138, 14],
   ],
   plane: [
-    ['lever', 'Power', [66, 168], 16, 16],
-    ['wheel', 'Brake', 70, 98, 16],
-    ['view', 'View', 56, 105, 98],
-    ['out', 'Get out', 58, 180, 16],
+    ['lever', 'Power', [60, 160], 14, 10],
+    ['wheel', 'Brakes', 50, 84, 12],
+    ['view', 'Camera', 46, 86, 72],
+    ['out', 'Get out', 46, 142, 14],
+    ['tilt', 'Tilt', 40, 14, 168, 'L'],
   ],
 };
-const UP = { car: { horn: [122, 194], view: [28, 224] }, drone: { land: [110, 164] }, plane: { out: [106, 166] } };
 const TIPS = {
-  walk: ['Slide to walk.<br>Push to the rim to run', 'Drag to look around'],
-  car: ['Slide to steer', 'Drag to look around'],
-  drone: ['Slide to fly', 'Drag to aim'],
-  plane: ['Pull down to climb.<br>Left and right to bank', 'Drag to look around'],
+  walk: 'Push the stick to the rim to run. Drag anywhere else to look',
+  tea: 'Hold the jar to squirt. Slide your thumb to aim',
+  car: 'Slide on the wheel to steer. Tap the middle for the horn',
+  drone: 'The stick flies. Drag anywhere else to aim',
+  plane: 'Push the power up. Pull the stick down to climb',
 };
 
-export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, still }) {
-  let S = { steer: 'slide', tilt: 0, flip: 0, gyro: 0, shake: 0, loud: 0, left: 0, auto: 0, look: 1, seen: {} };
+export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, still, TEA, top, back, face }) {
+  let S = { steer: 'slide', tilt: 0, flip: 0, sens: 1, gyro: 0, shake: 0, loud: 0, left: 0, auto: 0, look: 1, seen: {} };
   try {
     S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
   } catch {}
@@ -69,18 +70,35 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
   const root = document.createElement('div');
   root.id = 'tc';
   root.hidden = true;
-  root.innerHTML = `<div id="tcZ" aria-label="Move"></div><div id="tcS"><i></i></div><div id="tcA"></div><div id="tcP"></div>
-    <div id="tcM"><button data-m="phone" aria-label="Phone">${svg('phone')}</button><button data-m="menu" aria-label="Menu" aria-expanded="false">${svg('menu')}</button></div>
-    <div id="tcH" hidden><span></span><span></span></div>`;
+  root.innerHTML = `<div id="tcZ" aria-label="Move"></div><div id="tcS"><i></i></div><div id="tcW">${WHEEL}</div><div id="tcD">${CLOCK}</div><div id="tcA"></div><div id="tcP"></div>
+    <div id="tcM"><button data-m="phone" aria-label="Phone">${icon('phone')}</button><button data-m="menu" aria-label="Menu" aria-expanded="false">${icon('menu')}</button></div>
+    <div id="tcH" hidden></div>`;
+  const shut = document.createElement('button');
+  shut.id = 'tcC';
+  shut.hidden = true;
+  shut.setAttribute('aria-label', 'Close');
+  shut.innerHTML = icon('x');
   const sheet = document.createElement('div');
   sheet.id = 'tcX';
   sheet.hidden = true;
   sheet.setAttribute('role', 'dialog');
   sheet.setAttribute('aria-label', 'Menu');
-  document.body.append(root, sheet);
+  document.body.append(root, sheet, shut);
+  const DE = document.documentElement;
+  let sc = 1;
+  const fit = () => {
+    sc = cl(min(innerWidth, innerHeight) / 440, 0.74, 1);
+    DE.style.setProperty('--s', sc.toFixed(3));
+  };
+  fit();
   const Z = root.querySelector('#tcZ'),
     K = root.querySelector('#tcS'),
     KN = K.firstElementChild,
+    W = root.querySelector('#tcW'),
+    WT = W.querySelector('#kT'),
+    dial = root.querySelector('#tcD'),
+    dN = dial.querySelector('#kN'),
+    dA = dial.querySelector('#kA'),
     pads = root.querySelector('#tcP'),
     arrows = root.querySelector('#tcA'),
     tips = root.querySelector('#tcH');
@@ -94,63 +112,84 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
     steer = 0,
     gas = 0,
     lever = 0,
-    tT = 0;
-
-  // ---- the stick
-  const R = 56,
-    stick = { id: null, x: 0, y: 0, ox: 0, oy: 0, rim: 0 };
-  const showStick = (x, y) => {
-    K.style.left = x + 'px';
-    K.style.top = y + 'px';
+    tT = 0,
+    jar = null,
+    lvl = -1,
+    mph = -1;
+  const P_ICON = {
+    jump: 1,
+    tea: 1,
+    away: 1,
+    call: 1,
+    view: 1,
+    out: 1,
+    auto: 1,
+    hand: 1,
+    tilt: 1,
+    up: 1,
+    dn: 1,
+    snap: 1,
+    fast: 1,
+    land: 1,
+    wheel: 1,
   };
+
+  // ---- the stick, and the wheel that takes its place in a car
+  const stick = { id: null, x: 0, y: 0, ox: 0, oy: 0, rim: 0, t: 0, far: 0 };
+  let R = 46;
   const rest = () => {
     stick.id = null;
     stick.x = stick.y = stick.rim = 0;
     KN.style.transform = '';
     K.className = '';
-    K.style.left = K.style.top = '';
+    W.classList.remove('on');
   };
   Z.addEventListener('pointerdown', (e) => {
     if (stick.id != null) return;
     e.preventDefault();
     stick.id = e.pointerId;
     Z.setPointerCapture(e.pointerId);
-    const w = innerWidth,
-      h = innerHeight;
-    stick.ox = cl(e.clientX, R + 12, w - R - 12);
-    stick.oy = cl(e.clientY, R + 12, h - R - 12);
-    showStick(stick.ox, stick.oy);
+    const b = K.getBoundingClientRect();
+    R = 46 * sc;
+    if (mode === 'car') {
+      R = 62 * sc;
+      stick.ox = e.clientX;
+    } else {
+      stick.ox = b.left + b.width / 2;
+      stick.oy = b.top + b.height / 2;
+    }
+    stick.t = performance.now();
+    stick.far = 0;
+    stick.sx = e.clientX;
     K.className = 'on';
+    W.classList.add('on');
+    const w = W.getBoundingClientRect();
+    stick.hub = hypot(e.clientX - w.left - w.width / 2, e.clientY - w.top - w.height / 2) < w.width * 0.19;
     move(e);
     seen();
   });
   const move = (e) => {
     if (e.pointerId !== stick.id) return;
-    let x = (e.clientX - stick.ox) / R,
-      y = (e.clientY - stick.oy) / R;
-    const l = hypot(x, y);
-    // drag well past the rim and the stick comes with you, so your thumb never runs out of room
-    if (l > 1.55) {
-      const k = (l - 1.55) / l;
-      stick.ox += x * k * R;
-      stick.oy += y * k * R;
-      x -= x * k;
-      y -= y * k;
-      showStick(stick.ox, stick.oy);
-    }
-    const m = hypot(x, y),
+    const x = (e.clientX - stick.ox) / R,
+      y = mode === 'car' ? 0 : (e.clientY - stick.oy) / R,
+      m = hypot(x, y),
       c = m > 1 ? 1 / m : 1,
-      rim = m > 1.12 ? 1 : 0;
+      rim = m > 1.02 ? 1 : 0;
+    stick.far = max(stick.far, abs(e.clientX - stick.sx));
     if (rim && !stick.rim && mode === 'walk') buzz();
     stick.rim = rim;
     K.classList.toggle('run', !!rim && mode === 'walk');
     stick.x = x * c;
     stick.y = y * c;
-    KN.style.transform = `translate(${stick.x * R * 0.62}px,${mode === 'car' ? 0 : stick.y * R * 0.62}px)`;
+    KN.style.transform = `translate(${stick.x * R * 0.62}px,${stick.y * R * 0.62}px)`;
   };
   Z.addEventListener('pointermove', move);
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture'])
-    Z.addEventListener(k, (e) => e.pointerId === stick.id && rest());
+    Z.addEventListener(k, (e) => {
+      if (e.pointerId !== stick.id) return;
+      if (k === 'pointerup' && mode === 'car' && stick.hub && stick.far < 8 && performance.now() - stick.t < 450) act('g');
+      rest();
+    });
 
   // ---- buttons
   const tap = {
@@ -159,7 +198,10 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
     call: () => act('z'),
     out: () => act('f'),
     land: () => act('f'),
-    horn: () => act('g'),
+    auto: () => act('z'),
+    tilt: () => setTilt(!S.tilt),
+    tea: () => act('1'),
+    away: () => act('1'),
     snap: () => act('p'),
     fast: (b) => {
       down.fast = !down.fast;
@@ -167,6 +209,7 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
     },
   };
   const press = (b, id) => {
+    if (id === 'tilt') b.addEventListener('click', () => tap.tilt());
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -175,14 +218,26 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
       buzz();
       seen();
       if (id === 'lever') return slide(e);
+      aim = [e.clientX, e.clientY];
+      if (id === 'tilt') return;
       if (tap[id]) tap[id](b);
       else down[id] = 1;
     });
     const slide = (e) => {
       const r = b.getBoundingClientRect();
-      lever = cl((r.bottom - 26 - e.clientY) / (r.height - 52), 0, 1);
+      lever = cl((r.bottom - 22 * sc - e.clientY) / (r.height - 44 * sc), 0, 1);
       b.style.setProperty('--v', lever);
     };
+    // the squirt thumb aims too, so one hand walks and the other does the rest
+    let aim = null;
+    if (id === 'squirt')
+      b.addEventListener('pointermove', (e) => {
+        if (!aim || !b.hasPointerCapture(e.pointerId)) return;
+        C.yaw -= (e.clientX - aim[0]) * 0.0062 * S.look;
+        C.pit = cl(C.pit - (e.clientY - aim[1]) * 0.0045 * S.look, -1.2, 1.1);
+        C.idle = 0;
+        aim = [e.clientX, e.clientY];
+      });
     if (id === 'lever') b.addEventListener('pointermove', (e) => b.hasPointerCapture(e.pointerId) && slide(e));
     const up = () => {
       b.classList.remove('on');
@@ -197,23 +252,25 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
     pads.innerHTML = arrows.innerHTML = '';
     for (const k in down) down[k] = 0;
     rest();
-    for (let [id, t, s, r, b] of PADS[mode] || []) {
+    for (const [id, t, s, r, b, L] of PADS[mode] || []) {
       if (id === 'gas' && S.auto) continue;
-      // no room beside the pedals on an upright phone, so the small ones go above
-      if (innerWidth < 560 && UP[mode]?.[id]) [r, b] = UP[mode][id];
-      const [w, h] = Array.isArray(s) ? s : [s, s],
-        sw = ticks && rumble.on && !!tap[id],
+      const [w, h] = (Array.isArray(s) ? s : [s, s]).map((v) => round(v * sc)),
+        // a permission question has to come from an ordinary tap on an ordinary button
+        sw = ticks && rumble.on && !!tap[id] && id !== 'tilt',
         q = document.createElement(sw ? 'label' : 'button');
       if (sw) q.setAttribute('role', 'button');
-      q.className = 't-' + id;
-      q.style.cssText = `width:${w}px;height:${h}px;${S.left ? 'left' : 'right'}:${r}px;bottom:${b}px`;
+      q.className = 't-' + id + (P_ICON[id] ? ' k' : '');
+      q.setAttribute('aria-label', t);
+      q.style.cssText = `width:${w}px;height:${h}px;${!S.left === !L ? 'right' : 'left'}:${r * sc}px;bottom:${b * sc}px`;
       q.innerHTML =
-        id === 'lever'
-          ? `<i></i><span>${t}</span>`
-          : `<span>${t}</span>${sw ? '<input type="checkbox" switch tabindex="-1" aria-hidden="true">' : ''}`;
+        (id === 'squirt' ? JAR : id === 'lever' ? '<i></i>' : P_ICON[id] ? icon(id) : `<span>${t}</span>`) +
+        (P_ICON[id] ? `<em>${t}</em>` : '') +
+        (sw ? '<input type="checkbox" switch tabindex="-1" aria-hidden="true">' : '');
+      if (id === 'tilt') q.setAttribute('aria-pressed', !!S.tilt);
       press(q, id);
       pads.append(q);
     }
+    jar = pads.querySelector('#kV');
     if (mode === 'car' && S.steer === 'arrows' && !tilting())
       for (const [id, k] of [
         ['l', 'left'],
@@ -221,7 +278,7 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
       ]) {
         const q = document.createElement('button');
         q.setAttribute('aria-label', 'Steer ' + k);
-        q.innerHTML = svg(k);
+        q.innerHTML = icon(id);
         press(q, id);
         arrows.append(q);
       }
@@ -231,21 +288,19 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
     root.classList.toggle('mir', !!S.left);
     lever = PL()?.on?.thr || 0;
     pads.querySelector('.t-lever')?.style.setProperty('--v', lever);
-    // the first time you do each thing, say what the thumbs do
-    if (!S.seen[mode] && TIPS[mode]) {
-      const [a, b] = tips.children;
-      a.innerHTML =
-        tilting() && mode === 'car'
-          ? 'Turn the phone like a wheel'
-          : tilting() && mode === 'plane'
-            ? `Tilt to bank.<br>Top edge ${S.flip ? 'away' : 'toward you'} to climb`
-            : mode === 'car' && S.steer === 'arrows'
-              ? 'Arrows steer'
-              : TIPS[mode][0];
-      b.innerHTML = TIPS[mode][1];
+    // the first time you do each thing, say what the thumbs do, and put names on the buttons
+    const tip =
+      tilting() && mode === 'car'
+        ? 'Turn the phone like a wheel. If the screen spins round, lock its rotation in Control Center'
+        : tilting() && mode === 'plane'
+          ? `Tilt to bank. Bring the top edge ${S.flip ? 'away from' : 'toward'} you to climb`
+          : TIPS[mode];
+    if (!S.seen[mode] && tip) {
+      tips.textContent = tip;
       tips.hidden = false;
       tT = 7;
     } else tips.hidden = true;
+    root.classList.toggle('new', !tips.hidden);
   };
   const seen = () => {
     if (tips.hidden) return;
@@ -257,15 +312,36 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
   };
 
   // ---- which way the phone is held, as the way up seen from the screen: right, up, and out toward you
-  const G = { on: 0, t: 0, x: 0, y: 1, z: 0, p0: null, yaw: null, pit: null, dy: 0, dp: 0 },
+  const G = {
+      on: 0,
+      t: 0,
+      x: 0,
+      y: 1,
+      z: 0,
+      p0: null,
+      yaw: null,
+      pit: null,
+      dy: 0,
+      dp: 0,
+      r0: null,
+      turn: 0,
+      low: 0,
+      ask: 0,
+      no: 0,
+    },
     RAD = Math.PI / 180;
   const tilting = () => !!S.tilt && G.on && performance.now() - G.t < 900;
   const onHold = (e) => {
     if (e.beta == null) return;
+    G.real = performance.now();
+    hold(e);
+  };
+  const hold = (e) => {
     const a = (e.alpha || 0) * RAD,
       b = e.beta * RAD,
       g = e.gamma * RAD,
-      k = (screen.orientation?.angle ?? window.orientation ?? 0) * RAD,
+      // iPhones have reported the older of these two correctly for longer
+      k = ((window.orientation ?? screen.orientation?.angle ?? 0) + G.turn) * RAD,
       [ca, sa, cb, sb, cg, sg] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b), Math.cos(g), Math.sin(g)],
       ux = -cb * sg,
       uy = sb,
@@ -279,6 +355,12 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
     G.z += (uz - G.z) * f;
     G.t = performance.now();
     G.on = 1;
+    // nobody holds it upside down: if up keeps coming out as down, the page has its sides swapped
+    G.low = G.y < -0.5 ? G.low + 1 : 0;
+    if (G.low > 45) {
+      G.turn = G.turn ? 0 : 180;
+      G.low = 0;
+    }
     if (S.tilt && first) build();
     // where the back of the phone points, for looking around with it
     const wx = -(ca * sg + sa * sb * cg),
@@ -306,52 +388,106 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
     if (m < 17) return;
     if (!sh.length || n - sh[sh.length - 1] > 110) sh.push(n);
     sh = sh.filter((q) => n - q < 900);
-    if (sh.length < 3 || root.hidden) return;
+    if (!S.shake || sh.length < 3 || root.hidden) return;
     sh = [];
     buzz(30);
     act(P.car ? 'r' : 'z');
   };
+  // the wheel: how far the phone is turned in its own plane, whether it is upright or nearly flat on your knees
+  const turned = () => {
+    const l = hypot(G.x, G.y),
+      k = cl((l - 0.2) / 0.35, 0, 1);
+    return Math.asin(cl(-G.x)) * (1 - k) + Math.atan2(-G.x, G.y) * k;
+  };
+  // some phones share how they are being pulled but not how they are held, and that is enough to steer with
+  const ios = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+  const onPull = (e) => {
+    onShake(e);
+    const g = e.accelerationIncludingGravity;
+    if (!g || g.x == null || (G.real && performance.now() - G.real < 900)) return;
+    const s = (ios ? -1 : 1) / (hypot(g.x, g.y, g.z) || 1),
+      by = Math.asin(cl(g.y * s)) / RAD,
+      ga = Math.atan2(-g.x * s, g.z * s) / RAD;
+    hold({ alpha: 0, beta: by, gamma: ga });
+  };
   const wants = () => S.tilt || S.gyro || S.shake;
-  // Safari only hands over the sensors when it is asked from a tap
-  const sensors = async () => {
-    const off = () => {
-      removeEventListener('deviceorientation', onHold);
-      removeEventListener('devicemotion', onShake);
-      G.yaw = null;
-    };
+  const off = () => {
+    removeEventListener('deviceorientation', onHold);
+    removeEventListener('devicemotion', onPull);
+    G.yaw = null;
+    G.on = 0;
+  };
+  const framed = (() => {
+    try {
+      return window.top !== window;
+    } catch {
+      return true;
+    }
+  })();
+  // Safari only hands over the sensors when a finished tap asks for them. Both are asked for in the same breath,
+  // because waiting for the first answer uses the tap up. Your choice is kept whatever Safari says
+  const sensors = () => {
     if (!wants()) {
       off();
-      G.on = 0;
-      return true;
+      return Promise.resolve(true);
     }
+    if (G.ask) return Promise.resolve(false);
+    const O = window.DeviceOrientationEvent,
+      M = window.DeviceMotionEvent,
+      ask = (T) => (T?.requestPermission ? T.requestPermission() : 'granted');
+    let A;
+    G.ask = 1;
     try {
-      const O = window.DeviceOrientationEvent,
-        M = window.DeviceMotionEvent;
-      if (!O) throw 0;
-      if (!G.on && O.requestPermission && (await O.requestPermission()) !== 'granted') throw 0;
-      if (S.shake && M?.requestPermission && (await M.requestPermission()) !== 'granted') throw 0;
+      A = Promise.all([ask(O), ask(M)]);
+    } catch (e) {
+      A = Promise.reject(e);
+    }
+    return A.then((r) => {
+      if (r.includes('denied')) {
+        G.no = 1;
+        toast('Safari has motion turned off for this page. Close the tab, open the game again and tap Allow');
+        return false;
+      }
       off();
-      if (S.tilt || S.gyro) addEventListener('deviceorientation', onHold);
-      if (S.shake) addEventListener('devicemotion', onShake);
+      G.ok = 1;
+      G.no = 0;
+      addEventListener('deviceorientation', onHold);
+      addEventListener('devicemotion', onPull);
       if (S.tilt || S.gyro)
         setTimeout(() => {
-          if (!G.on) toast('This phone isn’t sharing how it’s held with this page');
-        }, 1600);
+          if (!G.t)
+            toast(
+              framed
+                ? 'Tilt can’t get through to the copy inside Claude. Use the GitHub one in Safari'
+                : 'This phone isn’t telling the page how it’s held',
+            );
+        }, 1800);
       return true;
-    } catch {
-      off();
-      G.on = 0;
-      S.tilt = S.gyro = S.shake = 0;
-      save();
-      toast('Motion is switched off for this page. In Safari, reload and tap Allow');
-      return false;
-    }
+    })
+      .catch(() => false)
+      .finally(() => {
+        G.ask = 0;
+      });
   };
-  // hold it how you like: that becomes straight and level
+  // however it is being held now is straight and level
   const level = () => {
-    G.p0 = null;
+    G.p0 = G.r0 = null;
+    G.set = performance.now() + 450;
   };
-  if (wants()) addEventListener('pointerup', () => sensors().then(build), { once: true });
+  const setTilt = (v) => {
+    S.tilt = +v;
+    save();
+    level();
+    if (v) toast('Hold the phone the way you like. That’s straight ahead');
+    const p = sensors();
+    build();
+    return p.then(build);
+  };
+  // after a reload Safari wants asking again, so the next taps do it until one of them counts
+  const again = () => {
+    if (wants() && !G.ok && !G.no) sensors().then((v) => v && build());
+  };
+  for (const k of ['touchend', 'click']) addEventListener(k, again, true);
 
   // ---- stay awake while playing, and be heard on silent if that is what you want
   let lock = null;
@@ -397,9 +533,8 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
       offer = null;
       return close();
     }
-    const ios = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
     sheet.className = 'set';
-    sheet.innerHTML = `<div class="p"><h2>Add to Home Screen</h2>${
+    sheet.innerHTML = `<div class="p">${GRIP}<h2>Add to Home Screen</h2>${
       ios
         ? '<p>1. Tap the Share button in Safari.</p><p>2. Scroll down and pick <b>Add to Home Screen</b>.</p><p>3. Open it from the new icon. It fills the whole screen.</p>'
         : '<p>Open your browser’s menu and pick <b>Add to Home screen</b> or <b>Install</b>.</p>'
@@ -408,6 +543,27 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
   };
 
   // ---- the menu
+  const GRIP = '<b class="grip" aria-hidden="true"></b>';
+  // pull a sheet down by the grip, or by anything on it that has nowhere left to scroll
+  let pull = null;
+  sheet.addEventListener('pointerdown', (e) => {
+    const b = sheet.firstElementChild;
+    pull = b && b.contains(e.target) && b.scrollTop <= 0 ? [e.clientY, e.pointerId, 0] : null;
+  });
+  addEventListener('pointermove', (e) => {
+    if (!pull || e.pointerId !== pull[1]) return;
+    pull[2] = max(0, e.clientY - pull[0]);
+    if (pull[2] > 6 && sheet.firstElementChild) sheet.firstElementChild.style.transform = `translateY(${pull[2]}px)`;
+  });
+  for (const k of ['pointerup', 'pointercancel'])
+    addEventListener(k, () => {
+      if (!pull) return;
+      const d = pull[2];
+      pull = null;
+      if (sheet.firstElementChild) sheet.firstElementChild.style.transform = '';
+      if (d > 70) close();
+    });
+  shut.onclick = () => (sheet.hidden ? back() : close());
   const close = () => {
     sheet.hidden = true;
     root.querySelector('[data-m=menu]').setAttribute('aria-expanded', false);
@@ -419,28 +575,30 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
       ['Map', () => act('m'), st.mode !== 'drone'],
       ['GPS', () => act('n'), s],
       [AU()?.on ? 'Stop self-driving' : car ? 'Self-drive' : 'Call my car', () => act('z'), s],
-      ['Skip ahead', () => act('k'), s && car],
-      ['Next station', () => act('r'), s],
-      ['City guide', () => act('b'), s],
+      ['Fly a plane', () => $('bFly').click(), st.mode !== 'plane'],
       ['Drone', () => act('x'), s],
       ['Sky view', () => $('bSky').click(), s],
-      [S.tilt ? 'Tilt: on' : 'Tilt: off', () => ((S.tilt = +!S.tilt), save(), sensors().then(build)), true],
+      [TEA()?.out ? 'Put the tea away' : 'Sweet tea', () => act('1'), s && !car],
+      ['Your face', () => face(), true],
+      ['City guide', () => act('b'), s],
+      ['Next station', () => act('r'), s],
+      ['Skip ahead', () => act('k'), s && car],
       ['Take a photo', () => act('p'), s && !car],
-      ['Weather and time', () => $('bMenu').click(), s],
+      ['Weather, time', () => $('bMenu').click(), s],
       ['Sound', () => $('bSnd').click(), true],
+      ['Controls', () => controls(), true],
       [
         'Full screen',
         () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
         !!document.fullscreenEnabled,
       ],
       ['Add to Home Screen', () => install(), home && !alone()],
-      ['Controls', () => controls(), true],
     ].filter((q) => q[2]);
   };
   const menu = () => {
     const L = ITEMS();
     sheet.className = '';
-    sheet.innerHTML = `<div class="g">${L.map((q, i) => `<button data-i="${i}">${q[0]}</button>`).join('')}</div>`;
+    sheet.innerHTML = `<div class="g">${GRIP}${L.map((q, i) => `<button data-i="${i}">${q[0]}</button>`).join('')}</div>`;
     sheet.hidden = false;
     root.querySelector('[data-m=menu]').setAttribute('aria-expanded', true);
     sheet.onclick = (e) => {
@@ -460,9 +618,14 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
       [0, 'Off'],
       [1, 'On'],
     ];
-    sheet.innerHTML = `<div class="p"><h2>Controls</h2>${row('Tilt to drive and fly', 'tilt', yn)}${
+    sheet.innerHTML = `<div class="p">${GRIP}<h2>Controls</h2>${row('Tilt to drive and fly', 'tilt', yn)}${
       S.tilt
-        ? row('Climb when the top edge comes', 'flip', [
+        ? row('How far you turn it', 'sens', [
+            [0.7, 'A lot'],
+            [1, 'Normal'],
+            [1.5, 'A little'],
+          ]) +
+          row('Climb when the top edge comes', 'flip', [
             [0, 'Toward me'],
             [1, 'Away'],
           ])
@@ -489,7 +652,10 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
       const { k, v } = b.dataset;
       if (k === 'rumble') rumble.set(+v);
       else S[k] = k === 'steer' ? v : +v;
-      if (/tilt|gyro|shake/.test(k)) await sensors();
+      if (/tilt|gyro|shake/.test(k)) {
+        G.no = 0;
+        await sensors();
+      }
       if (k === 'loud') loud();
       level();
       save();
@@ -514,6 +680,7 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
       I.drag = null;
     }
     if (!sheet.hidden) close();
+    else if (/phone|card|done/.test(top())) back();
   });
   cv.addEventListener('pointermove', (e) => {
     if (!F.has(e.pointerId)) return;
@@ -535,7 +702,15 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
   cv.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
 
   let pollT = 0;
-  addEventListener('resize', () => mode && build());
+  let wide = innerWidth > innerHeight;
+  addEventListener('resize', () => {
+    if (wide !== innerWidth > innerHeight) {
+      wide = !wide;
+      level();
+    }
+    fit();
+    if (mode) build();
+  });
   return {
     S,
     get look() {
@@ -544,20 +719,43 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
     // is there anything on top that needs the thumbs more
     step(dt) {
       const m =
-        st.mode === 'plane' ? 'plane' : st.mode === 'drone' ? 'drone' : st.mode === 'street' ? (P.car ? 'car' : 'walk') : '';
+        st.mode === 'plane'
+          ? 'plane'
+          : st.mode === 'drone'
+            ? 'drone'
+            : st.mode === 'street'
+              ? P.car
+                ? 'car'
+                : TEA()?.out
+                  ? 'tea'
+                  : 'walk'
+              : '';
       if (m !== mode) {
         mode = m;
+        lvl = mph = -1;
+        if (m !== 'tea' && TEA()) TEA().on = false;
         level();
         steer = gas = 0;
         build();
       }
       if ((pollT -= dt) < 0) {
         pollT = 0.12;
-        const busy = !st.hud || !m || !$('map').hidden || !$('guide').hidden || PLAY()?.S.photo || !$('dock').hidden;
+        const busy =
+          !!top() ||
+          !sheet.hidden ||
+          !st.hud ||
+          !m ||
+          !$('map').hidden ||
+          !$('guide').hidden ||
+          PLAY()?.S.photo ||
+          !$('dock').hidden;
         root.hidden = busy;
         document.body.classList.toggle('tcSky', st.mode === 'sky');
         const big = $('ph').classList.contains('on') || $('ph').classList.contains('open');
         root.classList.toggle('ph', big);
+        shut.hidden = sheet.hidden && !top();
+        document.body.classList.toggle('tcO', !shut.hidden);
+        pads.querySelector('.t-auto')?.setAttribute('aria-pressed', !!AU()?.on);
         if (busy && stick.id != null) rest();
         if (tT > 0 && (tT -= 0.12) <= 0) {
           tips.hidden = true;
@@ -577,8 +775,10 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
         if (S.steer === 'arrows' && !tilting()) want = (down.r ? 1 : 0) - (down.l ? 1 : 0);
         else if (tilting()) {
           // the phone is the wheel: 28 degrees is full lock, and a little either side of straight is straight
-          const v = auto ? 0 : Math.asin(cl(-G.x)) / RAD / 28;
-          want = abs(v) < 0.06 ? 0 : cl(v - sign(v) * 0.06) * (0.55 + 0.45 * min(1, abs(v)));
+          const a = turned();
+          if (G.r0 == null || performance.now() < G.set) G.r0 = abs(a) < 0.3 ? a : 0;
+          const v = auto ? 0 : cl((a - G.r0) / RAD / (28 / S.sens), -1.3, 1.3);
+          want = abs(v) < 0.05 ? 0 : cl(v - sign(v) * 0.05) * (0.6 + 0.4 * min(1, abs(v)));
         } else want = sign(stick.x) * abs(stick.x) ** 1.5;
         // buttons are all or nothing, so ease them into the wheel
         const k = S.steer === 'arrows' && !tilting() ? (want ? 4.2 : 7) : 14;
@@ -588,6 +788,14 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
         gas += cl(g - gas, -9 * dt, 6 * dt);
         if (abs(gas) < 0.01) gas = 0;
         I.sx = steer;
+        const w = auto ? cl((P.car.steer || 0) * 2.2) : steer;
+        WT.setAttribute('transform', `rotate(${(w * 118).toFixed(1)} 100 100)`);
+        const v = round((P.sp || 0) * 2.237);
+        if (v !== mph) {
+          dN.textContent = mph = v;
+          dA.setAttribute('transform', `rotate(${needle(v).toFixed(1)} 50 50)`);
+        }
+        pads.classList.toggle('self', !!auto);
         I.sy = gas;
         down.hand ? (Q.space = 1) : delete Q.space;
         delete Q.Shift;
@@ -599,7 +807,14 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
           C.pit = cl(C.pit - G.dp, -1.35, 1.15);
           if (abs(G.dy) + abs(G.dp) > 0.002) C.idle = 0;
         }
-        if (m === 'walk') stick.rim ? (Q.Shift = 1) : delete Q.Shift;
+        if (m === 'tea') {
+          const T = TEA();
+          T.on = !!down.squirt;
+          const l = round(T.level * 50);
+          if (jar && l !== lvl) jar.setAttribute('transform', `translate(0 ${54 - l * 1.08})`);
+          lvl = l;
+        }
+        if (m === 'walk' || m === 'tea') stick.rim ? (Q.Shift = 1) : delete Q.Shift;
         if (m === 'drone') {
           down.up ? (Q.q = 1) : delete Q.q;
           down.dn ? (Q.e = 1) : delete Q.e;
@@ -612,7 +827,9 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
           G.p0 ??= p;
           if (o?.gnd && (o.v?.length?.() || 0) < 14) G.p0 += (cl(p, -10, 70) - G.p0) * min(1, dt * 2.5);
           // the wings follow the phone and level off with it, rather than rolling for as long as it leans
-          const r = Math.asin(cl(-G.x)) * 1.7,
+          const a = turned();
+          if (G.r0 == null || performance.now() < G.set) G.r0 = abs(a) < 0.3 ? a : 0;
+          const r = (a - G.r0) * 1.5 * S.sens,
             n = (p - G.p0) * RAD * (S.flip ? 1 : -1),
             e = abs(n) < 0.03 ? 0 : cl((n - sign(n) * 0.03) * 1.15, -0.6, 0.5),
             q = o?.q;
@@ -622,6 +839,17 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
             I.sx = o.gnd ? cl(r) : cl((cl(abs(r) < 0.05 ? 0 : r, -1.2, 1.2) - bank) * 1.8);
             I.sy = o.gnd ? -cl(e * 2.5) : -cl((e - nose) * 2.6);
           }
+        }
+        // the stick asks for an angle and the plane finds it, so it won't roll over or stand on its tail
+        const O = m === 'plane' && !(tilting() && stick.id == null) && PL()?.on;
+        if (O && !O.gnd && O.q) {
+          const q = O.q,
+            sp = O.v?.length?.() || 0,
+            bank = Math.atan2(2 * (q.x * q.y + q.w * q.z), 1 - 2 * (q.x * q.x + q.z * q.z)),
+            nose = Math.asin(cl(2 * (q.y * q.z - q.w * q.x))),
+            up = stick.y > 0 ? stick.y * 0.24 * cl((sp - 19) / 9, 0, 1) : stick.y * 0.4;
+          I.sx = cl((stick.x * 0.85 - bank) * 1.8);
+          I.sy = -cl((up - nose) * 2.6);
         }
         if (m === 'plane') {
           const v = cl((lever - (PL()?.on?.thr || 0)) * 9);

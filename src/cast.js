@@ -68,12 +68,21 @@ export const cast = () => CAST;
 const V = `attribute vec4 aJ,aW;attribute float aM;attribute vec4 iR;uniform highp sampler2D tBn;varying float vM;varying vec3 vTi;varying vec3 vO;varying vec3 vWp;
 void skin(inout vec3 p,inout vec3 n){vec3 P=vec3(0.),N=vec3(0.);float W=0.;int y=int(iR.x+.5);for(int i=0;i<4;i++){float w=aW[i];if(w<.002)continue;W+=w;int j=int(aJ[i]+.5)*3;vec4 a=texelFetch(tBn,ivec2(j,y),0),b=texelFetch(tBn,ivec2(j+1,y),0),c=texelFetch(tBn,ivec2(j+2,y),0);vec4 q=vec4(p,1.);P+=w*vec3(dot(a,q),dot(b,q),dot(c,q));N+=w*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));}p=P/W;n=normalize(N);}`,
   RUN = 'vec3 objectNormal=normal;vec3 pp=position;vO=pp;skin(pp,objectNormal);';
+const FACE = `if(M==0)c*=uFcS;if(uFcO>.5&&(M==0||M==4||M==6)){vec2 fd=(vO.xy-vec2(0.,uFcE.y-uFcE.z*.42))/vec2(uFcE.x*2.28,uFcE.z*1.2);float fa=(1.-smoothstep(.62,1.02,length(fd)))*smoothstep(-.02,.03,vO.z);if(M==0)fa*=smoothstep(.12,.42,normalize(vFn).z);if(M==6&&fa>.3)discard;if(M!=6){vec3 ph=texture2D(tFc,vec2((vO.x-uFcB.x)*uFcB.z,(vO.y-uFcB.y)*uFcB.w)).rgb;c=mix(c,ph,fa);if(M==0)gBump*=1.-.8*fa;}}`;
 export function castMeshes(cap) {
   const G = new THREE.Group(),
     data = new Float32Array(ROWS * NJ * 3 * 4),
     tB = new THREE.DataTexture(data, NJ * 3, ROWS, THREE.RGBAFormat, THREE.FloatType);
   tB.needsUpdate = true;
   const uB = { value: tB };
+  // your own face, if you've given it one: a photo laid on the front of the head, and skin moved toward yours
+  const faceU = (t) => ({
+    tFc: { value: t },
+    on: { value: 0 },
+    box: { value: new THREE.Vector4() },
+    eye: { value: new THREE.Vector3() },
+    sk: { value: new THREE.Vector3(1, 1, 1) },
+  });
   const mat = (k) =>
     patch(
       new THREE.MeshStandardMaterial({
@@ -81,18 +90,22 @@ export function castMeshes(cap) {
         alphaTest: 0.42,
         side: THREE.DoubleSide,
         roughness: 0.8,
-        userData: { dyn: 1, k: 'cast' },
+        userData: { dyn: 1, k: k.mine ? 'castMe' : 'cast' },
       }),
       (s) => {
         s.uniforms.tBn = uB;
+        if (k.mine) {
+          const f = k.face;
+          Object.assign(s.uniforms, { tFc: f.tFc, uFcO: f.on, uFcB: f.box, uFcE: f.eye, uFcS: f.sk });
+        }
         s.vertexShader = s.vertexShader
-          .replace('#include <common>', '#include <common>\n' + V)
-          .replace('#include <beginnormal_vertex>', RUN)
+          .replace('#include <common>', '#include <common>\n' + V + (k.mine ? 'varying vec3 vFn;' : ''))
+          .replace('#include <beginnormal_vertex>', RUN + (k.mine ? 'vFn=normal;' : ''))
           .replace('#include <begin_vertex>', 'vec3 transformed=pp;vWp=pp;vM=aM;vTi=iR.yzw;');
         s.fragmentShader = s.fragmentShader
           .replace(
             '#include <common>',
-            `#include <common>\n${NOISE}\nvarying float vM;varying vec3 vTi;varying vec3 vO;varying vec3 vWp;uniform float uXray,uWet;float gR,gBump,gSk,gHr;`,
+            `#include <common>\n${NOISE}\nvarying float vM;varying vec3 vTi;varying vec3 vO;varying vec3 vWp;uniform float uXray,uWet;float gR,gBump,gSk,gHr;${k.mine ? 'varying vec3 vFn;uniform sampler2D tFc;uniform float uFcO;uniform vec4 uFcB;uniform vec3 uFcE,uFcS;' : ''}`,
           )
           .replace(
             '#include <map_fragment>',
@@ -102,6 +115,7 @@ export function castMeshes(cap) {
       else if(M==2){gBump=(lm*.0035+vn(vO.xy*vec2(900.)+vO.z*700.)*.00022)*(1.-fw);}
       else if(M==3||M==6){gHr=M==3?1.:0.;gR=.66;gBump=lm*.003*(1.-fw);}
       else if(M==4){gR=.05;}else{gR=.5;gBump=lm*.002*(1.-fw);}
+      ${k.mine ? FACE : ''}
       if(M==1||M==2)c*=1.-.32*uWet;if(M==0||M==3||M==5)gR=mix(gR,.24,uWet*.8);diffuseColor.rgb=c;`,
           )
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=gR;')
@@ -117,7 +131,7 @@ export function castMeshes(cap) {
       },
     );
   const L = [];
-  for (const k of CAST) {
+  const build = (k) => {
     const m = mat(k),
       d = depthOf(m, (s) => {
         s.uniforms.tBn = uB;
@@ -129,7 +143,7 @@ export function castMeshes(cap) {
     d.alphaTest = 0.42;
     d.userData.k = 'castd';
     const row = k.geo.map((g, l) => {
-      const N = [cap[0], cap[1], cap[2]][l],
+      const N = k.mine ? 1 : cap[l],
         a = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4);
       a.setUsage(THREE.DynamicDrawUsage);
       g.setAttribute('iR', a);
@@ -143,8 +157,30 @@ export function castMeshes(cap) {
       return { a, o, N, n: 0 };
     });
     L.push(row);
-  }
-  return { G, L, data, tB };
+  };
+  CAST.forEach(build);
+  // a copy of one body for the player alone: same shape in memory, its own finish
+  const add = (k, t) => {
+    let q = CAST.find((o) => o.mine);
+    if (q) {
+      const n = CAST.indexOf(q);
+      for (const r of L[n]) G.remove(r.o);
+      CAST.splice(n, 1);
+      L.splice(n, 1);
+    }
+    q = { ...k, mine: 1, tags: ['me'], face: faceU(t) };
+    q.geo = k.geo.map((g) => {
+      const o = new THREE.InstancedBufferGeometry();
+      for (const n in g.attributes) if (n !== 'iR') o.setAttribute(n, g.attributes[n]);
+      o.setIndex(g.index);
+      o.instanceCount = 0;
+      return o;
+    });
+    CAST.push(q);
+    build(q);
+    return q;
+  };
+  return { G, L, data, tB, add };
 }
 // ---- joints
 const q = Array.from({ length: 13 }, () => [0, 0, 0, 1]),

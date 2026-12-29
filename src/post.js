@@ -88,15 +88,15 @@ export function post(R, lite, U) {
     ),
     pre: mk(
       { t: null, px: V2(), k: 1 },
-      `uniform sampler2D t;uniform vec2 px;uniform float k;vec3 s(vec2 o){vec3 c=min(texture2D(t,v+o*px).rgb,vec3(30.));float l=dot(c,vec3(.3,.59,.11))*k;return c*(.035+.965*smoothstep(.9,3.2,l))/(1.+l*.12);}void main(){gl_FragColor=vec4((s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.)))*.25,1.);}`,
+      `uniform sampler2D t;uniform vec2 px;uniform float k;vec3 s(vec2 o){vec3 c=min(texture2D(t,v+o*px).rgb,vec3(30.));float l=dot(c,vec3(.3,.59,.11))*k;return c*(.035+.965*smoothstep(.9,3.2,l))/(1.+l*.12);}void main(){gl_FragColor=vec4((s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.)))*.25,log2(dot(min((texture2D(t,v).rgb+texture2D(t,v+px).rgb+texture2D(t,v-px).rgb)*.3333,vec3(30.)),vec3(.25,.6,.15))+.002));}`,
     ),
     dn: mk(
       { t: null, px: V2() },
-      `uniform sampler2D t;uniform vec2 px;vec3 s(float x,float y){return texture2D(t,v+vec2(x,y)*px).rgb;}void main(){gl_FragColor=vec4(s(0.,0.)*.2+(s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*.13+(s(-2.,0.)+s(2.,0.)+s(0.,-2.)+s(0.,2.))*.07,1.);}`,
+      `uniform sampler2D t;uniform vec2 px;vec3 s(float x,float y){return texture2D(t,v+vec2(x,y)*px).rgb;}void main(){gl_FragColor=vec4(s(0.,0.)*.2+(s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*.13+(s(-2.,0.)+s(2.,0.)+s(0.,-2.)+s(0.,2.))*.07,(texture2D(t,v+vec2(-1.)*px).a+texture2D(t,v+vec2(1.,-1.)*px).a+texture2D(t,v+vec2(-1.,1.)*px).a+texture2D(t,v+px).a)*.25);}`,
     ),
     up: mk(
       { t: null, b: null, px: V2(), k: 0.85 },
-      `uniform sampler2D t,b;uniform vec2 px;uniform float k;vec3 s(float x,float y){return texture2D(t,v+vec2(x,y)*px).rgb;}void main(){gl_FragColor=vec4(texture2D(b,v).rgb+k*(s(0.,0.)*.25+(s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))*.125+(s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*.0625),1.);}`,
+      `uniform sampler2D t,b;uniform vec2 px;uniform float k;vec3 s(float x,float y){return texture2D(t,v+vec2(x,y)*px).rgb;}void main(){gl_FragColor=vec4(texture2D(b,v).rgb+k*(s(0.,0.)*.25+(s(-1.,0.)+s(1.,0.)+s(0.,-1.)+s(0.,1.))*.125+(s(-1.,-1.)+s(1.,-1.)+s(-1.,1.)+s(1.,1.))*.0625),mix(texture2D(b,v).a,texture2D(t,v).a,.72));}`,
     ),
     dof: mk(
       { t: null, px: V2(), ap: 1 },
@@ -120,19 +120,39 @@ export function post(R, lite, U) {
         ng: 0,
         po: 0,
         wm: 0,
+        lk: 0,
         sun: new THREE.Vector4(),
         as: 1.7,
       },
-      `${IGN}uniform sampler2D t,m,d,b,bw,e;uniform mat4 iv,pv;uniform vec2 px;uniform vec4 sun;uniform float ex,bl,mb,tm,ng,wm,as,po;
+      `${IGN}uniform sampler2D t,m,d,b,bw,e;uniform mat4 iv,pv;uniform vec2 px;uniform vec4 sun;uniform float ex,bl,mb,tm,ng,wm,as,po,lk;
       vec3 aces(vec3 x){const mat3 A=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);x=A*x;x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081);return clamp(B*x,0.,1.);}
       vec3 S(vec2 u){return texture2D(t,u).rgb;}
-      void main(){vec2 c=v-.5;vec3 k=S(v);vec3 n1=S(v+vec2(px.x,0.)),n2=S(v-vec2(px.x,0.)),n3=S(v+vec2(0.,px.y)),n4=S(v-vec2(0.,px.y));{vec3 mi=min(k,min(min(n1,n2),min(n3,n4))),ma=max(k,max(max(n1,n2),max(n3,n4)));k=clamp(k+(k*4.-n1-n2-n3-n4)*.2,mi,ma);}
+      // brush: each spot takes the calmest of the four corners it touches. Bark, leaves and brick settle into clean shapes and edges stay sharp
+      vec3 br(vec2 u,vec2 p){float w=1e9;vec3 o=vec3(0.);for(int i=0;i<4;i++){vec2 g=vec2(i==0||i==2?-1.:1.,i<2?-1.:1.)*p;vec3 a=S(u),b1=S(u+vec2(g.x,0.)*1.5),c1=S(u+vec2(0.,g.y)*1.5),d1=S(u+g*1.5),m1=(a+b1+c1+d1)*.25;vec4 l=vec4(dot(a,vec3(.3,.6,.1)),dot(b1,vec3(.3,.6,.1)),dot(c1,vec3(.3,.6,.1)),dot(d1,vec3(.3,.6,.1)));l=l/(1.+l);float av=dot(l,vec4(.25)),va=dot((l-av)*(l-av),vec4(1.))/(av*av+.0004);if(va<w){w=va;o=m1;}}return o;}
+      void main(){vec2 c=v-.5;vec3 k=S(v);float far=texture2D(t,v).a;vec3 n1=S(v+vec2(px.x,0.)),n2=S(v-vec2(px.x,0.)),n3=S(v+vec2(0.,px.y)),n4=S(v-vec2(0.,px.y));{vec3 mi=min(k,min(min(n1,n2),min(n3,n4))),ma=max(k,max(max(n1,n2),max(n3,n4)));if(lk>.5){vec3 h=br(v,px*(lk>1.5?1.7:1.));k=mix(k,h,lk>1.5?1.:.62);k=max(k+(k*4.-n1-n2-n3-n4)*.075,mi*.8);}else k=clamp(k+(k*4.-n1-n2-n3-n4)*.2,mi,ma);}
       if(mb>.01&&texture2D(m,v).a>.5){float z=texture2D(d,v).r;vec4 w=iv*vec4(v*2.-1.,z*2.-1.,1.);vec4 q=pv*(w/w.w);vec2 ve=(v-(q.xy/q.w*.5+.5))*mb;float l=length(ve);ve*=min(1.,.026/max(l,1e-5));if(length(ve/px)>1.2){float j=ig(gl_FragCoord.xy,mod(tm*60.,32.)),W=1.;vec3 s=k;for(int i=0;i<9;i++){vec2 u=v+ve*((float(i)+j)/9.-.5);float a=step(.5,texture2D(m,u).a);s+=min(S(u),vec3(20.))*a;W+=a;}k=s/W;}}
-      vec3 g=texture2D(b,v).rgb,wd=texture2D(bw,v).rgb;k=mix(k,g,min(.2,bl*.16))+g*bl*.42+wd*vec3(.05,.012,.003)*(1.+wm);
+      vec3 g=texture2D(b,v).rgb,wd=texture2D(bw,v).rgb;k=mix(k,g,min(.2,bl*.16))+g*bl*.42+wd*vec3(.05,.012,.003)*(1.+wm);if(lk>.5)k+=g*bl*.2+wd*vec3(.045,.02,.016);
       if(sun.z>.01){vec2 s=sun.xy-.5;vec3 f=vec3(0.);for(int i=0;i<5;i++){float a=float(i);vec2 p=c+s*(a==0.?.42:a==1.?.75:a==2.?1.25:a==3.?-.38:1.7);p.x*=as;float r=a==0.?.045:a==1.?.02:a==2.?.09:a==3.?.03:.14,l=length(p);f+=(smoothstep(r,r*.82,l)*.35+smoothstep(r*.16,0.,abs(l-r*.93))*.25)*mix(vec3(1.,.55,.25),vec3(.3,.7,1.),fract(a*.37+.1))*(a==4.?.3:1.);}vec2 h=v-sun.xy;f+=vec3(1.,.6,.32)*exp(-abs(h.y)*170.)*exp(-abs(h.x)*3.6)*1.1;k+=f*sun.z*.055;}
       float av=exp(texture2D(e,vec2(.5)).r)*ex;k*=ex*mix(1.,clamp(pow(.21/max(av,.004),.62),.72,mix(1.75,1.12,wm)),mix(1.,.45,ng));
+      if(lk>.5){// open the shade and hold the sky, judged against what is around each spot
+      float la=exp2(texture2D(b,v).a)*ex,tg=max(av,.02)*mix(1.25,1.,ng);k*=clamp(pow(tg/max(la,.01),.34),.7,2.1)*1.16;
+      // distance goes pale and warm toward the sun, cool away from it
+      float hz=(1.-exp(-max(far-30.,0.)*.0011))*step(1.5,far)*step(far,5e3)*(1.-ng*.7);vec3 hc=mix(vec3(.62,.74,.86),vec3(1.,.68,.5),clamp(wm*.8+.15,0.,1.))*max(av,.05)*2.1;k=mix(k,hc,hz*.42);}
       float l=dot(k,vec3(.25,.6,.15));k=mix(vec3(l),k,1.13+.13*wm);k*=mix(vec3(1.012,1.,.985),vec3(1.075,.995,.94),wm);k=aces(k*1.62);
-      float y=dot(k,vec3(.25,.6,.15));k+=mix(vec3(.007,.003,.010),vec3(.012,.005,.018),wm)*(1.-smoothstep(0.,.42,y))*(1.-ng*.45);k=mix(k,k*k*(3.-2.*k),.22);k*=1.-.22*smoothstep(.3,.95,length(c*vec2(1.,.92)));k=pow(max(k,0.),vec3(1./2.2));if(po>0.){k=pow(k,vec3(1.-.14*po));vec3 G=mix(mix(vec3(1.,.63,.4),vec3(1.,.4,.55),smoothstep(.12,.6,v.y)),vec3(.5,.34,.78),smoothstep(.55,1.05,v.y));k=mix(k,k*(.62+G*1.05)+G*.085,po);}k+=(fract(sin(dot(gl_FragCoord.xy+tm*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*(.013+.018*ng);gl_FragColor=vec4(k,1.);}`,
+      float y=dot(k,vec3(.25,.6,.15));k+=mix(vec3(.007,.003,.010),vec3(.012,.005,.018),wm)*(1.-smoothstep(0.,.42,y))*(1.-ng*.45);k=mix(k,k*k*(3.-2.*k),.22);k*=1.-.22*smoothstep(.3,.95,length(c*vec2(1.,.92)));k=pow(max(k,0.),vec3(1./2.2));
+      if(lk>.5){float y1=dot(k,vec3(.3,.59,.11)),mx=max(k.r,max(k.g,k.b)),mn=min(k.r,min(k.g,k.b)),sa=(mx-mn)/(mx+.02);
+      // a little more colour where there is little, none where there is plenty
+      float sk=smoothstep(.0,.12,k.r-k.g)*smoothstep(.0,.08,k.g-k.b);k=mix(vec3(y1),k,1.+(.34-.36*sk)*(1.-sa*(1.-sk)));
+      // teal in the shade, peach in the light, skin and sunset left alone
+      vec3 sh=mix(vec3(-.008,.011,.02),vec3(.004,.004,.024),wm),hi=mix(vec3(.026,.012,-.022),vec3(.04,.006,-.03),wm);k+=sh*smoothstep(.6,.2,y1)*smoothstep(.02,.2,y1)*(1.-ng*.5)+hi*smoothstep(.4,.9,y1);
+      // contrast with a soft foot and shoulder
+      vec3 z=clamp(k,0.,1.);k=mix(z,z*z*(3.-2.*z),.3);k*=1.04;
+      if(lk>1.5){// ink and flat colour, like the art on a loading screen
+      vec2 e=px*1.35;float a=texture2D(t,v+vec2(e.x,0.)).a,b1=texture2D(t,v-vec2(e.x,0.)).a,c1=texture2D(t,v+vec2(0.,e.y)).a,d1=texture2D(t,v-vec2(0.,e.y)).a,f=1./far,ed=abs(1./a+1./b1-2.*f)+abs(1./c1+1./d1-2.*f);
+      float g1=abs(dot(n1-n2,vec3(.3,.6,.1)))+abs(dot(n3-n4,vec3(.3,.6,.1)));g1/=l/ex+.08;
+      float ink=smoothstep(.05,.16,ed/f)+.55*smoothstep(.5,1.3,g1)*smoothstep(120.,20.,far);
+      float yy=dot(k,vec3(.3,.59,.11)),st=6.,qy=(floor(yy*st)+smoothstep(.32,.68,fract(yy*st)))/st;k*=mix(1.,qy/max(yy,.01),.75);k=mix(vec3(dot(k,vec3(.3,.59,.11))),k,1.22);k=mix(k,vec3(.10,.035,.12),clamp(ink,0.,1.)*.8);}}
+      if(po>0.){k=pow(k,vec3(1.-.14*po));vec3 G=mix(mix(vec3(1.,.63,.4),vec3(1.,.4,.55),smoothstep(.12,.6,v.y)),vec3(.5,.34,.78),smoothstep(.55,1.05,v.y));k=mix(k,k*(.62+G*1.05)+G*.085,po);}k+=(fract(sin(dot(gl_FragCoord.xy+tm*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*(.013+.018*ng);gl_FragColor=vec4(k,1.);}`,
     ),
   };
   let W = 0,
@@ -339,6 +359,7 @@ export function post(R, lite, U) {
       u.ng.value = o.night;
       u.po.value = o.poster || 0;
       u.wm.value = o.warm;
+      u.lk.value = o.look || 0;
       go(M.fin, null);
       PV.copy(VP);
       RTU.uPVP.value.copy(VP);

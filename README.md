@@ -28,6 +28,7 @@ It is a parody with no violence in it. People step out of the way, and nobody ge
 | M | Map, routes and quick travel |
 | V | Change the camera |
 | X | Launch or land the drone |
+| 1 | Take out the sweet tea, or put it away. Hold the mouse button to squirt |
 | J | Read about a place, or join in |
 | Esc | Pause: map, city guide, light and weather, sound, controls |
 | B | City guide: events and photos |
@@ -38,21 +39,27 @@ Self-driving follows the GPS, or cruises if you have not set a place. Steer, bra
 
 The phone has apps for picking up passengers or getting a ride (Goober), renting a place to sleep (Y'allBnB), planes, maps, messages, radio, photos, horoscopes, the night sky and the weather. Clawd, the crab, takes typed requests.
 
-**Planes** are at the airport. W adds power, the arrows climb and bank, Q and E turn the nose, Space brakes and V changes the view.
+**Sweet tea** is a squirt gun with a mason jar on top. People cover their faces and tell you what they think of it. The jar fills itself back up.
+
+**Your face** (on the pause screen, or in the phone menu) puts a photo of you on the player. Take one or pick one, then drag three circles onto the eyes and mouth. The photo stays in your browser and isn't uploaded.
+
+**Look**, under Light and weather, is the finish on the picture: Console, Comic or Plain.
+
+**Planes** are at the airport. **Fly a plane** on the title or pause screen puts you in one on the runway. W adds power, the arrows climb and bank, Q and E turn the nose, Space brakes and V changes the view.
 
 With the drone up, you hang from it. W A S D flies, Q and E turn, Space and C go up and down, Shift goes fast, the mouse or arrows aim the camera, the wheel zooms, L follows your car, O orbits, V switches view, P takes a photo, R records a video and K brings it back.
 
 ### On a phone
 
-Put your left thumb down anywhere on that side to walk or steer. The buttons for whatever you are doing are under your right thumb, dragging the view looks around, and two fingers zoom. Menu, then Controls, has the rest:
+The bottom left corner is a stick on foot and a steering wheel in the car. Tap the middle of the wheel for the horn. The bottom right has the pedals or buttons for whatever you are doing. Dragging anywhere else looks around, and two fingers zoom. The pink X at the top right closes whatever is open. The small button above the wheel turns on tilt. Menu, then Controls, has the rest:
 
 | Setting | Does |
 | --- | --- |
-| Tilt to drive and fly | Turn the phone like a wheel. In a plane, tilt to bank and bring the top edge toward you to climb. However you hold it on the runway is level |
+| Tilt to drive and fly | Turn the phone like a wheel. Safari asks to use motion the first time, so tap Allow. In a plane, tilt to bank and bring the top edge toward you to climb. However you hold it on the runway is level |
 | Look by moving the phone | Turn the phone to look around, on foot or with the drone |
 | Shake for car or radio | On foot, calls your car. Driving, changes the station |
 | Rumble | Crashes, curbs, brick, thunder and landings. Vibration on Android, a low hum from the speaker on an iPhone |
-| Steering, gas pedal, buttons, look speed | Arrows instead of sliding, automatic gas, left-handed, slower or faster |
+| Steering, gas pedal, buttons, look speed | Arrows instead of the wheel, automatic gas, left-handed, slower or faster |
 
 To keep it on your Home Screen, open it in Safari, tap Share, then Add to Home Screen. In Chrome, use Install app. It then opens full screen, and once you have played a part of town it works there without a connection.
 
@@ -91,6 +98,8 @@ Then go to http://localhost:8000. three.js loads from a CDN, so you need to be o
 | `src/county.js` | The rest of Chatham County: ground, 185,000 buildings, roads and trees |
 | `src/parkway.js` | Guardrail, exit signs and mile posts on the parkways and interstates |
 | `src/sights.js`, `src/planes.js` | Tybee light and pier, Fort Pulaski, the port, the airport, and the planes |
+| `src/touch.js`, `src/knobs.js` | Phone controls, and the wheel, pedals and jar drawn for them |
+| `src/tea.js`, `src/face.js` | The squirt gun, and your face on the player |
 | `src/phone.js`, `src/trips.js` | The phone, and passengers |
 | `src/stars.js` | Real stars, planets and moon |
 | `src/dj.js` | Radio hosts |

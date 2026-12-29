@@ -135,6 +135,7 @@ export function title({ cam, gy, D, st, retime, P, snd, still, hh, lights, onPla
   function open() {
     if (menu) return;
     menu = true;
+    born = performance.now();
     snd.start();
     box.classList.add('menu');
     $('tK').hidden = true;
@@ -154,19 +155,24 @@ export function title({ cam, gy, D, st, retime, P, snd, still, hh, lights, onPla
     else return;
     e.preventDefault();
   };
+  // the tap that opened the menu lifts off on top of a button. That isn't a choice
+  let born = 0;
   const go = (tour) => {
-    if (!on) return;
+    if (!on || performance.now() - born < 350) return;
     on = false;
     removeEventListener('keydown', key, true);
     onPlay(start, tour);
   };
   $('go').onclick = () => go(false);
   $('goT').onclick = () => go(true);
+  $('goF').onclick = () => go('plane');
   $('goS').onclick = () => {
+    if (performance.now() - born < 350) return;
     start = { ...STARTS[0], hour: 15, i: 0 };
     go('story');
   };
   $('goW').onclick = () => {
+    if (performance.now() - born < 350) return;
     start = pickStart();
     label();
   };
