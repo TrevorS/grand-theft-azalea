@@ -2,9 +2,8 @@
 import * as THREE from 'three';
 import { Mesh } from './arch.js';
 import { sheet, pipe } from './props.js';
-import { U, patch, NOISE } from './world.js';
-const { sin, cos, PI, min, max, abs, hypot, atan2, random, floor } = Math,
-  T2 = PI * 2,
+import { patch, NOISE } from './world.js';
+const { sin, cos, PI, min, max, hypot, atan2, random, floor } = Math,
   W = [1, 1, 1];
 const geo = (f, extra) => {
   const M = new Mesh();

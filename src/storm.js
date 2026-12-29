@@ -7,7 +7,6 @@ import { patch, U } from './world.js';
 const { sin, cos, PI, hypot, max, min, abs, floor, round, random, exp, atan2 } = Math,
   cl = (x, a = 0, b = 1) => min(b, max(a, x)),
   lp = (a, b, t) => a + (b - a) * t;
-export const NAME = 'Hurricane Magnolia';
 export const CH = [
   ['Two Magnolias', 'Your cousin and a hurricane, same name, same day'],
   ['Sandbags', 'Help Pearl protect the wedding flowers'],
@@ -932,8 +931,7 @@ export function hurricane(X) {
       u.uW.value.z += S.wz * 21 * dt;
       u.uO.value.copy(cam.position);
       u.uK.value = cl((s - 0.12) * 1.25);
-      const n = U.uNight.value,
-        L = 0.62 * (1 - 0.86 * X.dark());
+      const L = 0.62 * (1 - 0.86 * X.dark());
       u.uL.value.setRGB(L, L * 1.02, L * 1.06);
       rain.material.uniforms.uD.value.set(S.wx * 26, -13, S.wz * 26);
       for (const c of crew) {

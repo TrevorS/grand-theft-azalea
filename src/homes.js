@@ -3,7 +3,7 @@
 import { M } from './kinds.js';
 import { i16 } from './pave.js';
 import * as THREE from 'three';
-const { min, max, abs, floor, ceil, hypot, round, sin, cos, atan2, PI } = Math,
+const { min, max, abs, floor, ceil, hypot, round, sin, cos, atan2 } = Math,
   clamp = (x, a, b) => min(b, max(a, x)),
   lp = (a, b, t) => a + (b - a) * t,
   lin = (h) => {

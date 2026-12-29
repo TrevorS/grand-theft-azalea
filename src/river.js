@@ -1,18 +1,17 @@
 // North to the river: the outskirts, the Savannah River and its tide, the road loop over the Talmadge bridge, River Street's edge, boats.
 // The bridge deck, towers and cable planes are placed from the 2018-19 laser survey, which hit every one of them.
 import * as THREE from 'three';
-import { patch, NOISE, U, b64, archMesh, duo, swap } from './world.js';
+import { patch, NOISE, U, b64, archMesh, swap } from './world.js';
 import * as A from './arch.js';
 import { turn, pipe } from './props.js';
 import { G as GM } from './gothic.js';
 import { POI } from './park.js';
-const { MAT, box, bar, frame, column, lathe, railing, building, Mesh, col } = A,
+const { MAT, box, bar, frame, column, lathe, building, Mesh, col } = A,
   { sin, cos, PI, abs, min, max, hypot, atan2, floor, sqrt } = Math,
   clamp = (x, a, b) => min(b, max(a, x)),
   lp = (a, b, t) => a + (b - a) * t,
-  V3 = (...a) => new THREE.Vector3(...a),
-  W = 4.95;
-const { stone, stucco, brick, iron, paint, copper, plain, slate, wood, glass, win, awn } = MAT;
+  V3 = (...a) => new THREE.Vector3(...a);
+const { stone, stucco, iron, paint, copper, plain, slate, wood, win } = MAT;
 
 // ---- where you can be outside the main map, and how high it is
 export class Edge {
@@ -479,7 +478,6 @@ function bridge(E) {
     K = [0.56, 0.55, 0.51],
     K2 = [0.47, 0.46, 0.43],
     K3 = [0.38, 0.37, 0.35],
-    nb = E.R.nb,
     yaw = atan2(AX.t[0], -AX.t[1]),
     deck = (s) => {
       const [x, z] = ax(s, -1.6),
@@ -1336,8 +1334,7 @@ export function waterfront(E, D, gy, boxes, O) {
         box(M, F, 0, L, -0.16, 0, -0.9, 0.9, wood, '#6f6353', true);
         for (const e of [-0.92, 0.92]) {
           bar(M, F, [0, -0.25, e], [L, -0.25, e], 0.2, iron, I);
-          const n = 14,
-            R = (i) => [(L * i) / n, 0.95 + 0.0, e];
+          const n = 14;
           for (let i = 0; i <= n; i++) {
             bar(M, F, [(L * i) / n, -0.2, e], [(L * i) / n, 1, e], 0.045, iron, I);
             if (i < n) {
@@ -1671,21 +1668,7 @@ export function waterfront(E, D, gy, boxes, O) {
     const M = mk((M) => {
       M.lite = false;
       const W = '#ece8de',
-        C = '#d9d2c3',
-        ring = (x, z, r, y0, y1, m, c) =>
-          turn(
-            M,
-            x,
-            0,
-            z,
-            [
-              [r, y0],
-              [r, y1],
-            ],
-            8,
-            m,
-            c,
-          );
+        C = '#d9d2c3';
       {
         const x = -22.9,
           z = -610.1,

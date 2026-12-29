@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { LITE } from './lean.js';
 import { U } from './world.js';
-const { min, max, abs, sin, cos, PI, floor, hypot, round } = Math,
+const { min, max, abs, sin, cos, PI, hypot, round } = Math,
   cl = (x, a, b) => min(b, max(a, x)),
   lin = (h) => new THREE.Color(h).toArray();
 export const DOORS = [],
@@ -481,9 +481,7 @@ function front(I, d, x0, w, y0, H, f, col, room) {
 }
 export async function open(d) {
   await load();
-  const I = new Inside(d),
-    r = I.r,
-    col = () => WALLS[(r() * WALLS.length) | 0];
+  const I = new Inside(d);
   const L = d.L,
     dep = d.dep,
     dx = (d.door[0] + d.door[1]) / 2,
@@ -629,7 +627,7 @@ function home(I, d, x0, W, D, y0, X) {
       HX = sd;
     I.hearthX = 1;
     hearthSide(I, X0, z, HX, y0, H, c1);
-    const sofaX = left ? h1 + 0.75 : h0 - 0.75;
+
     I.put(r() < 0.5 ? 'sofa_03' : 'sofa_02', m - sd * -1 * 0, y0, zp - 0.72, PI, 1);
     I.seat.push([m - 0.5, zp - 0.72, PI, y0], [m + 0.4, zp - 0.72, PI, y0]);
     I.put('CoffeeTable_01', m, y0 + 0.016, z + 0.25, 0, 0.8);
@@ -662,8 +660,7 @@ function home(I, d, x0, W, D, y0, X) {
     I.lamp(m, Y1 - 0.75, z, 3.2);
     I.put('hanging_picture_frame_01', far - (left ? 0.02 : -0.02), y0 + 1.45, z, left ? -PI / 2 : PI / 2, 1.1, 0);
     I.room = 0;
-    const hc = (h0 + h1) / 2,
-      o = left ? h1 - 0.35 : h0 + 0.35;
+    const hc = (h0 + h1) / 2;
     I.put('vintage_grandfather_clock_01', left ? h1 - 0.33 : h0 + 0.33, y0, 3.55, left ? -PI / 2 : PI / 2, 1);
     I.put('GothicCommode_01', left ? h1 - 0.36 : h0 + 0.36, y0, 5.3 < D - 3.3 ? 5.3 : 4.8, left ? -PI / 2 : PI / 2, 0.8);
     I.put(

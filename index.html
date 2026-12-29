@@ -425,7 +425,8 @@
         min-height: 44px;
         padding: 4px 18px 0;
         border-radius: 22px;
-        background: #fff4ea29;
+        background: #3b1d42e0;
+        box-shadow: inset 0 0 0 1.5px #fff4ea40;
         text-shadow: none;
         animation: none;
       }
@@ -523,6 +524,13 @@
         }
         #tH {
           flex-wrap: nowrap;
+          gap: 12px;
+        }
+        #tW {
+          white-space: nowrap;
+        }
+        #tW span {
+          font-size: 14px;
         }
         #tM #goW {
           white-space: nowrap;
@@ -689,10 +697,12 @@
         bottom: 24px;
         transform: translateX(-50%);
         display: flex;
-        gap: 20px;
+        gap: 8px clamp(10px, 1.4vw, 22px);
         flex-wrap: wrap;
         justify-content: center;
-        max-width: calc(100vw - 560px);
+        width: max-content;
+        max-width: calc(100vw - 540px);
+        white-space: nowrap;
         transition: opacity 0.5s;
       }
       #plK {
@@ -877,6 +887,28 @@
         line-height: 1.1;
         text-align: left;
       }
+      @media (max-height: 760px) and (min-height: 521px) and (min-width: 861px) {
+        #pz {
+          padding-top: 24px;
+        }
+        #pzN {
+          margin-bottom: 8px;
+          font-size: 40px;
+        }
+        #pzD {
+          margin-bottom: 12px;
+        }
+        #top button {
+          min-height: calc((100vh - 150px) / 12);
+          padding-top: 3px;
+        }
+        .pz :is(#guide, #mix, #dock, #dock.drop) {
+          top: 118px;
+        }
+        .pz :is(#mix, #dock) {
+          max-height: calc(100vh - 140px);
+        }
+      }
       #top button:hover {
         background: #ffffff1f;
       }
@@ -914,6 +946,13 @@
         opacity: 0;
         transition: opacity 0.3s;
         text-shadow: none;
+      }
+      /* clear of the green road sign */
+      #hud:has(#nav:not([hidden])) #dial {
+        left: max(50%, 610px);
+      }
+      .tc #hud:has(#nav:not([hidden])) #dial {
+        left: 50%;
       }
       #dial b {
         color: var(--c);
@@ -1025,6 +1064,14 @@
         font-size: 26px;
         font-weight: 600;
         line-height: 1;
+      }
+      .tc #mapB {
+        top: calc(var(--t) + 58px);
+        right: calc(var(--r) + 2px);
+      }
+      .tc #mapB button {
+        width: 44px;
+        height: 44px;
       }
       #mapL {
         position: absolute;
@@ -1348,6 +1395,12 @@
         font-weight: 600;
         font-size: 16px;
         text-decoration: none;
+      }
+      .tc #lensX {
+        display: none;
+      }
+      body:has(#lens:not([hidden])) #phO {
+        visibility: hidden;
       }
       #lensB #lensG {
         background: #fff4ea;
@@ -1784,40 +1837,6 @@
         text-align: right;
         font-variant-numeric: tabular-nums;
         font-weight: 700;
-      }
-      #mix input {
-        appearance: none;
-        width: 100%;
-        height: 30px;
-        margin: 0;
-        background: none;
-        cursor: pointer;
-      }
-      #mix input::-webkit-slider-runnable-track {
-        height: 8px;
-        border-radius: 4px;
-        background: linear-gradient(90deg, #ff4f9e var(--v, 50%), #ffffff2b var(--v, 50%));
-      }
-      #mix input::-moz-range-track {
-        height: 8px;
-        border-radius: 4px;
-        background: linear-gradient(90deg, #ff4f9e var(--v, 50%), #ffffff2b var(--v, 50%));
-      }
-      #mix input::-webkit-slider-thumb {
-        appearance: none;
-        width: 24px;
-        height: 24px;
-        margin-top: -8px;
-        border-radius: 50%;
-        background: var(--ink);
-        box-shadow: 0 0 0 4px var(--land);
-      }
-      #mix input::-moz-range-thumb {
-        width: 22px;
-        height: 22px;
-        border-radius: 50%;
-        background: var(--ink);
-        border: 0;
       }
       #mix footer {
         display: flex;
@@ -2728,22 +2747,64 @@
       }
       #tcX .g {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 7px;
+        gap: 2px;
+      }
+      #tcX .g ul {
+        list-style: none;
+        margin: 0;
+        padding: 4px 0;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px 2px;
+      }
+      #tcX .g ul + ul {
+        border-top: 1px solid var(--rule);
+        padding-top: 10px;
       }
       #tcX .g button {
-        min-height: 46px;
+        display: grid;
+        justify-items: center;
+        align-content: start;
+        gap: 5px;
+        width: 100%;
+        min-height: 72px;
         border: 0;
-        border-radius: 7px;
-        background: #fff4ea1f;
+        padding: 0;
+        background: none;
         color: inherit;
         font-weight: 700;
-        font-size: 14px;
-        line-height: 1.1;
-        padding: 4px 6px 2px;
+        font-size: 12px;
+        line-height: 1.05;
+        text-align: center;
+        text-wrap: balance;
       }
-      #tcX .g button:active {
-        background: #ff4f9e;
+      #tcX .g i {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        color: var(--ink);
+        background:
+          linear-gradient(#5b4b53, #2a1c23 45%, #170d12) padding-box,
+          linear-gradient(#f6f2f0, #7d767b 45%, #cfc9ca) border-box;
+        border: 2px solid transparent;
+        box-shadow:
+          0 2px 4px #0007,
+          inset 0 1px 1px #fff5;
+      }
+      #tcX .g ul:first-of-type i {
+        background:
+          linear-gradient(#ff8cc0, #e63c8a 50%, #a81f61) padding-box,
+          linear-gradient(#f6f2f0, #7d767b 45%, #cfc9ca) border-box;
+      }
+      #tcX .g svg {
+        width: 25px;
+        height: 25px;
+      }
+      #tcX .g button:active i {
+        filter: brightness(0.7);
+        translate: 0 1px;
       }
       #tcX h2 {
         margin: 0 0 4px;
@@ -2803,6 +2864,14 @@
           border-radius: 18px 0 0 18px;
           padding-top: max(26px, env(safe-area-inset-top));
           padding-right: max(66px, calc(env(safe-area-inset-right) + 50px));
+        }
+        #tcX > .g {
+          width: min(calc(424px + env(safe-area-inset-right)), 72vw);
+          padding-left: 20px;
+          align-content: center;
+        }
+        #tcX .g button {
+          min-height: 74px;
         }
       }
       /* your face */
@@ -2877,6 +2946,11 @@
       #fc .two > .go:not(.alt) {
         background: #ff4f9e;
         color: #1f0b24;
+      }
+      /* taking the photo is the thing to do; leaving isn't */
+      #fc:has(.s1:not([hidden])) #fcD {
+        background: #ffffff1f;
+        color: inherit;
       }
       #fc label input {
         position: absolute;
@@ -3175,10 +3249,38 @@
         color: var(--soft);
       }
       input[type='range'] {
+        appearance: none;
         width: 100%;
         height: 32px;
-        accent-color: var(--route);
         margin: 0;
+        background: none;
+        cursor: pointer;
+      }
+      input[type='range']::-webkit-slider-runnable-track {
+        height: 8px;
+        border-radius: 4px;
+        background: linear-gradient(90deg, #ff4f9e var(--v, 50%), #ffffff2b var(--v, 50%));
+      }
+      input[type='range']::-moz-range-track {
+        height: 8px;
+        border-radius: 4px;
+        background: linear-gradient(90deg, #ff4f9e var(--v, 50%), #ffffff2b var(--v, 50%));
+      }
+      input[type='range']::-webkit-slider-thumb {
+        appearance: none;
+        width: 24px;
+        height: 24px;
+        margin-top: -8px;
+        border-radius: 50%;
+        background: var(--ink);
+        box-shadow: 0 0 0 4px var(--land);
+      }
+      input[type='range']::-moz-range-thumb {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--ink);
+        border: 0;
       }
       #picR {
         grid-template-columns: 92px minmax(0, 1fr);
@@ -3821,6 +3923,19 @@
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 18px 8px;
+      }
+      @media (max-height: 520px) {
+        #phS.home {
+          padding-top: 50px;
+        }
+        .hm {
+          gap: 9px 8px;
+        }
+        #phS.home .hm i {
+          width: 50px;
+          height: 50px;
+          margin-bottom: 3px;
+        }
       }
       #phS .hm button {
         position: relative;

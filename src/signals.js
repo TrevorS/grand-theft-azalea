@@ -1,6 +1,6 @@
 // Traffic signals at the two junctions in this area that the open map says have them: Drayton and Whitaker at Gaston.
 import * as THREE from 'three';
-import { MAT, Mesh, col, frame, box, bar } from './arch.js';
+import { MAT, Mesh, frame, box } from './arch.js';
 import { turn, pipe } from './props.js';
 import { archMesh } from './world.js';
 const { sin, cos, max } = Math,

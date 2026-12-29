@@ -1,7 +1,7 @@
 // Goober: real people waiting at a door, who walk to your car, ride, talk, and walk in at the other end.
 // Every trip has a reason, and only runs at hours when somebody would make it.
 import * as THREE from 'three';
-const { sin, cos, PI, hypot, atan2, max, min, abs, round, floor, random } = Math,
+const { sin, cos, hypot, atan2, max, min, round, floor, random } = Math,
   clamp = (x, a, b) => min(b, max(a, x)),
   pick = (a) => a[(random() * a.length) | 0];
 

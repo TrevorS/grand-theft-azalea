@@ -1,6 +1,6 @@
 // The sound of flying. The light plane is a recording of a real 172's engine at 2,400 rpm and at idle, slowed and sped up
 // with the crankshaft; the jet is four recordings balanced by how fast its fans turn.
-const { min, max, abs } = Math,
+const { min, max } = Math,
   cl = (x, a, b) => min(b, max(a, x));
 export async function planeSound(A, out) {
   const r = await fetch('planes/snd.bin'),
@@ -73,7 +73,7 @@ export async function planeSound(A, out) {
       for (const k in L) S(L[k].g, 0, 0.1);
     },
     step(o) {
-      const { jet, rpm, n1, thr, V, inn, g, gnd, stall, dop, run, flap, rain, buff } = o;
+      const { jet, rpm, n1, thr, V, inn, gnd, stall, dop, run, flap, buff } = o;
       S(bus.gain, 1);
       S(lp.frequency, inn ? (jet ? 1500 : 2600) : 17000, 0.12);
       S(low.gain, inn ? 5 : 0, 0.12);

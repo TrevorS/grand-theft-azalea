@@ -312,7 +312,6 @@ export function selfDrive({ D, net, P, st, city, solids, gy, snd, toast, PLAY, r
     idx = 0,
     sh = 0,
     shT = 0,
-    slowT = 0,
     still = 0,
     back = 0,
     backS = 0,
@@ -541,8 +540,7 @@ export function selfDrive({ D, net, P, st, city, solids, gy, snd, toast, PLAY, r
   };
 
   function step(dt) {
-    const c = A.car,
-      p = A.plan,
+    const p = A.plan,
       S = ST();
     T += dt;
     honk -= dt;

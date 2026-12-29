@@ -1,6 +1,6 @@
 // Four churches, each built from its own laser section and from photographs of its own details.
 // Plan numbers are metres in the town grid; heights are above the pavement.
-import { HI, MAT, Mesh, col, at as P, box, bar, column } from './arch.js';
+import { HI, MAT, Mesh, at as P, box, bar, column } from './arch.js';
 import { turn, pipe } from './props.js';
 import * as K from './gothic.js';
 const {
@@ -42,16 +42,9 @@ const {
   trims,
 } = K;
 const { stone, paint, copper, iron, stucco, slate, plain } = MAT,
-  { sin, cos, PI, abs, hypot, min, max } = Math,
+  { sin, cos, PI, abs, min, max } = Math,
   lp = (a, b, t) => a + (b - a) * t;
-const IRON = '#1a201f',
-  pent = (a, b, h0, h1, ap) => [
-    [a, h0],
-    [b, h0],
-    [b, h1],
-    [(a + b) / 2, ap],
-    [a, h1],
-  ];
+const IRON = '#1a201f';
 const lantern = (M, F, x, h) => {
   const p = P(F, x, h, 0.32);
   pipe(
@@ -674,7 +667,7 @@ export function cathedral(M) {
       plate(M, f, rect(0, f.L, 0, T), [], S.m, S.c);
       course(M, f, 0, f.L, T - 0.3, S);
     }
-    const Y = s * W * 0.9;
+
     for (const [c, e] of [
       [a, 1],
       [b, -1],
@@ -896,7 +889,6 @@ export function cathedral(M) {
       if (k && hi) spout(M, f, w, 0.2, T - 0.4, '#4a4f50');
     }
     const cy = (Y[0] + Y[1]) / 2,
-      m = (X[0] + X[1]) / 2,
       h = 17.2;
     roof(M, [Q(X[0], T, Y[0] + 0.1), Q(X[1], T, Y[0] + 0.1), Q(X[1] - 6, h, cy - 3), Q(X[0] + 4, h, cy - 3)], G.slates, sl);
     roof(M, [Q(X[0], T, Y[1]), Q(X[1], T, Y[1]), Q(X[1] - 6, h, cy + 3), Q(X[0] + 4, h, cy + 3)], G.slates, sl);
@@ -1749,7 +1741,6 @@ export function mickve(M) {
     WH = '#f1eee4',
     hi = M.hi,
     u = (x) => x - 68,
-    v = (y) => y + 18.8,
     cu = '#8cc7b4',
     wm = { ...S, t: WH };
   const spike = (x, z, w, h0, h1, h2) => {
@@ -1922,8 +1913,7 @@ export function mickve(M) {
   for (const [a, b] of C2) spike(a + (a < cx ? 0.12 : -0.12), -b - (b < 0 ? 0.12 : -0.12), 0.32, 15, 20.9, 22.7);
   // open belfry and copper dome
   {
-    const r = 1.95,
-      z = 0;
+    const r = 1.95;
     for (const f of ngon(cx, 0, r)) {
       const L = f.L,
         m = L / 2;
@@ -2124,8 +2114,7 @@ export function mickve(M) {
   for (const s of [-1, 1]) {
     const f = s < 0 ? seg(A, -Y, B, -Y) : seg(B, Y, A, Y),
       at = (x) => (s < 0 ? x - A : B - x),
-      q = [],
-      W2 = [];
+      q = [];
     for (const x of [u(61.2), u(63.6), u(66), u(77.6)]) {
       q.push(op({ x: at(x), w: 1.35, h0: 1.9, h1: 5.7, n: 2, s: 0.22, dep: 0.38, bars: 1, nosill: 0 }));
     }

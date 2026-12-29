@@ -158,95 +158,6 @@ class Geo {
   }
 }
 // 0 paint 1 glass 2 rubber/black 3 metal 4 headlamp 5 tail lamp 6 interior 7 plate 8 wood 9 hide
-export function trolleyGeo() {
-  const g = new Geo(),
-    L = 8.6,
-    W = 2.3,
-    h = L / 2;
-  g.box(-W / 2, W / 2, 0.45, 1.45, -h, h - 0.5, 0);
-  g.box(-W / 2 + 0.1, W / 2 - 0.1, 0.5, 1.2, h - 0.5, h + 0.2, 0);
-  g.box(-W / 2 - 0.06, W / 2 + 0.06, 2.85, 3, -h - 0.2, h - 0.2, 0);
-  g.box(-W * 0.3, W * 0.3, 3, 3.32, -h + 0.3, h - 0.9, 8);
-  g.box(-W * 0.29, W * 0.29, 3.06, 3.24, -h + 0.28, h - 0.88, 1);
-  g.box(-W * 0.34, W * 0.34, 3.32, 3.4, -h + 0.2, h - 0.8, 0);
-  for (const x of [-1, 1]) {
-    for (let i = 0; i <= 8; i++) {
-      const z = -h + 0.05 + (i * (L - 0.7)) / 8;
-      g.box(x > 0 ? W / 2 - 0.09 : -W / 2, x > 0 ? W / 2 : -W / 2 + 0.09, 1.45, 2.85, z, z + 0.09, 8);
-    }
-    g.box(x > 0 ? W / 2 : -W / 2 - 0.03, x > 0 ? W / 2 + 0.03 : -W / 2, 1.3, 1.47, -h, h - 0.5, 8);
-    g.box(x > 0 ? W / 2 : -W / 2 - 0.02, x > 0 ? W / 2 + 0.02 : -W / 2, 0.7, 0.78, -h, h - 0.5, 3);
-    g.box(Math.min(x * 0.85, x * 0.55), Math.max(x * 0.85, x * 0.55), 0.8, 1.02, h + 0.1, h + 0.24, 4);
-    g.box(Math.min(x * 1, x * 0.7), Math.max(x * 1, x * 0.7), 0.85, 1.05, -h - 0.04, -h + 0.05, 5);
-  }
-  for (let i = 0; i < 7; i++) {
-    const z = -h + 0.5 + i * 1.02;
-    g.box(-W / 2 + 0.15, W / 2 - 0.15, 0.95, 1.03, z, z + 0.42, 8);
-    g.box(-W / 2 + 0.15, W / 2 - 0.15, 1.03, 1.5, z, z + 0.05, 8);
-  }
-  g.quad(
-    [-W / 2 + 0.1, 1.45, h - 0.5],
-    [W / 2 - 0.1, 1.45, h - 0.5],
-    [W / 2 - 0.1, 2.85, h - 0.55],
-    [-W / 2 + 0.1, 2.85, h - 0.55],
-    1,
-  );
-  g.box(-W * 0.4, W * 0.4, 2.42, 2.78, h - 0.52, h - 0.44, 7);
-  for (const [i, w] of [-2.4, 2.7].entries())
-    for (const x of [-1, 1]) g.wheel(x * (W / 2 - 0.16), 0.45, w, 0.45, 0.28, i === 1, x);
-  return g.done();
-}
-export function carriageGeo() {
-  const g = new Geo(),
-    ell = (x, y, z, a, b, c, k, lean = 0) => {
-      const R = [];
-      for (let i = 0; i <= 8; i++) {
-        const t = (i / 8) * Math.PI,
-          q = [];
-        for (let j = 0; j <= 10; j++) {
-          const f = (j / 10) * 6.2832,
-            yy = Math.cos(f) * Math.sin(t) * b;
-          q.push([x + Math.sin(f) * Math.sin(t) * a, y + yy + -Math.cos(t) * c * lean, z - Math.cos(t) * c]);
-        }
-        R.push(q);
-      }
-      g.grid(R, () => k, true);
-    };
-  const hz = 2.7;
-  ell(0, 1.28, hz, 0.3, 0.33, 0.82, 9);
-  ell(0, 1.62, hz + 0.88, 0.14, 0.22, 0.5, 9, 0.95);
-  ell(0, 2.02, hz + 1.36, 0.11, 0.13, 0.34, 9, -0.55);
-  for (const x of [-0.06, 0.06]) g.box(x - 0.03, x + 0.03, 2.12, 2.3, hz + 1.12, hz + 1.17, 9);
-  ell(0, 1.75, hz + 0.72, 0.03, 0.3, 0.42, 2, 0.95);
-  ell(0, 1, hz - 0.92, 0.06, 0.42, 0.08, 2);
-  for (const [i, z] of [hz - 0.58, hz + 0.55].entries())
-    for (const x of [-0.17, 0.17]) {
-      g.wh = [1.1, z, 2 + (x > 0 ? 1 : 0) + i * 2, 2];
-      g.box(x - 0.07, x + 0.07, 0.55, 1.15, z - 0.09, z + 0.08, 9);
-      g.box(x - 0.045, x + 0.045, 0.08, 0.56, z - 0.05, z + 0.045, 9);
-      g.box(x - 0.065, x + 0.065, 0, 0.1, z - 0.05, z + 0.09, 2);
-      g.wh = [0, 0, 0, 0];
-    }
-  g.box(-0.75, 0.75, 0.72, 0.84, -1.6, 1.15, 0);
-  for (const x of [-1, 1]) {
-    g.box(x > 0 ? 0.7 : -0.76, x > 0 ? 0.76 : -0.7, 0.84, 1.26, -1.6, 0.75, 0);
-    g.box(x * 0.5 - 0.025, x * 0.5 + 0.025, 1.02, 1.08, 0.7, 3.5, 8);
-  }
-  for (const z of [-1.5, -0.35]) {
-    g.box(-0.68, 0.68, 0.84, 1.1, z, z + 0.45, 6);
-    g.box(-0.68, 0.68, 1.1, 1.55, z, z + 0.1, 6);
-  }
-  g.box(-0.62, 0.62, 1.05, 1.32, 0.55, 0.95, 6);
-  for (const x of [-0.7, 0.7]) for (const z of [-1.52, 0.6]) g.box(x - 0.03, x + 0.03, 1.2, 2.35, z - 0.03, z + 0.03, 3);
-  g.box(-0.85, 0.85, 2.35, 2.42, -1.75, 0.85, 0);
-  g.box(-0.86, 0.86, 2.2, 2.36, -1.77, -1.74, 6);
-  for (const [z, r] of [
-    [-1, 0.58],
-    [0.75, 0.46],
-  ])
-    for (const x of [-1, 1]) g.wheel(x * 0.86, r, z, r, 0.07, false, x);
-  return g.done();
-}
 export function carMaterial(plain, hi, glass) {
   return patch(
     new THREE.MeshStandardMaterial({
@@ -1003,7 +914,6 @@ export function crowd(n, NH = 14) {
       const e = U.uEye.value;
       if (CM) {
         const d = CM.data,
-          c = [],
           L = CM.L;
         if (!again) fr++;
         for (const r of L) for (const l of r) l.n = 0;

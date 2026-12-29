@@ -578,42 +578,54 @@ export function touchUI({ $, I, act, st, P, C, toast, AU, PL, PLAY, DR, home, st
   const ITEMS = () => {
     const car = !!P.car,
       s = st.mode === 'street';
+    // a symbol, a name, what it does, and whether it makes sense right now
     return [
-      ['Map', () => act('m'), st.mode !== 'drone'],
-      ['GPS', () => act('n'), s],
-      [AU()?.on ? 'Stop self-driving' : car ? 'Self-drive' : 'Call my car', () => act('z'), s],
-      ['Fly a plane', () => $('bFly').click(), st.mode !== 'plane'],
-      ['Drone', () => act('x'), s],
-      ['Sky view', () => $('bSky').click(), s],
-      [TEA()?.out ? 'Put the tea away' : 'Sweet tea', () => act('1'), s && !car],
-      ['Your face', () => face(), true],
-      ['City guide', () => act('b'), s],
-      ['Next station', () => act('r'), s],
-      ['Skip ahead', () => act('k'), s && car],
-      ['Take a photo', () => act('p'), s && !car],
-      ['Weather, time', () => $('bMenu').click(), s],
-      ['Sound', () => $('bSnd').click(), true],
-      ['Controls', () => controls(), true],
       [
-        'Full screen',
-        () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
-        !!document.fullscreenEnabled,
+        ['map', 'Map', () => act('m'), st.mode !== 'drone'],
+        ['gps', 'GPS', () => act('n'), s],
+        ['call', 'Call my car', () => act('z'), s && !car],
+        ['fast', 'Skip ahead', () => act('k'), s && car],
+        ['plane', 'Fly a plane', () => $('bFly').click(), st.mode !== 'plane'],
+        ['drone', 'Drone', () => act('x'), s],
+        ['sky', 'Sky view', () => $('bSky').click(), s],
       ],
-      ['Add to Home Screen', () => install(), home && !alone()],
-    ].filter((q) => q[2]);
+      [
+        [TEA()?.out ? 'away' : 'tea', TEA()?.out ? 'Put the tea away' : 'Sweet tea', () => act('1'), s && !car],
+        ['snap', 'Take a photo', () => act('p'), s && !car],
+        ['book', 'City guide', () => act('b'), s],
+        ['radio', 'Next station', () => act('r'), s],
+        ['face', 'Your face', () => face(), true],
+      ],
+      [
+        ['sun', 'Light and weather', () => $('bMenu').click(), s],
+        ['loud', 'Sound', () => $('bSnd').click(), true],
+        ['sliders', 'Controls', () => controls(), true],
+        [
+          'full',
+          'Full screen',
+          () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()),
+          !!document.fullscreenEnabled,
+        ],
+        ['add', 'Add to Home Screen', () => install(), home && !alone()],
+      ],
+    ].map((g) => g.filter((q) => q[3]));
   };
   const menu = () => {
     const L = ITEMS();
     sheet.className = '';
-    sheet.innerHTML = `<div class="g">${GRIP}${L.map((q, i) => `<button data-i="${i}">${q[0]}</button>`).join('')}</div>`;
+    sheet.innerHTML = `<div class="g">${GRIP}${L.map(
+      (g, i) =>
+        `<ul>${g.map((q, j) => `<li><button data-i="${i},${j}"><i>${icon(q[0])}</i>${q[1]}</button></li>`).join('')}</ul>`,
+    ).join('')}</div>`;
     sheet.hidden = false;
     root.querySelector('[data-m=menu]').setAttribute('aria-expanded', true);
     sheet.onclick = (e) => {
       const b = e.target.closest('[data-i]');
       if (!b) return e.target === sheet && close();
-      const f = L[b.dataset.i];
-      if (!/^(Controls|Add to)/.test(f[0])) close();
-      f[1]();
+      const [i, j] = b.dataset.i.split(','),
+        f = L[i][j];
+      if (!/^(Controls|Add to)/.test(f[1])) close();
+      f[2]();
     };
   };
   const row = (t, k, L) =>

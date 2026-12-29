@@ -333,7 +333,6 @@ function sash(M, F, o, yr, lite) {
           m,
           c,
         ),
-      z = [0, 0],
       big = yr >= 1905 || lite;
     q(
       [
@@ -921,13 +920,7 @@ function gable(M, r, y, h, rise, alongU, m, c, over = 0.3) {
     R = H + rise,
     o = over,
     e = (-o * rise) / ((alongU ? v1 - v0 : u1 - u0) / 2),
-    k = col(c),
-    uv = [
-      [0, 0],
-      [9, 0],
-      [9, 6],
-      [0, 6],
-    ];
+    k = col(c);
   if (alongU) {
     const vm = (v0 + v1) / 2;
     const L = u1 - u0,

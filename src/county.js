@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { LITE, lose } from './lean.js';
 import { patch, U, b64 } from './world.js';
 import { vin, roadMat } from './south.js';
-const { min, max, abs, floor, ceil, sin, cos, atan2, hypot, PI, sqrt, sign, round } = Math,
+const { min, max, abs, floor, ceil, sin, cos, hypot, PI, sign, round } = Math,
   clamp = (x, a, b) => min(b, max(a, x)),
   lp = (a, b, t) => a + (b - a) * t,
   h1 = (n) => {

@@ -1,7 +1,7 @@
 // Out in the county: Tybee's lighthouse and pier, Cockspur light, Fort Pulaski, the port cranes, water towers, and the airfield.
 import * as THREE from 'three';
 import { Shape } from './shape.js';
-const { sin, cos, PI, hypot, atan2, max, min, abs, round, floor, ceil } = Math;
+const { sin, cos, PI, hypot, atan2, max, min, abs, round, ceil } = Math;
 
 const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 8: 'abcdefg', 9: 'abcdfg' };
 export function sights(CO) {

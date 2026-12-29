@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { HI, MAT, col, at as P, box, bar } from './arch.js';
 import { turn, pipe } from './props.js';
-const { sin, cos, PI, min, max, abs, hypot, sqrt, acos, round, ceil, floor, pow } = Math,
+const { sin, cos, PI, min, max, abs, hypot, sqrt, acos, round, pow } = Math,
   lp = (a, b, t) => a + (b - a) * t,
   T2 = PI * 2;
 export const K = (c) => (typeof c === 'string' ? col(c) : c),
   G = { stained: 22, slates: 23, plates: 24, leaf: 18, lamp: 19, brass: 21 };
-const { stone, iron, paint, copper, stucco, plain } = MAT;
+const { stone, iron, paint, copper, plain } = MAT;
 export const F0 = { o: [0, 0, 0], a: [1, 0, 0], n: [0, 0, 1] };
 // wall frame between two plan points, outside on the right when walking from the first to the second (counter-clockwise plan)
 export const seg = (u0, v0, u1, v1, y = 0) => {
@@ -1122,7 +1122,7 @@ export function corbels(M, F, a, b, h, s, S, k = 0.42) {
     box(M, F, a, b, h - k * 0.6, h, 0, 0.08, stone, S.t);
     return;
   }
-  const q = w * 0.32;
+
   for (let i = 0; i < n; i++) {
     const x = a + w * (i + 0.5);
     plate(

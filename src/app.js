@@ -165,8 +165,7 @@ let SO,
   walk;
 const boxes = [],
   snd = sound(),
-  yearOf = (b) => b.j.hist?.y || b.j.parcel?.y || 0,
-  rest = [];
+  yearOf = (b) => b.j.hist?.y || b.j.parcel?.y || 0;
 rumble.speaker(snd.hum);
 const P = {
   x: 33.5,
@@ -664,6 +663,32 @@ function countyMap(bare) {
     x.stroke();
   }
   return bare ? CM0 : CM;
+}
+// the phone's south side map picture is half size, so its streets are drawn over it fresh
+let SR = null;
+function streetsNear(x) {
+  if (!SR) {
+    SR = new Map();
+    for (let i = 0; i < D.all.county; i++) {
+      const e = D.all.e[i];
+      if (!e.p.some((q) => q[1] < -700)) continue;
+      const seen = new Set(e.p.map((q) => floor(q[0] / 400) + ',' + floor(-q[1] / 400)));
+      for (const k of seen) SR.has(k) ? SR.get(k).push(e) : SR.set(k, [e]);
+    }
+  }
+  const L = new Set(),
+    i0 = floor(P.x / 400),
+    j0 = floor(P.z / 400);
+  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const e of SR.get(i0 + i + ',' + (j0 + j)) || []) L.add(e);
+  x.lineCap = x.lineJoin = 'round';
+  for (const pass of [0, 1])
+    for (const e of L) {
+      x.strokeStyle = pass ? (e.hc >= 12 ? MAP.fast : e.hc >= 6 ? MAP.main : MAP.road) : MAP.edge;
+      x.lineWidth = (e.w || 8) * 2 + (pass ? 0 : 6);
+      x.beginPath();
+      e.p.forEach((q, i) => x[i ? 'lineTo' : 'moveTo']((q[0] - P.x) * 2, (-q[1] - P.z) * 2));
+      x.stroke();
+    }
 }
 function roadsNear(x) {
   x.lineCap = x.lineJoin = 'round';
@@ -1485,11 +1510,17 @@ function storm() {
   wat.mesh.visible = !!k;
   minute();
 }
+// the pink part of a slider, up to where the thumb is
+function fill(r) {
+  r.style.setProperty('--v', (100 * (r.value - r.min)) / (r.max - r.min) + '%');
+}
+addEventListener('input', (e) => e.target.type === 'range' && fill(e.target), true);
 function minute() {
   const k = key(),
     m = st.min;
   wat.u.uF.value = max(0, min(29, m / 3 - 1));
   $('min').value = m;
+  fill($('min'));
   $('minO').textContent = st.storm ? Math.floor(m) + ' min' : '';
   const i = Math.round(wat.u.uF.value),
     s = S[k];
@@ -2119,8 +2150,7 @@ function leave() {
     toast('Slow down first');
     return;
   }
-  let s = 1,
-    p = doorOf(c, 1);
+  let p = doorOf(c, 1);
   if (solids.push(...p, 0.3)) {
     const q = doorOf(c, -1);
     if (!solids.push(...q, 0.3)) p = q;
@@ -2379,7 +2409,10 @@ $('bSky').onclick = (e) => {
   sky(st.mode !== 'sky');
   e.target.blur();
 };
-$('bMenu').onclick = () => sect('dock');
+$('bMenu').onclick = () => {
+  lab();
+  sect('dock');
+};
 $('bKeys').onclick = () => sect('dock', 'keys');
 for (const i of ['mxM', 'sndM'])
   $(i).onclick = (e) => {
@@ -2402,7 +2435,7 @@ $('mxP').onclick = $('mxN').onclick = (e) => {
 const mxR = () => {
   for (const r of document.querySelectorAll('#mix input')) {
     r.value = LEVEL[r.dataset.c];
-    r.style.setProperty('--v', r.value + '%');
+    fill(r);
     r.nextElementSibling.textContent = r.value;
   }
 };
@@ -2514,7 +2547,11 @@ const MN = [
     $('hourO').textContent = hh(st.hour);
     $('monthO').textContent = MN[st.month - 1];
     $('hour').value = st.hour;
+    $('month').value = st.month;
+    fill($('hour'));
+    fill($('month'));
   };
+fill($('year'));
 // the finish over the picture
 let LOOK = 1;
 try {
@@ -2605,7 +2642,6 @@ let bellH = -1,
   wName = '',
   wT = 0,
   lT = 0,
-  eT = 0,
   flash = 0,
   thT = 6,
   stepD = 0;
@@ -3050,6 +3086,7 @@ function hud(dt) {
     if (!fly && P.z > 500) {
       const e = D.J.ext;
       x.drawImage(MAPS[0], (e[0] - P.x) * 2, (-e[1] - P.z) * 2, e[2] * e[3] * 2, e[2] * e[4] * 2);
+      if (LITE && P.z > 900 && !(CO && CO.out(P.x, P.z))) streetsNear(x);
     }
     if (!fly && OM && P.z < 1400)
       x.drawImage(OM, 0, 0, OM.width, (OM.height * 3840) / 4560, -(P.x + 1700) * 2, -(3060 + P.z) * 2, 6000, 7680);
@@ -3455,8 +3492,7 @@ function advance(dt, now) {
     city.crowd.flush(1);
   }
   if (P.car && P.show) {
-    const c = P.car,
-      o = P.car;
+    const c = P.car;
     const A = city.crowd;
     A.set(
       city.PL,

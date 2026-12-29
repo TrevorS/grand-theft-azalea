@@ -2,7 +2,7 @@
 // laid into a grid of 75 cm cells and the shallow water equations are solved over it on the graphics card, every step.
 // The river, the surge and the rain feed it. Cars shove it aside. What you see and what holds your car back is the answer.
 import * as THREE from 'three';
-const { floor, round, max, min, abs, hypot, sin, cos, exp } = Math,
+const { floor, round, max, min, abs, hypot } = Math,
   u = (v) => ({ value: v });
 export const N = 512,
   DX = 0.75,
@@ -265,7 +265,6 @@ export function flow({ R, near, scene, patch, U, solids }) {
     clear = 1,
     on = 0,
     idle = 0,
-    lastO = [0, 0],
     lvl = -12;
   // what other parts of the game may ask for
   const FL = {

@@ -1,7 +1,7 @@
 // Places rebuilt one at a time from how they look on the street: shops, houses, the marina at Isle of Hope, sound walls.
 import { M } from './kinds.js';
 import * as THREE from 'three';
-const { min, max, abs, floor, ceil, round, hypot, PI, sin, cos, sqrt, atan2 } = Math,
+const { min, max, abs, ceil, hypot, PI, sin, cos, sqrt, atan2 } = Math,
   lp = (a, b, t) => a + (b - a) * t,
   lin = (h) => {
     const c = new THREE.Color(h);

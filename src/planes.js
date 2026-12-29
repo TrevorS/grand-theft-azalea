@@ -10,9 +10,8 @@ import { Flight } from './flight.js';
 import { hangar, build } from './hangar.js';
 import { puffs, trail, propDisc, fan, shimmer } from './plumes.js';
 import { planeSound } from './planesnd.js';
-const { sin, cos, PI, hypot, atan2, max, min, abs, round, exp, sign, sqrt, asin } = Math,
+const { sin, cos, PI, hypot, atan2, max, min, abs, round, exp, asin } = Math,
   clamp = (x, a, b) => min(b, max(a, x)),
-  wrap = (a) => atan2(sin(a), cos(a)),
   V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 // forward is +z, up is +y, the left wing is +x
@@ -521,7 +520,6 @@ export function planes({ scene, cam, CO, gy, solids, P, C, st, snd, toast, input
     const N = M.N,
       f = o.f,
       jet = o.k === 'jet',
-      K = o.K,
       d1 = -f.de,
       gs = f.speed;
     o.roll = (o.roll || 0) + gs * dt * (f.gnd ? 1 : 0.4) * (jet ? 4.4 : 5.6);
@@ -1064,8 +1062,7 @@ export function planes({ scene, cam, CO, gy, solids, P, C, st, snd, toast, input
   }
   // ---- somebody has to put the flaps and wheels away
   function crew(o, I) {
-    const f = o.f,
-      K = f.K;
+    const f = o.f;
     if (!A.easy || !o.auto || f.dead) return;
     const v = f.V,
       up = f.alt,

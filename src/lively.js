@@ -5,7 +5,7 @@ import { U } from './world.js';
 import { CL } from './actors.js';
 import { turnQ } from './wreck.js';
 import * as SAY from './talk.js';
-const { sin, cos, atan2, min, max, abs, hypot, random, floor, PI, sign } = Math,
+const { sin, cos, atan2, min, max, abs, hypot, random, floor, PI } = Math,
   clamp = (x, a, b) => min(b, max(a, x)),
   wrap = (a) => atan2(sin(a), cos(a)),
   pick = (a) => a[(random() * a.length) | 0];
@@ -699,8 +699,7 @@ export function lively({ D, net, city, LF, gy, P, st, snd, cam, solids, SO, scen
   const SK = ['#7c4c30', '#f0cdb0', '#55341f', '#e2b18c', '#a56c47', '#3f2618', '#c98f68'],
     TP = ['#6b8fb0', '#e9e4d8', '#b5483b', '#d8a441', '#4c7a5d', '#8d6b9c', '#26282c', '#d98f6a'],
     who1 = (o = {}) => ({ skin: pick(SK), top: pick(TP), dress: 0, ...o }),
-    yards = [],
-    bins = [];
+    yards = [];
   const KINDS = {
     // [hours, weight, needs a house close by]
     mow: { h: [8, 19.5], w: 1.3, r: 4.5 },

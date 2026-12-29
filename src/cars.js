@@ -6,8 +6,7 @@ const { sin, cos, PI, min, max, abs, sqrt, pow, sign, hypot } = Math,
     const t = cl((x - a) / (b - a));
     return t * t * (3 - 2 * t);
   },
-  lp = (a, b, t) => a + (b - a) * t,
-  se = (s, p) => (s >= 1 ? 1 : pow(max(0, 1 - pow(1 - max(0, s), p)), 1 / p));
+  lp = (a, b, t) => a + (b - a) * t;
 export class G {
   constructor() {
     this.p = [];
@@ -673,8 +672,7 @@ export function hiCar(s, lod = 0) {
     () => 0,
   );
   // hood and deck: from the top edge in to the middle, rolled over at the edge
-  const nose = (z) => -0.05 * pow(cl(1 - (zN - lean(NOSE, 2) * -1 - z) / 0.16), 2),
-    crown = (z) => (z > 0 ? 0.045 : 0.03) * sm(0, 0.35, z > 0 ? zN - 0.1 - z : z - zT - 0.02),
+  const crown = (z) => (z > 0 ? 0.045 : 0.03) * sm(0, 0.35, z > 0 ? zN - 0.1 - z : z - zT - 0.02),
     deckY = (z, v, x0) => {
       const q = min(1, ((1 - v) * x0) / 0.07);
       return (
@@ -691,8 +689,7 @@ export function hiCar(s, lod = 0) {
         E.map((e, i) =>
           VS.map((v) => {
             const c = L[i],
-              zn = c.z ?? (c.f != null ? z0 + dF * pow(max(0, cos(c.f)), 2 / s.nF) : z1 - dR * pow(max(0, cos(c.b)), 2 / s.nR)),
-              pull = c.f != null ? 1 : 0;
+              zn = c.z ?? (c.f != null ? z0 + dF * pow(max(0, cos(c.f)), 2 / s.nF) : z1 - dR * pow(max(0, cos(c.b)), 2 / s.nR));
             return [e[0] * v, v === 1 ? e[1] : deckY(zn, v, max(0.01, e[0])), e[2]];
           }),
         ),
@@ -702,7 +699,6 @@ export function hiCar(s, lod = 0) {
     };
   const bowF = 0.17,
     zw = (x) => s.ws - bowF * pow(abs(x) / (W * 0.46), 2.2),
-    cowlK = (i, j) => 0,
     hoodCols = [...cols.filter((c) => c.f != null || c.z > s.ws - 0.03)];
   {
     const last = s.ws - 0.2,
@@ -797,9 +793,7 @@ export function hiCar(s, lod = 0) {
     PI / 2 - 0.14,
   ]).reverse())
     cc.push({ b: t });
-  const LV = lod ? [0, 0.08, 0.9, 1] : [0, 0.035, 0.09, 0.18, 0.28, 0.4, 0.52, 0.64, 0.76, 0.86, 0.925, 0.965, 1],
-    cE = (c) => (c.f != null ? c.f : c.b != null ? 100 + (PI - c.b) : 10 + c.s),
-    inS = (q, a, b) => q > a && q < b;
+  const LV = lod ? [0, 0.08, 0.9, 1] : [0, 0.035, 0.09, 0.18, 0.28, 0.4, 0.52, 0.64, 0.76, 0.86, 0.925, 0.965, 1];
   const cabK = (i, j) => {
     const l = (LV[i] + LV[i + 1]) / 2,
       a = cc[j],
@@ -848,8 +842,7 @@ export function hiCar(s, lod = 0) {
     else both(cR, cabK, o);
   }
   if (!s.open) {
-    const VR = lod ? [1, 0.8, 0] : [1, 0.985, 0.96, 0.92, 0.85, 0.75, 0.6, 0.4, 0.2, 0],
-      pano = s.st === 1 && !s.box;
+    const VR = lod ? [1, 0.8, 0] : [1, 0.985, 0.96, 0.92, 0.85, 0.75, 0.6, 0.4, 0.2, 0];
     const R = cc.map((c) => {
       const e = ring(c, 1);
       return VR.map((v) => [e[0] * v, e[1] + 0.05 * (1 - v * v) * 1 + 0.018 * sm(0, 0.06, (1 - v) * max(0.3, e[0])), e[2]]);
@@ -858,7 +851,6 @@ export function hiCar(s, lod = 0) {
       const e = R[j][0],
         c = cc[j];
       if (c.f != null || c.b != null) {
-        const q = c.f != null ? c.f : c.b;
         for (let v = 1; v < VR.length; v++) {
           const x = R[j][v][0];
           R[j][v][1] =
@@ -982,7 +974,6 @@ export function hiCar(s, lod = 0) {
             const u = j / nx,
               t = lp(t0, t1, u),
               y = lp(Y0(u), Y1(u), i / ny),
-              S = t < 0 ? -1 : 1,
               q = (a, b) => {
                 const p = skin(F, abs(a), b),
                   m = a < 0 ? -1 : 1;
@@ -1031,8 +1022,7 @@ export function hiCar(s, lod = 0) {
       patch(F, t0, t1, y0, y1, k, 0.0075 + inn, o.nx || 16, 4, o.sg);
     };
   const face = s.bed ? 'truck' : s.box ? 'van' : s.clad ? 'suv' : s.open ? 'sport' : s.st === 0 ? 'sedan' : 'hatch',
-    T9 = PI / 2,
-    lw = lift;
+    T9 = PI / 2;
   if (face === 'sedan') {
     box(
       1,
@@ -1175,7 +1165,7 @@ export function hiCar(s, lod = 0) {
     );
     if (s.st !== 1 || s.clad || s.open) box(0, -0.56, 0.56, tl[1] - 0.042, tl[1] - 0.022, 5, 0.006);
   }
-  const by = s.bed ? 0.52 : 0.3 + lift;
+
   if (s.bed) patch(0, -1.3, 1.3, 0.5, 0.66, 3, (u, v) => 0.03 + 0.05 * sin(v * PI), 26, 4);
   else {
     patch(0, -1.05, 1.05, yb(zT) - 0.0, yb(zT) + 0.12, 2, 0.008, 22, 3);

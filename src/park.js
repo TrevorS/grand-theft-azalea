@@ -1,17 +1,16 @@
 // Forsyth Park's garden, playgrounds, bandshell, courts and splash pad, and the furniture of the squares.
 // Places and sizes come from OpenStreetMap and the 2019 laser survey. Where neither shows an item, it is set by its written description.
 import * as THREE from 'three';
-import { MAT, Mesh, HI, col, frame, box, bar, column, railing, lathe } from './arch.js';
+import { MAT, Mesh, HI, col, frame, box, bar, railing } from './arch.js';
 import { sheet, turn, pipe } from './props.js';
-import { put, square, basin } from './statuary.js';
-import { U, patch, NOISE, archMesh, inst, spray } from './world.js';
-import { RTU, LIBA } from './rt.js';
-const { sin, cos, PI, min, max, abs, hypot, atan2, sqrt } = Math,
+import { put, square } from './statuary.js';
+import { patch, NOISE, archMesh, inst } from './world.js';
+import { LIBA } from './rt.js';
+const { sin, cos, PI, min, max, abs, hypot, atan2 } = Math,
   T2 = PI * 2,
-  { stone, paint, iron, wood, brick, stucco, copper, plain, slate, glass } = MAT,
+  { stone, paint, iron, wood, brick, stucco, copper, plain, glass } = MAT,
   LAT = 20,
   LAMP = 19,
-  LEAF = 18,
   lerp = (a, b, t) => a + (b - a) * t;
 const F0 = frame(0, 0, 0, 'S'),
   mk = (f) => {
@@ -103,26 +102,6 @@ const line = (x, w, c, ...P) => {
     x.arc(a, b, r, 0, 7);
     x.fill();
   };
-const mesh = (M, F, p0, p1, h, y = 0) => {
-  const w = hypot(p1[0] - p0[0], p1[1] - p0[1]),
-    n = Math.ceil(w / 3);
-  M.poly(
-    [
-      [p0[0], y, p0[1]],
-      [p1[0], y, p1[1]],
-      [p1[0], y + h, p1[1]],
-      [p0[0], y + h, p0[1]],
-    ],
-    [
-      [0, 0],
-      [w, 0],
-      [w, h],
-      [0, h],
-    ],
-    MAT.rail,
-    col(F),
-  );
-};
 
 // lamp posts down both sides of the main walk and around the fountain, stepped clear of the oaks
 export const WALK_LAMPS = [

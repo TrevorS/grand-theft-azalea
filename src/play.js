@@ -2,10 +2,9 @@
 import { MAP, INK, AZALEA, PEACH, HAINT, PETAL } from './look.js';
 import * as THREE from 'three';
 import { router, finder, dist as miles } from './gps.js';
-const { sin, cos, PI, min, max, abs, hypot, atan2, floor, random, round } = Math,
+const { sin, cos, PI, min, max, abs, hypot, atan2, floor } = Math,
   $ = (i) => document.getElementById(i),
   esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
-  wrap = (a) => atan2(sin(a), cos(a)),
   clamp = (x, a, b) => max(a, min(b, x));
 
 export function play({
@@ -99,13 +98,7 @@ export function play({
     }
     hudTask();
   }
-  const curb = (u, v) => {
-    const n = D.nearest(u, v, 400);
-    if (!n) return [u, v];
-    const o = n.e.o ? 0 : 1.8,
-      q = D.along(n.e, clamp(n.s, 8, max(8, n.e.len - 8)), o);
-    return [q[0], q[1]];
-  };
+
   // ---- the task strip, top left
   function hudTask() {
     const el = $('task'),
@@ -783,7 +776,6 @@ export function play({
       if (v > 2) phone()?.bump(min(2, v * 0.14));
     },
     path: () => S.path,
-    route,
     step(dt, night) {
       t += dt;
       mm.uniforms.t.value = t;

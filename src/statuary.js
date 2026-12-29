@@ -5,7 +5,7 @@ import { mould } from './facade.js';
 const { sin, cos, PI, min, max, abs, hypot, atan2, pow } = Math,
   lp = (a, b, t) => a + (b - a) * t,
   T2 = PI * 2,
-  { stone, paint, copper, iron } = MAT,
+  { stone, paint, copper } = MAT,
   W = '#dcddd6';
 const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 export function unpack(j) {

@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import { MAT, Mesh, col, frame, box, bar } from './arch.js';
 import { sheet, turn, pipe } from './props.js';
-import { inst, U, archMesh } from './world.js';
+import { inst } from './world.js';
 import { CL } from './actors.js';
 import { market } from './park.js';
 const { sin, cos, PI, min, max, abs, hypot, atan2, floor } = Math,
   T2 = PI * 2,
   F0 = frame(0, 0, 0, 'S'),
-  { paint, wood, iron, copper, plain, stone } = MAT,
+  { paint, wood, iron, copper, plain } = MAT,
   mk = (f) => {
     const M = new Mesh();
     M.id = 2045;
@@ -1656,7 +1656,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
       held: i ? null : ['lantern'],
     })),
   });
-  const sl = [28, -371];
+
   add({
     id: 'salsa',
     name: 'Salsa by the café',
@@ -1705,11 +1705,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
       }),
     });
   // which music, where: quiet scenes stay silent
-  const inst0 = (k) => {
-      const o = inst(mk(SET[k]), [[0, -50, 0, 0]]);
-      return o;
-    },
-    props = {},
+  const props = {},
     byKind = {};
   for (const s of S) for (const [k, p, r] of s.set || []) (byKind[k] = byKind[k] || []).push([s, p, r]);
   for (const k in byKind) {
@@ -1807,8 +1803,7 @@ export function life({ D, gy, scene, city, base, n, U: UU, stage }) {
     straight = (k, i, a, yaw, y = 0) => {
       held[k].setMatrixAt(i, M4.compose(v0.set(a[0], a[1] + y, a[2]), q0.setFromAxisAngle(up, yaw), one));
     };
-  let t = 0,
-    greenK = 0;
+  let t = 0;
   const cal = { hour: 0, month: 0, day: 0 };
   const api = {
     S,

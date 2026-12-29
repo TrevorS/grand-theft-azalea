@@ -2,7 +2,7 @@
 import { HUES } from './music.js';
 import { rumble } from './feel.js';
 import { SPOTS } from './trips.js';
-const { min, max, hypot, round, floor, random, abs, PI, atan2, sin, cos } = Math,
+const { min, max, hypot, round, floor, random, abs } = Math,
   esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
   usd = (n) => '$' + Number(n).toFixed(2),
   pick = (a) => a[(random() * a.length) | 0];
@@ -14,19 +14,19 @@ const APPS = [
     'ride',
     'Goober',
     '#ffcb3d,#ffb02e',
-    '<path d="M17 9c-6 0-9 5-8 10 .6 3 2 4 2 6s-3 5-1 10c2 4.500 8 6 13 3 4-2.400 5-6 5-9 0-2-1-4 0-7 1-3 1.500-7-2-10-2.500-2-6-3-9-3Z" fill="#e9b765"/><path d="M13 17l4 3m4-6-2 5m-6 12 5-2m5 6-2-5m5-13-4 2" stroke="#b07f34" stroke-width="2" stroke-linecap="round"/><path d="M33 20l8 5-8 5Z" fill="#fff"/>',
+    '<path d="M14 15c6-1 7 2.5 10.5 2.5S30 13 36 14.5c7 1.7 9 9 5.5 13.5-3.5 4.5-9 4-12 2.5-3-1.5-5-1.2-8 .3C16 33.5 8 32.5 6 26 4.2 20 8 16 14 15Z" fill="#e0a552"/><path d="M12 19.5l5 5m-7 0l5 4m2-10l4 5m9-5l5 5m-7 0l4 4m2-10l4 5" stroke="#a8702b" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="34" r="5" fill="#2b1330"/><circle cx="33" cy="34" r="5" fill="#2b1330"/><circle cx="15" cy="34" r="1.8" fill="#fff"/><circle cx="33" cy="34" r="1.8" fill="#fff"/>',
   ],
   [
     'stay',
     'Y’allBnB',
     '#bfe6e0,#7cc6bf',
-    '<path d="M8 25 24 11l16 14" fill="none" stroke="#0f3b3e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 25v13h24V25" fill="#fff"/><path d="M24 35c-7-5-6-10-2.500-10 1.500 0 2.500 1.500 2.500 1.500S25 25 26.500 25C30 25 31 30 24 35Z" fill="#d8434f"/>',
+    '<path d="M8 25 24 11l16 14" fill="none" stroke="#0f3b3e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 25v13h24V25" fill="#fff"/><path d="M24 35c-7-5-6-10-2.5-10 1.5 0 2.5 1.5 2.5 1.5S25 25 26.5 25C30 25 31 30 24 35Z" fill="#d8434f"/>',
   ],
   [
     'crab',
     'Clawd',
     '#f0e6d6,#e6cdb0',
-    '<ellipse cx="24" cy="28" rx="11" ry="8" fill="#2f6f9f"/><path d="M14 24c-6-1-8-6-6-11 2 3 4 3 6 1-1 4 0 6 3 8m17 2c6-1 8-6 6-11-2 3-4 3-6 1 1 4 0 6-3 8" fill="#2f6f9f"/><path d="M13 32l-5 3m6 1-4 5m25-9 5 3m-6 1 4 5" stroke="#2f6f9f" stroke-width="2.600" stroke-linecap="round"/><circle cx="20" cy="25" r="2" fill="#fff"/><circle cx="28" cy="25" r="2" fill="#fff"/><path d="M20 31q4 3 8 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>',
+    '<ellipse cx="24" cy="28" rx="11" ry="8" fill="#2f6f9f"/><path d="M14 24c-6-1-8-6-6-11 2 3 4 3 6 1-1 4 0 6 3 8m17 2c6-1 8-6 6-11-2 3-4 3-6 1 1 4 0 6-3 8" fill="#2f6f9f"/><path d="M13 32l-5 3m6 1-4 5m25-9 5 3m-6 1 4 5" stroke="#2f6f9f" stroke-width="2.6" stroke-linecap="round"/><circle cx="20" cy="25" r="2" fill="#fff"/><circle cx="28" cy="25" r="2" fill="#fff"/><path d="M20 31q4 3 8 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>',
   ],
   [
     'fly',
@@ -38,25 +38,25 @@ const APPS = [
     'maps',
     'Maps',
     '#f3efe4,#d9e6cf',
-    '<path d="M6 34 42 12" stroke="#f1b73f" stroke-width="7"/><path d="M14 6v36" stroke="#fff" stroke-width="6"/><path d="M30 14c-5 0-8 3.600-8 8 0 6 8 14 8 14s8-8 8-14c0-4.400-3-8-8-8Z" fill="#d11e78"/><circle cx="30" cy="22" r="3" fill="#fff"/>',
+    '<path d="M6 34 42 12" stroke="#f1b73f" stroke-width="7"/><path d="M14 6v36" stroke="#fff" stroke-width="6"/><path d="M30 14c-5 0-8 3.6-8 8 0 6 8 14 8 14s8-8 8-14c0-4.4-3-8-8-8Z" fill="#d11e78"/><circle cx="30" cy="22" r="3" fill="#fff"/>',
   ],
   [
     'msg',
     'Messages',
     '#3f9b57,#77c97a',
-    '<path d="M24 9c-9.500 0-17 6-17 13.500 0 4.500 2.700 8.400 7 10.900L12 40l8-4.300c1.300.2 2.600.3 4 .3 9.500 0 17-6 17-13.500S33.500 9 24 9Z" fill="#fff"/>',
+    '<path d="M24 9c-9.5 0-17 6-17 13.5 0 4.5 2.7 8.4 7 10.9L12 40l8-4.3c1.3.2 2.6.3 4 .3 9.5 0 17-6 17-13.5S33.5 9 24 9Z" fill="#fff"/>',
   ],
   [
     'music',
     'Radio',
     '#26203b,#7a3b8f',
-    '<path d="M18 33V13l18-4v20" fill="none" stroke="#fff" stroke-width="3.600"/><ellipse cx="14" cy="34" rx="5" ry="4" fill="#ff8fc7"/><ellipse cx="32" cy="30" rx="5" ry="4" fill="#ff8fc7"/>',
+    '<path d="M18 33V13l18-4v20" fill="none" stroke="#fff" stroke-width="3.6"/><ellipse cx="14" cy="34" rx="5" ry="4" fill="#ff8fc7"/><ellipse cx="32" cy="30" rx="5" ry="4" fill="#ff8fc7"/>',
   ],
   [
     'cam',
     'Camera',
     '#8d8f93,#c9cbce',
-    '<path d="M8 16h8l3-5h10l3 5h8v22H8Z" fill="#2a2b2f"/><circle cx="24" cy="26" r="7.500" fill="#7ab8d8"/><circle cx="24" cy="26" r="3.500" fill="#1d3a4c"/>',
+    '<path d="M8 16h8l3-5h10l3 5h8v22H8Z" fill="#2a2b2f"/><circle cx="24" cy="26" r="7.5" fill="#7ab8d8"/><circle cx="24" cy="26" r="3.5" fill="#1d3a4c"/>',
   ],
   [
     'pics',
@@ -68,31 +68,31 @@ const APPS = [
     'zod',
     'Stargrits',
     '#4a2378,#c2549a',
-    '<path d="M31 32a13 13 0 1 1-5-22 11 11 0 0 0 5 22Z" fill="#ffe9b8"/><path d="M34 12l1.800 5.200L41 19l-5.200 1.800L34 26l-1.800-5.200L27 19l5.200-1.800Z" fill="#fff"/><circle cx="38" cy="33" r="1.800" fill="#ffc9e4"/><circle cx="30" cy="38" r="1.300" fill="#fff"/>',
+    '<path d="M31 32a13 13 0 1 1-5-22 11 11 0 0 0 5 22Z" fill="#ffe9b8"/><path d="M34 12l1.8 5.2L41 19l-5.2 1.8L34 26l-1.8-5.2L27 19l5.2-1.8Z" fill="#fff"/><circle cx="38" cy="33" r="1.8" fill="#ffc9e4"/><circle cx="30" cy="38" r="1.3" fill="#fff"/>',
   ],
   [
     'sky',
     'Night Sky',
     '#0c1230,#27346e',
-    '<circle cx="18" cy="28" r="7" fill="#e9c98f"/><ellipse cx="18" cy="28" rx="13" ry="3.600" fill="none" stroke="#f4e2bd" stroke-width="2" transform="rotate(-18 18 28)"/><path d="M35 9l1.600 4.400L41 15l-4.400 1.600L35 21l-1.600-4.400L29 15l4.400-1.600Z" fill="#fff"/><circle cx="37" cy="32" r="1.500" fill="#fff"/><circle cx="12" cy="12" r="1.500" fill="#fff"/>',
+    '<circle cx="18" cy="28" r="7" fill="#e9c98f"/><ellipse cx="18" cy="28" rx="13" ry="3.6" fill="none" stroke="#f4e2bd" stroke-width="2" transform="rotate(-18 18 28)"/><path d="M35 9l1.6 4.4L41 15l-4.4 1.6L35 21l-1.6-4.4L29 15l4.4-1.6Z" fill="#fff"/><circle cx="37" cy="32" r="1.5" fill="#fff"/><circle cx="12" cy="12" r="1.5" fill="#fff"/>',
   ],
   [
     'wx',
     'Weather',
     '#3b82c4,#8fd0ef',
-    '<circle cx="19" cy="19" r="8" fill="#ffd34d"/><path d="M17 36a7 7 0 0 1 1-14 9 9 0 0 1 17 3 5.600 5.600 0 0 1 0 11Z" fill="#fff"/>',
+    '<circle cx="19" cy="19" r="8" fill="#ffd34d"/><path d="M17 36a7 7 0 0 1 1-14 9 9 0 0 1 17 3 5.6 5.6 0 0 1 0 11Z" fill="#fff"/>',
   ],
   [
     'cash',
     'Wallet',
     '#1d1f22,#3c4147',
-    '<rect x="8" y="12" width="32" height="24" rx="4" fill="#69b36f"/><rect x="8" y="18" width="32" height="18" rx="3" fill="#e2a33c"/><rect x="8" y="24" width="32" height="12" rx="3" fill="#d8434f"/><circle cx="33" cy="30" r="2.500" fill="#fff"/>',
+    '<rect x="8" y="12" width="32" height="24" rx="4" fill="#69b36f"/><rect x="8" y="18" width="32" height="18" rx="3" fill="#e2a33c"/><rect x="8" y="24" width="32" height="12" rx="3" fill="#d8434f"/><circle cx="33" cy="30" r="2.5" fill="#fff"/>',
   ],
   [
     'set',
     'Settings',
     '#5a5f66,#9aa0a8',
-    '<path d="M24 16a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 7v6m0 22v6M7 24h6m22 0h6M12 12l4 4m16 16 4 4m0-24-4 4M16 32l-4 4" stroke="#fff" stroke-width="4.500" stroke-linecap="round"/>',
+    '<path d="M24 16a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 7v6m0 22v6M7 24h6m22 0h6M12 12l4 4m16 16 4 4m0-24-4 4M16 32l-4 4" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>',
   ],
 ];
 // ---------------------------------------------------------------- Stargrits: astrology from the game's own planets
@@ -306,7 +306,7 @@ export const STAYS = [
   ['Layover Lodge', -11951, 2580, 'By the airport', 'A bed near the airport. Coffee’s on at four.', 88, 1, '#8a96a3'],
 ];
 export function phone(X) {
-  const { $, P, st, D, snd, toast, hh, TR, V } = X,
+  const { $, P, st, snd, toast, hh, TR, V } = X,
     S = {
       on: false,
       app: null,

@@ -1,12 +1,12 @@
 // The buildings you are standing next to: mouldings swept from real profiles, sashes with panes and putty lines,
 // panelled doors, scroll brackets, turned columns, cast-iron rails. Fills the hooks that arch.js leaves open.
-import { HI, MAT, Mesh, col, at as P, box, bar, headY, headRise } from './arch.js';
-const { sin, cos, PI, min, max, abs, hypot, sqrt, pow, round, ceil, atan2 } = Math,
+import { HI, MAT, col, at as P, box, bar, headY, headRise } from './arch.js';
+const { sin, cos, PI, min, max, abs, hypot, pow, round, ceil } = Math,
   lp = (a, b, t) => a + (b - a) * t,
   T2 = PI * 2,
   K = (c) => (typeof c === 'string' ? col(c) : c);
 export const X = { filigree: 17, leaf: 18, lamp: 19, lattice: 20, brass: 21 };
-const { plain, glass, stone, iron, slate, paint, copper, win, wood, brick, stucco } = MAT,
+const { plain, stone, iron, slate, paint, win, wood, brick } = MAT,
   TRIM = '#efe9dc',
   IRON = '#1a201f',
   BR = X.brass;
@@ -478,11 +478,7 @@ HI.sash = (M, F, o, yr, lite, r) => {
         [(x0 - a0) / w, (y1 - h0) / H],
       ]),
     B = (x0, x1, y0, y1, d0, d1) => box(M, F, x0, x1, y0, y1, d0, d1, paint, c);
-  const cf = (y, f) =>
-      cv
-        ? curve(o.t, a0, a1, h1, 16).reduce((s, p) => (p[1] - f >= y ? [min(s[0], p[0]), max(s[1], p[0])] : s), [9e9, -9e9])
-        : [a0, a1],
-    topAt = (x) => (cv ? h1 - headRise(o.t, w) + headY(o.t, w, min(1, max(-1, (x - (a0 + a1) / 2) / (w / 2)))) : h1);
+  const topAt = (x) => (cv ? h1 - headRise(o.t, w) + headY(o.t, w, min(1, max(-1, (x - (a0 + a1) / 2) / (w / 2)))) : h1);
   if (o.shop) {
     pane(a0, a1, h0, h1, D);
     const k = K('#26302d'),
@@ -782,8 +778,7 @@ HI.dress = (M, F, o, k) => {
     const ky = k.hd === 'goth' ? h1 : h1 - 0.01,
       kw = 0.075;
     if (k.hd !== 'goth') {
-      const q = hood ? 0.3 : 0.13,
-        t = hood ? 0.36 : 0.2,
+      const t = hood ? 0.36 : 0.2,
         V = [
           [cx - kw, ky - 0.02],
           [cx + kw, ky - 0.02],
@@ -907,7 +902,6 @@ HI.door = (M, F, o, q) => {
     c = K(DC[q.i % DC.length]),
     t = K(TRIM),
     rc = K(q.rc),
-    rm = q.m,
     s = D + 0.05,
     g = [0.97, 0, (h1 - h0) / 8],
     cv = o.t && headRise(o.t, 1) > 0,
@@ -1681,8 +1675,7 @@ HI.vporch = (M, F, L, b, bh, fh, dr, W0) => {
     hue = K(['#f1ece0', '#f1ece0', '#dfe3d6', '#e9d9c4'][(b.i || 0) % 4]);
   for (let f = 0; f < b.vp; f++) {
     const s = bh + f * fh,
-      t = s + fh * 0.86,
-      last = f === b.vp - 1;
+      t = s + fh * 0.86;
     box(M, F, a0, a1, s - 0.16, s - 0.035, 0, D - 0.02, paint, T);
     mould(
       M,

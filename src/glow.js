@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { RTU } from './rt.js';
 import { N, DX } from './flow.js';
-const { floor, min, max, hypot, sin, cos, round } = Math,
+const { sin, cos, round } = Math,
   u = (v) => ({ value: v });
 export const M = 256,
   SPAN = M * DX;

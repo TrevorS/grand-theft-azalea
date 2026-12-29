@@ -3,7 +3,7 @@
 // the graphics card, so a tree of ten thousand leaves falls as cheaply as a signpost.
 import { feel } from './feel.js';
 import * as THREE from 'three';
-const { sin, cos, atan2, min, max, abs, hypot, random, PI, floor, exp, sqrt, asin } = Math,
+const { sin, cos, atan2, min, max, abs, hypot, random, PI, floor, exp, asin } = Math,
   clamp = (x, a, b) => min(b, max(a, x)),
   V4 = () => new THREE.Vector4(1e6, 1e6, 0, 0),
   MX = 16;
@@ -322,8 +322,7 @@ export function breakable({ scene, T, D, SO, gy, solids, P, C, city, cam, snd, F
   };
   let next = 3,
     roof = 0,
-    flt = 0,
-    calm = 0;
+    flt = 0;
   const afloat = new Set();
   const api = {
     L,

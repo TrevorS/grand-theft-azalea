@@ -53,7 +53,7 @@ uniform sampler2D tLamp,tGround;uniform float uNight,uWet;
 #endif
 vec3 rtGround(vec3 p){vec3 a=vec3(.12,.14,.07);
 #ifdef RT_LAMP
-vec3 s=textureLod(tGround,rtUv(p.xz),1.).bgr;a=mix(a,vec3(.36,.34,.31),step(.5,s.r));a=mix(a,vec3(.25,.12,.085),step(.5,s.g));a=mix(a,vec3(.1),step(.5,s.b));
+vec3 s=textureLod(tGround,rtUv(p.xz),1.).bgr;a=mix(a,vec3(.29,.27,.24),step(.5,s.r));a=mix(a,vec3(.25,.12,.085),step(.5,s.g));a=mix(a,vec3(.1),step(.5,s.b));
 #endif
 vec3 e=uSunI*.3183*max(uSunD.y,0.)*rtSun(p)+gi(p,vec3(0.,1.,0.));
 #ifdef RT_LAMP

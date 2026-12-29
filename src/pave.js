@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { patch } from './world.js';
 import { vin } from './south.js';
-const { min, max, abs, floor, ceil, hypot, round, sin, cos, atan2, PI } = Math,
+const { min, max, abs, floor, ceil, hypot, round, sin, cos, atan2 } = Math,
   clamp = (x, a, b) => min(b, max(a, x)),
   lp = (a, b, t) => a + (b - a) * t;
 const i16 = (s) => {

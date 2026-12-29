@@ -6,13 +6,13 @@ import { bend, bendMat } from './fell.js';
 import { picture } from './lean.js';
 import { patch, NOISE, BUMP, U, b64, foliage, wood, palms } from './world.js';
 import { RTU } from './rt.js';
-import { addDoor, DOORS } from './inside.js';
+import { DOORS } from './inside.js';
 import { phase } from './signals.js';
 import { laneAt } from './city.js';
 import { pave, fitStreets, curbAt, u8 } from './pave.js';
 import { M } from './kinds.js';
 import { spots } from './spots.js';
-import { buildMall, gap, inside as inMall, toW } from './mall.js';
+import { buildMall, gap } from './mall.js';
 import { skin, facade, canopy, homeSkin, dressHouse, yards } from './homes.js';
 
 const { sin, cos, PI, abs, min, max, hypot, atan2, floor, sqrt, round, ceil, sign, pow } = Math;
@@ -28,7 +28,6 @@ const lin = (h) => {
 };
 const ZN = 780,
   SPEED = [6, 10.5, 11, 7, 13.5, 11, 16.5, 12, 18, 13, 21, 15, 26, 17]; // the seam with the old map, and m/s by street class
-const CL = { SERVICE: 0, TERT: 4, SEC: 6, PRIM: 8, TRUNK: 10, MOTOR: 12 };
 
 // ---------------------------------------------------------------- street network, joined to the one downtown
 // who lettered a sign: most are plain, some lean, and about one in five got the brush
@@ -412,7 +411,7 @@ const BRK = ['#74463a', '#85574a', '#6a4238', '#94695a', '#86635a', '#a88b7b', '
 
 // one building. f: base shape, g: detail that shows up close; hits: walls to bump into; D: what the tile hands over
 function house(o, f, g, r, T) {
-  const { e, p, k, flat, R, fr, near, roof, v, sd } = o,
+  const { e, p, k, flat, R, fr, roof, v, sd } = o,
     seed = sd,
     old = v > -4650;
   let wT, wC;
@@ -941,8 +940,7 @@ class Tile {
     const S = this.S,
       x0 = this.x0,
       z0 = this.z0,
-      r = rng(this.i * 131 + this.j * 977 + 7),
-      LITE = S.LITE;
+      r = rng(this.i * 131 + this.j * 977 + 7);
     // ground
     const h = b64(J.g, Int16Array),
       g = (this.g = new Float32Array(129 * 129));
@@ -951,8 +949,7 @@ class Tile {
       for (let c = 0; c < 129; c++) {
         const x = x0 + c * 8;
         if (abs(x) < 358) {
-          const y = S.gy0(clamp(x, -349.5, 349.5), 779.4),
-            y1 = g[c];
+          const y = S.gy0(clamp(x, -349.5, 349.5), 779.4);
           g[c] = y - 0.01;
           g[c + 129] = lp(y, g[c + 129], 0.5);
         }
@@ -1100,7 +1097,7 @@ class Tile {
             l = hypot(b[0] - a[0], b[1] - a[1]) || 1;
           return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
         });
-      let last = -9;
+
       const row = (i) => {
         const p = P[i],
           b = A.p.length / 3,
@@ -1556,8 +1553,7 @@ class Tile {
             ax = [(b3[0] - a3[0]) / L, (b3[2] - a3[2]) / L],
             nn = F.P(D.n[0], D.n[1], 0),
             n3 = [nn[0] - x, nn[2] - wz],
-            hx = D.n[0] ? D.q[2] : D.q[3],
-            big = k === 6;
+            hx = D.n[0] ? D.q[2] : D.q[3];
           if ((k === 0 || k === 2 || k === 6) && L > 3.6 && hx * 2 > 3.8) {
             const d = {
               id: -2,
@@ -1698,7 +1694,7 @@ class Tile {
             { o: [m[0], m[2], (c[0] - a[0]) / (l || 1), -(c[1] - a[1]) / (l || 1), l / 2, 0.35], x: m[0], z: m[2], h: y0 + hh },
             l / 2 + 1,
           );
-          const fw = hh > 8 ? 3 : 1;
+
           if (st >= 10 && l > 1.5) FC.push({ a, b: c, L: l, n: [(c[1] - a[1]) / l, -(c[0] - a[0]) / l], i: k });
           if (l > 9) {
             const T = (k2) => {
@@ -1787,7 +1783,6 @@ class Tile {
     // names on the buildings: plain lettering of our own, one sheet per tile
     if (signs.length) {
       const W = 1024,
-        hh = 64,
         n = min(signs.length, 48),
         c = document.createElement('canvas');
       c.width = W;
@@ -2928,7 +2923,6 @@ export class South {
             qz = z + sin(a) * R,
             o = this.tile(qx, qz);
           if (o && o.kind(qx, qz) !== 2) {
-            const l = R;
             let m0 = 0,
               m1 = R;
             for (let i = 0; i < 5; i++) {
@@ -3097,7 +3091,6 @@ export class South {
   leaf(b) {
     const k = foliage.kit,
       C = [],
-      X = [],
       P = [],
       r = rng((floor(b.x * 7 + b.z * 13) & 65535) | 1),
       WL = [];

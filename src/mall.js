@@ -90,7 +90,7 @@ export function* buildMall(T, Build, Fr, houseMat, names) {
   const word = (t, a, b, m, h, ink, plate) =>
     T.words.push([f, t, hypot(b[0] - a[0], b[1] - a[1]), h, m, 0, ink, plate, 0, [a, b]]);
   const quad = (p, h, K, C) => f.top(p[0], p[1], p[2], p[3], h, K, C);
-  const box = (x, y, z) => toW(x, y);
+
   // ---- floors and ceilings, without doubling where rooms overlap
   const cut = [];
   for (const h of HALL) {
@@ -119,10 +119,9 @@ export function* buildMall(T, Build, Fr, houseMat, names) {
         for (let y = r[2]; y < r[3]; y += 20) quad([x, min(r[1], x + 20), y, min(r[3], y + 20)], 0, M.TILE, [0.62, 0.57, 0.48]);
   }
   // the court comes first above, so the long hall is drawn in two parts there
-  const court = HALL[1],
-    ceil = (a, b, p, q, h) => {
-      quad([a, b, p, q], h, M.CEIL, WHITE);
-    };
+  const ceil = (a, b, p, q, h) => {
+    quad([a, b, p, q], h, M.CEIL, WHITE);
+  };
   const holes = SKY.map((x) => [x - 2.3, x + 2.3, -2.3, 2.3]);
   const strip = (x0, x1, h) => {
     const S = holes.filter((s) => s[0] > x0 && s[1] < x1).sort((a, b) => a[0] - b[0]);

@@ -1,6 +1,6 @@
 // The car's GPS: turns a route into spoken and drawn directions, keeps you on it, and finds places to go.
 import { LEVEL } from './sound.js';
-const { abs, atan2, hypot, round, PI, min, max, floor, sin, cos } = Math,
+const { abs, atan2, hypot, round, PI, min, max, sin, cos } = Math,
   $ = (i) => document.getElementById(i);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const wrap = (a) => atan2(sin(a), cos(a));
@@ -173,8 +173,7 @@ const same = (n) =>
 export function turns(D, R) {
   const o = [],
     L = R.legs,
-    deg = new Map(),
-    N = D.all || D.net;
+    deg = new Map();
   let s = 0;
   const hd = (l, end) => {
     const e = l.e,

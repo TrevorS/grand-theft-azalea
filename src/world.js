@@ -574,7 +574,6 @@ export function buildChunk(c, near, nw, yearOf, col) {
 // Full detail only for the houses around you, built a piece at a time and swapped in whole
 export function closeUp(D, near, nw, yearOf, scene, walk) {
   const have = new Map(),
-    Q = [],
     g = (b) =>
       Math.hypot(
         Math.max(0, Math.abs(b.cx - g.x) - (b.r[0][2] - b.r[0][0]) / 2),
@@ -879,7 +878,6 @@ export function furniture(D, gy, T) {
   const hs = [],
     ms = [];
   D.cars.forEach((c, i) => {
-    const s = c[2] ? [1.6, 0] : [0, 1.6];
     const e = D.lamps.length ? (gy(c[0], 0), 1) : 1;
     if (i % 3 === 0 && c[1] > -130) {
       const o = D.walkSide(c[0], c[1]);
@@ -1077,7 +1075,7 @@ export function groundMesh(G, gy) {
       float cg=smoothstep(.52,.7,fb(p*.055+11.))*w.b,ck=0.,c2=0.;if(cg>.01&&ds<45.){vec2 cp=p*.62+(vec2(vm(p*2.3),vm(p*2.3+40.))-.5)*.34;ck=(1.-smoothstep(.004,.016+aa*.25,vedge(cp)))*cg;c2=(1.-smoothstep(.006,.03,vedge(p*2.4+vm(p*4.)*.3)))*smoothstep(.62,.78,fb(p*.055+11.))*nr;}asph=mix(asph,vec3(.024,.024,.026),ck*.7*(1.-smoothstep(.04,.14,aa)));asph*=1.-.4*c2;asph*=1.-.35*smoothstep(.66,.82,fb(p*.7+31.))*smoothstep(.55,.8,vn(p*3.));asph*=1.+.14*smoothstep(.45,.7,fb(vec2(p.x*.07,p.y*.9)))-.24*smoothstep(1.,0.,sd.r);
       vec2 pb=p;float pdp=0.;if(w.g>.02&&ds<13.){vec3 V=normalize(cameraPosition-vW);vec2 dv=-vec2(V.x,-V.z)/max(V.y,.22)*.016;float lay=0.,hh=1.;for(int i=0;i<7;i++){vec2 f=vec2((pb.x)/.21+.5*mod(floor(pb.y/.105),2.),pb.y/.105);vec2 e=min(fract(f),1.-fract(f))*vec2(.21,.105);hh=1.-smoothstep(.003,.013,min(e.x,e.y))*(.86+.14*h21(floor(f)));if(lay>=hh)break;lay+=1./7.;pb+=dv/7.;}pdp=lay;pb=mix(p,pb,1.-smoothstep(9.,13.,ds));}
       vec2 zn=smoothstep(.42,.58,texture2D(tZone,uv).bg+(vm(p*6.)-.5)*.09);asph=mix(asph,vec3(.152,.149,.142)*(.74+.42*n1)*(.9+.2*n3)*mix(1.,.7+.5*ag,nr),zn.x*.85);vec4 b=bricks(pb,vec2(.21,.105),.012);vec3 bk=vec3(.34,.145,.095)*(.62+.72*b.y);bk=mix(bk,vec3(.2,.13,.11),step(.8,b.w)*.7);vec3 br=mix(vec3(.27,.135,.1),mix(vec3(.17,.14,.12),bk,b.x),b.z);br*=.78+.42*n1;br=mix(br,vec3(.13,.15,.08),smoothstep(.55,.85,n2)*(1.-b.x)*b.z*.5);
-      vec2 q=p/1.35;vec2 fq=abs(fract(q)-.5),fw=fwidth(q);float jo=1.-smoothstep(.5-.012-max(fw.x,fw.y),.5-.004,max(fq.x,fq.y));vec3 con=vec3(.41,.39,.355)*(.78+.3*n1)*(.9+.18*n3)*(.93+.12*h21(floor(q)));con*=mix(1.,.7+.3*jo,1.-smoothstep(.2,.8,max(fw.x,fw.y)));con=mix(con,con*vec3(.7,.72,.62),smoothstep(.55,.8,n2)*.4);
+      vec2 q=p/1.35;vec2 fq=abs(fract(q)-.5),fw=fwidth(q);float jo=1.-smoothstep(.5-.012-max(fw.x,fw.y),.5-.004,max(fq.x,fq.y));vec3 con=vec3(.325,.305,.272)*(.74+.38*n1)*(.9+.18*n3)*(.86+.24*h21(floor(q)));con=mix(con,con*vec3(.8,.81,.8),smoothstep(.45,.7,fb(p*.21+5.))*.7);con*=mix(1.,.7+.3*jo,1.-smoothstep(.2,.8,max(fw.x,fw.y)));con=mix(con,con*vec3(.7,.72,.62),smoothstep(.55,.8,n2)*.4);
       if(uMat>.5){vec4 ta=mtl(p/3.1,2.),tb=mtl(p.yx/7.7,2.),tc=mtl(p/2.6,3.);asph*=mix(1.,dt(ta,.226)*sqrt(dt(tb,.226)),.85);con*=pow(dt(tc,.092),1.6)*(.86+.14*dt(mtl(p.yx/9.,3.),.092));gTx=ta.a*.012*w.b+tc.a*.003*w.r;}
       {vec2 cid=mod(floor(p*22.),251.);float pb1=h21(cid),pb2=vm(p*38.);vec3 gv=mix(vec3(.3,.265,.215),vec3(.2,.155,.105),smoothstep(.35,.7,fb(p*.5+4.)))*(.72+.42*n1)*mix(1.,.62+.5*pb1+.34*pb2,1.-smoothstep(.012,.05,a1));gv=mix(gv,vec3(.1,.13,.045),smoothstep(.6,.74,fb(p*1.1+17.))*.55);con=mix(con,gv,zn.y);jo*=1.-zn.y;}float sk=texture2D(tSky,uv).r;vec3 gr=mix(vec3(.085,.135,.034),vec3(.18,.2,.06),n2*.7)*(.66+.55*n3)*(.8+.4*n1);{float gn=1.-smoothstep(.01,.05,a1);float an=vm(p*1.7)*6.28;vec2 gd=vec2(cos(an),sin(an));float b1=vm(vec2(dot(p,gd)*26.,dot(p,vec2(-gd.y,gd.x))*120.)),b2=vm(vec2(dot(p,gd.yx)*115.,dot(p,vec2(-gd.x,gd.y))*24.));gr*=mix(1.,.55+.62*max(b1,b2)+.25*b1*b2,gn);gr=mix(gr,vec3(.3,.27,.12),smoothstep(.78,.95,b2)*.35*gn);}vec3 dirt=vec3(.17,.125,.08)*(.7+.6*n2);gr=mix(gr,dirt,(1.-smoothstep(.12,.36,sk))*.5+smoothstep(.62,.78,n1)*.3);vec2 lq=p*15.;vec2 li=mod(floor(lq),251.);float lh=h21(li);vec2 lo=fract(lq)-.5;float la=lh*40.;lo=vec2(lo.x*cos(la)-lo.y*sin(la),lo.x*sin(la)+lo.y*cos(la))*vec2(1.,2.3);float lf=step(.93,lh)*(1.-smoothstep(.3,.42,length(lo)))*(1.-smoothstep(.02,.07,aa));gr=mix(gr,vec3(.26,.18,.08),lf*.7);con=mix(con,vec3(.24,.16,.07),lf*step(sk,.55)*.6);
       if(uMat>.5){vec4 tg=mtl(p/2.3,4.);gr*=mix(1.,dt(tg,.244),.7);gTx+=tg.a*.02*clamp(1.-w.r-w.g-w.b,0.,1.);}
@@ -1204,8 +1202,7 @@ export function foliage(T, D, gy, full, SP) {
       }
     }
   const bush = (x, v, R, sp, up = 0) => {
-    const y = gy(x, -v) + up,
-      t = [x, v, y, sp, 0, 0, R * 1.5, R, ''];
+    const y = gy(x, -v) + up;
     for (let i = 0; i < 30 * R * R + 16; i++) {
       const a = r() * 6.28,
         q = Math.pow(r(), 0.42) * R * 0.92,

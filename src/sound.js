@@ -267,30 +267,8 @@ export function sound() {
     c.stop(at + d + 0.1);
     m.stop(at + d + 0.1);
   };
-  const pad = (f, at, d, v, to) => {
-    const F = A.createBiquadFilter(),
-      g = A.createGain();
-    F.type = 'lowpass';
-    F.frequency.setValueAtTime(500, at);
-    F.frequency.linearRampToValueAtTime(1500, at + d * 0.5);
-    F.frequency.linearRampToValueAtTime(600, at + d);
-    g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(v, at + 0.25);
-    g.gain.setValueAtTime(v, at + d - 0.2);
-    g.gain.linearRampToValueAtTime(0, at + d + 0.25);
-    for (const e of [0.996, 1.005]) {
-      const o = A.createOscillator();
-      o.type = 'sawtooth';
-      o.frequency.value = f * e;
-      o.connect(F);
-      o.start(at);
-      o.stop(at + d + 0.3);
-    }
-    F.connect(g).connect(to);
-    g.connect(N.send);
-  };
-  const kick = (at, v, to) => tone(130, at, 0.24, v, 'sine', to, 0.002, 42),
-    snare = (at, v, to) => {
+
+  const snare = (at, v, to) => {
       hit(at, 0.16, v, 1800, 'highpass', to);
       tone(210, at, 0.09, v * 0.5, 'triangle', to, 0.001, 140);
     },
