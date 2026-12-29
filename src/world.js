@@ -226,7 +226,9 @@ float swapOf(){return 1.;}
 #endif
 `;
 const RISEPOS = `{float rs=riseOf(),bs=aIB.y*.01;transformed.y=bs+(transformed.y-bs)*rs;if(rs<.002||swapOf()<.5)transformed=vec3(0.,-60.,0.);}`;
-export const BUMP = `{vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float bx=dFdx(gBump),by=dFdy(gBump);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);vec3 gr=sign(dt)*(bx*r1+by*r2);if(abs(dt)>1e-9)normal=normalize(abs(dt)*normal-gr*1.6);}`;
+// relief from a height worked out per pixel. Slopes are capped at about 40 degrees and fade out once a pixel covers more
+// than the relief itself, or they sparkle
+export const BUMP = `{vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);float bx=dFdx(gBump),by=dFdy(gBump);vec3 r1=cross(dy,normal),r2=cross(normal,dx);float dt=dot(dx,r1);if(abs(dt)>1e-9){vec3 g=(bx*r1+by*r2)*(1.6/dt);normal=normalize(normal-g*(1.-smoothstep(.03,.11,max(length(dx),length(dy))))/sqrt(1.+dot(g,g)*1.6));}}`;
 let archMat = null;
 const hiF = new Uint8Array(2048);
 function hiFlags() {
@@ -1735,6 +1737,7 @@ export function wood(T) {
         '#include <common>',
         `#include <common>\n${NOISE}\nvarying vec3 vW;varying vec3 vNW;varying float vTh;uniform float uNight,uWet;float gBump;`,
       )
+      .replace('#include <normal_fragment_begin>', FLAT)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + BUMP)
       .replace(
         '#include <color_fragment>',

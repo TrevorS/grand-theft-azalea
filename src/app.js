@@ -81,9 +81,17 @@ renderer.shadowMap.autoUpdate = !LITE;
 renderer.toneMapping = THREE.NoToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.info.autoReset = false;
-// a phone starts at half its own sharpness or better and climbs from there while the frames keep coming
-let pr = min(devicePixelRatio, TINY ? 0.9 : LITE ? (small ? 1.5 : 1.15) : 1.75);
-const prTop = () => (LITE && !TINY ? min(devicePixelRatio, small ? 2 : 1.6, Math.sqrt(2.1e6 / (innerWidth * innerHeight))) : pr);
+// The finished picture has a fixed sharpness (prTop). The scene inside it is drawn at `pr`, which starts at a size any
+// machine can manage and moves up or down with the frame rate; the frames in between fill in the rest of the detail
+const room = (mp) => Math.sqrt((mp * 1e6) / (innerWidth * innerHeight)),
+  prTop = () =>
+    TINY
+      ? min(devicePixelRatio, 1.1)
+      : LITE
+        ? min(devicePixelRatio, small ? 2 : 1.6, room(2.1))
+        : min(devicePixelRatio, 1.75, max(1, room(5))),
+  prFirst = () => min(prTop(), room(TINY ? 0.36 : LITE ? 1 : 2.4));
+let pr = prFirst();
 const scene = new THREE.Scene(),
   cam = new THREE.PerspectiveCamera(58, 1, 0.12, 60000),
   orbit = new OrbitControls(cam, $('c'));
@@ -1436,16 +1444,23 @@ function light(envNow) {
 const bx = new THREE.Vector3(),
   by = new THREE.Vector3(),
   fo = new THREE.Vector3();
+const shL = new THREE.Vector3();
 function shadow(x, y, z, R) {
-  const L = LK.dir;
+  // the light turns in small steps, and the map's grid hangs off a point nearby. Shadow edges then stay put
+  // between steps instead of crawling with the clock
+  if (shL.dot(LK.dir) < 0.9999905) shL.copy(LK.dir);
+  const L = shL,
+    ax = Math.round(x / 16) * 16,
+    ay = Math.round(y / 16) * 16,
+    az = Math.round(z / 16) * 16;
   bx.set(0, 1, 0).cross(L).normalize();
   by.copy(L).cross(bx);
   const t = (2 * R) / sun.shadow.mapSize.x;
-  fo.set(x, y, z);
+  fo.set(x - ax, y - ay, z - az);
   const a = Math.round(fo.dot(bx) / t) * t,
     b = Math.round(fo.dot(by) / t) * t,
     c = fo.dot(L);
-  fo.set(0, 0, 0).addScaledVector(bx, a).addScaledVector(by, b).addScaledVector(L, c);
+  fo.set(ax, ay, az).addScaledVector(bx, a).addScaledVector(by, b).addScaledVector(L, c);
   sun.target.position.copy(fo);
   sun.position.copy(fo).addScaledVector(L, 420);
   const s = sun.shadow.camera;
@@ -2584,9 +2599,8 @@ for (const b of document.querySelectorAll('#pic button'))
     for (const o of document.querySelectorAll('#pic button')) o.setAttribute('aria-pressed', o === b);
     const v = b.dataset.q;
     auto = v === 'a';
-    auto2 = true;
-    falls = good = 0;
-    pr = v === '0' ? min(prM, 1.25) : prM;
+    roof = good = 0;
+    pr = auto ? min(prM, prFirst() * 1.1) : prM * [0.6, 0.8, 1][+v];
     dens = 1;
     U.uDens.value = 1;
     setQ(auto ? (LITE ? 0 : 1) : +v);
@@ -3220,6 +3234,8 @@ const QL = [
 let ql = LITE ? 0 : 1,
   auto = true,
   prM = prTop(),
+  roof = 0,
+  roofT = 0,
   cap = 0,
   was = null,
   good = 0,
@@ -3245,13 +3261,25 @@ let dens = 1,
 function size() {
   const w = innerWidth,
     h = innerHeight;
-  renderer.setPixelRatio(pr);
-  renderer.setSize(w, h, false);
-  px.size(Math.floor(w * pr), Math.floor(h * pr));
-  cam.aspect = w / h;
-  cam.updateProjectionMatrix();
+  // changing the canvas wipes it, so it only happens when the window itself changes
+  if (cw !== w || ch0 !== h || cr !== prM) {
+    cw = w;
+    ch0 = h;
+    cr = prM;
+    renderer.setPixelRatio(prM);
+    renderer.setSize(w, h, false);
+    px.size(Math.floor(w * prM), Math.floor(h * prM));
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+  }
+  px.scale(min(1, pr / prM));
 }
-addEventListener('resize', size);
+let cw = 0,
+  ch0 = 0,
+  cr = 0,
+  resized = 0;
+// a new window size waits for the next frame, so the cleared canvas is drawn on before anyone sees it
+addEventListener('resize', () => (resized = 1));
 const SURF = [3, 2, 1],
   U1 = { soft: 0, brick: 0 };
 let cdt = 0.0167,
@@ -3575,8 +3603,6 @@ function advance(dt, now) {
   });
 }
 let hall = false,
-  falls = 0,
-  auto2 = true,
   fl = 0;
 const seen = () => {
   let v = 1;
@@ -3736,6 +3762,12 @@ function loop(now) {
   const real = min(0.05, (now - last) / 1000),
     dt = PZ ? 1e-4 : real;
   last = now;
+  if (resized) {
+    resized = 0;
+    prM = prTop();
+    pr = min(pr, prM);
+    size();
+  }
   if (st.mode !== 'load') {
     // time-lapse: more of the world for each picture
     for (let i = LAPSE && AU?.on && P.car ? 4 : 0; i > 0; i--) advance(min(dt, 0.034), now);
@@ -3744,43 +3776,46 @@ function loop(now) {
   }
   fps.push(real);
   if (fps.length === 60) {
-    const a = fps.reduce((x, y) => x + y) / 60;
+    // the middle frame, so one slow moment while a street loads doesn't cost any sharpness
+    const a = fps.sort((x, y) => x - y)[33];
     fps = [];
     // Low Power Mode holds Safari to 30 frames however little there is to draw. If fewer dots didn't help, that is why,
     // so put them back
-    if (was && LITE) {
-      if (abs(a - 0.0333) < 0.0016 && a > was[0] * 0.94) {
-        cap = 1;
-        pr = max(pr, was[1]);
-        size();
-      }
-      was = null;
+    if (was && LITE && abs(a - 0.0333) < 0.0016 && a > was[0] * 0.94) {
+      cap = 1;
+      pr = max(pr, was[1]);
+      size();
     }
+    was = null;
     if (!document.hidden && pool-- <= 0) {
-      if (a > (cap ? 0.038 : 0.027)) {
+      if (a > (cap ? 0.038 : 0.0195)) {
+        // a size that was too much once isn't tried again for a while, so the picture never see-saws
+        if (good > 0 || !roof || pr <= roof) {
+          roof = pr;
+          roofT = now;
+        }
         was = [a, pr];
         good = 0;
         pool = 1;
-        if (auto && ql === 2) setQ(1);
-        else if (pr > 1) {
-          pr = max(1, pr * 0.84);
+        const lo = prM * (LITE ? 0.5 : 0.52);
+        if (pr > lo * 1.02) {
+          pr = max(lo, pr * (a > 0.03 ? 0.78 : 0.88));
           size();
-        } else if (auto && ql > 0) setQ(0);
-        else if (pr > 0.7) {
-          pr = max(0.7, pr * 0.85);
-          size();
-        } else if (dens > 0.45) {
+        } else if (a > 0.024 && auto && ql > 0) setQ(ql - 1);
+        else if (a > 0.024 && dens > 0.45) {
           dens *= 0.8;
           U.uDens.value = dens;
         }
-        if (++falls > (LITE ? 4 : 1)) auto2 = false;
-      } else if (a < (cap ? 0.0342 : LITE ? 0.0215 : 0.0178) && auto && auto2) {
-        if (++good > (LITE ? 2 : 5)) {
+      } else if (a < (cap ? 0.0342 : 0.0178) && auto) {
+        if (++good > 3) {
           good = 0;
-          if (pr < prM) {
-            pr = min(prM, pr * 1.18);
+          const to = min(prM, pr * 1.12);
+          if (now - roofT > 90000) roof = 0;
+          if (pr < prM && (!roof || to < roof * 0.99)) {
+            pr = to;
             size();
-          } else if (ql < 2 && !LITE) setQ(ql + 1);
+            pool = 1;
+          } else if (pr >= prM && ql < 2 && !LITE && !roof) setQ(ql + 1);
         }
       } else good = 0;
     }
