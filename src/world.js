@@ -1510,7 +1510,7 @@ export function foliage(T, D, gy, full, SP) {
         const s = L[j].geometry.attributes[k].array;
         for (let e = 0; e < w; e++) a[q * w + e] = s[i * w + e];
       });
-      g.setAttribute(k, new THREE.InstancedBufferAttribute(a, w, k === 'iN'));
+      g.setAttribute(k, lose(new THREE.InstancedBufferAttribute(a, w, k === 'iN')));
     }
     g.instanceCount = Q.length;
     g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());

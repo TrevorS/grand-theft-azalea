@@ -127,29 +127,27 @@ export function post(R, lite, U) {
       `uniform sampler2D t,d;uniform vec2 px;uniform float n,f;float ld(float z){return n*f/(f-z*(f-n));}void main(){float c=ld(texture2D(d,v).r),w=0.;vec4 s=vec4(0.);for(int i=-2;i<3;i++)for(int j=-2;j<3;j++){vec2 u=v+vec2(float(i),float(j))*px;float k=exp(-abs(ld(texture2D(d,u).r)-c)/(c*.05+.1))+1e-4;s+=texture2D(t,u)*k;w+=k;}gl_FragColor=s/w;}`,
     ),
     cmp: mk(
-      { t: null, o: null, w: null, d: null, px: V2(), n: 0.1, f: 1000, ik: 0 },
-      `uniform sampler2D t,o,w,d;uniform vec2 px;uniform float n,f,ik;float ld(float z){return n*f/(f-z*(f-n));}void main(){vec4 k=texture2D(t,v);if(!(k.r+k.g+k.b<1e5))k.rgb=vec3(0.);
+      { t: null, o: null, w: null, d: null, px: V2(), n: 0.1, f: 1000 },
+      `uniform sampler2D t,o,w,d;uniform vec2 px;uniform float n,f;float ld(float z){return n*f/(f-z*(f-n));}void main(){vec4 k=texture2D(t,v);if(!(k.r+k.g+k.b<1e5))k.rgb=vec3(0.);
       #ifdef FX
       float c=ld(texture2D(d,v).r),W=0.;vec2 a2=vec2(0.);vec4 s=vec4(0.);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 u=v+vec2(float(i),float(j))*px*2.;float e=exp(-abs(ld(texture2D(d,u).r)-c)/(c*.04+.05))+1e-4;a2+=texture2D(o,u).rg*e;s+=texture2D(w,u)*e;W+=e;}a2/=W;s/=W;float a=a2.x;k.rgb*=mix(vec3(.36,.41,.5),vec3(1.),a2.y);vec3 al=clamp(k.rgb*.5,0.,.8);vec3 mb=max(vec3(a),((a*(2.04*al-.332)-(4.795*al-.642))*a+(2.755*al+.69))*a);k.rgb*=mix(vec3(1.),mb,.78);k.rgb=k.rgb*s.a+s.rgb;
       #endif
-      // ink lines for the poster look, drawn here so they get smoothed with everything else
-      if(ik>.5){vec2 e=px*1.35;float g=1./ld(texture2D(d,v).r),r=abs(1./ld(texture2D(d,v+vec2(e.x,0.)).r)+1./ld(texture2D(d,v-vec2(e.x,0.)).r)-2.*g)+abs(1./ld(texture2D(d,v+vec2(0.,e.y)).r)+1./ld(texture2D(d,v-vec2(0.,e.y)).r)-2.*g);k.rgb*=mix(vec3(1.),vec3(.1,.05,.12),smoothstep(.05,.16,r/g));}
       gl_FragColor=vec4(min(k.rgb,vec3(60.)),k.a);}`,
     ),
     // The picture is built up over many slightly shifted frames, at the screen's full size whatever size the scene is
     // drawn at. What holds still settles completely. What moves takes whichever memory fits it: the world's, or the
     // screen's, for things the camera follows.
     taa: mk(
-      { t: null, h: null, d: null, iv: M4(), pv: M4(), px: V2(), jit: V2(), op: V2(), n: 0.1, f: 1000, on: 0 },
-      `uniform sampler2D t,h,d;uniform mat4 iv,pv;uniform vec2 px,op,jit;uniform float n,f,on;float ld(float z){return n*f/(f-z*(f-n));}// how far off a spot is, 0 to 1, with none for the sky. It is averaged over frames like the colour, so the haze that
-      // the last pass lays over distance doesn't blink along every leaf
+      { t: null, h: null, d: null, iv: M4(), pv: M4(), px: V2(), jit: V2(), op: V2(), n: 0.1, f: 1000, on: 0, ik: 0 },
+      `uniform sampler2D t,h,d;uniform mat4 iv,pv;uniform vec2 px,op,jit;uniform float n,f,on,ik;float ld(float z){return n*f/(f-z*(f-n));}// how far off a spot is, 0 to 1, with none for the sky. It is averaged over frames like the colour, so the haze that
+      // the last pass lays over distance doesn't blink along every leaf. The poster look keeps its ink lines there instead
       float far(float z){float l=ld(z);return z>=.99999?0.:(1.-exp(-max(l-30.,0.)*.0011))*(1.-smoothstep(5e3,9e3,l));}
       vec3 tm(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}vec3 it(vec3 c){return c/max(1e-4,1.-max(c.r,max(c.g,c.b)));}vec3 yc(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}vec3 rg(vec3 c){float a=c.x-c.z;return vec3(a+c.y,c.x+c.z,a-c.y);}
       vec3 cr(vec2 u){vec2 S=1./op,p=u*S,c=floor(p-.5)+.5,e=p-c;vec2 w0=e*(-.5+e*(1.-.5*e)),w1=1.+e*e*(-2.5+1.5*e),w2=e*(.5+e*(2.-1.5*e)),w3=e*e*(-.5+.5*e),wb=w1+w2;vec2 a=(c-1.)*op,b=(c+w2/wb)*op,g=(c+2.)*op;vec3 s=texture2D(h,vec2(b.x,a.y)).rgb*wb.x*w0.y+texture2D(h,vec2(a.x,b.y)).rgb*w0.x*wb.y+texture2D(h,b).rgb*wb.x*wb.y+texture2D(h,vec2(g.x,b.y)).rgb*w3.x*wb.y+texture2D(h,vec2(b.x,g.y)).rgb*wb.x*w3.y;float w=wb.x*w0.y+w0.x*wb.y+wb.x*wb.y+w3.x*wb.y+wb.x*w3.y;return max(s/w,0.);}
       float clip(inout vec3 c,vec3 m,vec3 e){vec3 r=c-m,a=abs(r/e);float k=max(a.x,max(a.y,a.z));if(k>1.)c=m+r/k;return k;}
       void main(){vec2 S=1./px,q=(v-jit)*S,ic=floor(q)+.5,sc=px/op;vec3 c=vec3(0.),m=vec3(0.),m2=vec3(0.),mn=vec3(1e9),mx=vec3(-1e9);float W=0.,wb=0.,zb=1.,dy=1.,hz=0.;vec2 zu=ic*px;
       for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 g=ic+vec2(float(i),float(j)),u=g*px,o=(g-q)*sc;vec4 e=texture2D(t,u);vec3 k=yc(tm(e.rgb));float w=exp(-2.*dot(o,o));c+=k*w;W+=w;wb=max(wb,w);m+=k;m2+=k*k;mn=min(mn,k);mx=max(mx,k);dy=min(dy,e.a);float z=texture2D(d,u).r;hz+=w*far(z);if(z<zb){zb=z;zu=u;}}
-      c/=W;hz/=W;m/=9.;m2=sqrt(max(m2/9.-m*m,0.));zu+=jit;vec4 w=iv*vec4(zu*2.-1.,zb*2.-1.,1.),r=pv*(w/w.w);vec2 u=v+(r.xy/r.w*.5+.5)-zu;
+      c/=W;hz/=W;if(ik>.5){vec2 a0=v-jit,g=op*1.35;float r=1./ld(texture2D(d,a0).r),q1=abs(1./ld(texture2D(d,a0+vec2(g.x,0.)).r)+1./ld(texture2D(d,a0-vec2(g.x,0.)).r)-2.*r)+abs(1./ld(texture2D(d,a0+vec2(0.,g.y)).r)+1./ld(texture2D(d,a0-vec2(0.,g.y)).r)-2.*r);hz=smoothstep(.05,.16,q1/r);}m/=9.;m2=sqrt(max(m2/9.-m*m,0.));zu+=jit;vec4 w=iv*vec4(zu*2.-1.,zb*2.-1.,1.),r=pv*(w/w.w);vec2 u=v+(r.xy/r.w*.5+.5)-zu;
       float vp=length((u-v)/op),rest=1.-smoothstep(.02,1.6,vp),dyn=step(dy,.5),al=.07*(.3+1.1*wb);
       float gm=mix(1.25,2.1,rest);vec3 A=m-m2*gm,B=m+m2*gm,lo=mix(max(mn,A),A,rest),hi=mix(min(mx,B),B,rest),e=max(hi-m,m-lo)+1e-3;
       vec3 hh=yc(tm(cr(u)));float k=clip(hh,m,e);
@@ -213,7 +211,7 @@ export function post(R, lite, U) {
       if(lk>.5){// open the shade and hold the sky, judged against what is around each spot
       float la=exp2(texture2D(b,v).a)*ex,tg=max(av,.02)*mix(1.25,1.,ng);k*=clamp(pow(tg/max(la,.01),.34),.7,2.1)*1.16;
       // distance goes pale and warm toward the sun, cool away from it
-      float hz=far*(1.-ng*.7);vec3 hc=mix(vec3(.62,.74,.86),vec3(1.,.68,.5),clamp(wm*.8+.15,0.,1.))*max(av,.05)*2.1;k=mix(k,hc,hz*.42*hzk);}
+      float hz=lk>1.5?0.:far*(1.-ng*.7);vec3 hc=mix(vec3(.62,.74,.86),vec3(1.,.68,.5),clamp(wm*.8+.15,0.,1.))*max(av,.05)*2.1;k=mix(k,hc,hz*.42*hzk);}
       float l=dot(k,vec3(.25,.6,.15));k=mix(vec3(l),k,1.13+.13*wm);k*=mix(vec3(1.012,1.,.985),vec3(1.075,.995,.94),wm);k=aces(k*1.62);
       float y=dot(k,vec3(.25,.6,.15));k+=mix(vec3(.007,.003,.010),vec3(.012,.005,.018),wm)*(1.-smoothstep(0.,.42,y))*(1.-ng*.45);k=mix(k,k*k*(3.-2.*k),.22);k*=1.-.22*smoothstep(.3,.95,length(c*vec2(1.,.92)));k=pow(max(k,0.),vec3(1./2.2));
       if(lk>.5){float y1=dot(k,vec3(.3,.59,.11)),mx=max(k.r,max(k.g,k.b)),mn=min(k.r,min(k.g,k.b)),sa=(mx-mn)/(mx+.02);
@@ -225,7 +223,7 @@ export function post(R, lite, U) {
       vec3 z=clamp(k,0.,1.);k=mix(z,z*z*(3.-2.*z),.3);k*=1.04;
       if(lk>1.5){// ink and flat colour, like the art on a loading screen
       float g1=abs(dot(n1-n2,vec3(.3,.6,.1)))+abs(dot(n3-n4,vec3(.3,.6,.1)));g1/=l/ex+.08;
-      float ink=.55*smoothstep(.5,1.3,g1)*smoothstep(.094,0.,far);
+      float ink=far*1.25+.55*smoothstep(.5,1.3,g1)*smoothstep(.9994,.996,texture2D(d,v).r);
       float yy=dot(k,vec3(.3,.59,.11)),st=6.,qy=(floor(yy*st)+smoothstep(.32,.68,fract(yy*st)))/st;k*=mix(1.,qy/max(yy,.01),.75);k=mix(vec3(dot(k,vec3(.3,.59,.11))),k,1.22);k=mix(k,vec3(.10,.035,.12),clamp(ink,0.,1.)*.8);}}
       if(po>0.){k=pow(k,vec3(1.-.14*po));vec3 G=mix(mix(vec3(1.,.63,.4),vec3(1.,.4,.55),smoothstep(.12,.6,v.y)),vec3(.5,.34,.78),smoothstep(.55,1.05,v.y));k=mix(k,k*(.62+G*1.05)+G*.085,po);}k+=(ig(gl_FragCoord.xy,3.)-.5)*(.006+.004*ng);gl_FragColor=vec4(k,1.);}`,
     ),
@@ -392,7 +390,6 @@ export function post(R, lite, U) {
       P.copy(keep);
       I.copy(kI);
       u = M.cmp.uniforms;
-      u.ik.value = o.look > 1.5 ? 1 : 0;
       u.t.value = main.texture;
       u.o.value = ao.texture;
       u.w.value = vol2.texture;
@@ -441,6 +438,7 @@ export function post(R, lite, U) {
       u.jit.value.set(jx, jy);
       u.n.value = N;
       u.f.value = F;
+      u.ik.value = o.look > 1.5 ? 1 : 0;
       u.on.value = fresh ? 0 : 1;
       go(M.taa, H1);
       hi = 1 - hi;

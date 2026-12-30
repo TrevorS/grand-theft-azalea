@@ -3237,6 +3237,7 @@ let ql = LITE ? 0 : 1,
   prM = prTop(),
   roof = 0,
   roofT = 0,
+  roofW = 60000,
   cap = 0,
   was = null,
   good = 0,
@@ -3781,22 +3782,24 @@ function loop(now) {
     // the middle frame, so one slow moment while a street loads doesn't cost any sharpness
     const a = fps.sort((x, y) => x - y)[33];
     fps = [];
-    // Low Power Mode holds Safari to 30 frames however little there is to draw. If fewer dots didn't help, that is why,
-    // so put them back
-    if (was && LITE && abs(a - 0.0333) < 0.0016 && a > was[0] * 0.94) {
-      cap = 1;
+    // If far fewer dots made no difference, something else sets the pace: a 50 Hz screen, or Low Power Mode, which holds
+    // Safari to 30 frames. Take that as the pace and put the dots back
+    if (cap && a < cap * 0.85) cap = 0;
+    if (was && a < was[0] * 0.94) was = null;
+    if (was && pr < was[1] * 0.72 && a < 0.0345) {
+      cap = a;
+      roof = 0;
       pr = max(pr, was[1]);
+      was = null;
       size();
     }
-    was = null;
     if (!document.hidden && pool-- <= 0) {
-      if (a > (cap ? 0.038 : 0.0195)) {
+      if (a > (cap ? cap * 1.15 : 0.0195)) {
         // a size that was too much once isn't tried again for a while, so the picture never see-saws
-        if (good > 0 || !roof || pr <= roof) {
-          roof = pr;
-          roofT = now;
-        }
-        was = [a, pr];
+        if (roof && pr >= roof * 0.78) roofW *= 2;
+        roof = pr;
+        roofT = now;
+        was ||= [a, pr];
         good = 0;
         pool = 1;
         const lo = prM * (LITE ? 0.5 : 0.52);
@@ -3808,12 +3811,15 @@ function loop(now) {
           dens *= 0.8;
           U.uDens.value = dens;
         }
-      } else if (a < (cap ? 0.0342 : 0.0178) && auto) {
+      } else if (a < (cap ? cap * 1.04 : 0.0178) && auto) {
         if (++good > 3) {
           good = 0;
           const to = min(prM, pr * 1.12);
-          if (now - roofT > 90000) roof = 0;
-          if (pr < prM && (!roof || to < roof * 0.99)) {
+          if (now - roofT > roofW) {
+            roof *= 1.13;
+            roofT = now;
+          }
+          if (pr < prM && (!roof || to < roof * 0.95)) {
             pr = to;
             size();
             pool = 1;

@@ -79,7 +79,7 @@ To keep it on your Home Screen, open it in Safari, tap Share, then Add to Home S
 
 A controller works too, and rumbles on a computer or an Android phone.
 
-A computer with a graphics card gives the best picture. The game lowers its own quality when frames run slow.
+A computer with a graphics card gives the best picture. The game draws the scene at a size your machine can keep up with, sharpens it over several frames, and changes that size by itself when frames run slow.
 
 ## Run it locally
 
