@@ -956,6 +956,7 @@ async function build() {
   scene.add(rn);
   say('Starting the traffic', 82);
   await tick();
+  K.far.props(scene);
   sigs = signals(D, gy, boxes);
   scene.add(sigs.group);
   net.sig = new Map((D.sig || []).map((s, i) => [s.n, i]));
@@ -3553,6 +3554,7 @@ function advance(dt, now) {
     duT = 0.2;
     for (const f of [...K.duos]) f(cam.position);
     near.tick(cam.position, 1);
+    K.far.tick(cam.position, (2 * Math.tan(cam.fov * 0.00873)) / (innerHeight * prM));
   }
   leaf.lod(cam.position, dens);
   wd.lod(cam.position);

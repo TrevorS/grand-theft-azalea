@@ -323,11 +323,109 @@ export const archDepth = () =>
         .replace('#include <common>', `#include <common>\n${RISE}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>\n${RISEPOS}`);
   });
-export function toGeometry(M, hold = 0) {
+// Detail nobody can see. The triangles of a big mesh are laid out thickest first, so a block far enough away that its
+// thin ones cover less than half a pixel can simply stop early. Mouldings, glazing bars and twigs go; walls never do
+const THICK = [0.3, 0.15, 0.08, 0.04, 0.02, 0];
+export function byThickness(p, n) {
+  const N = n / 3,
+    B = new Uint8Array(N),
+    c = [0, 0, 0, 0, 0, 0];
+  for (let t = 0, i = 0; t < N; t++, i += 9) {
+    const ax = p[i + 3] - p[i],
+      ay = p[i + 4] - p[i + 1],
+      az = p[i + 5] - p[i + 2],
+      bx = p[i + 6] - p[i],
+      by = p[i + 7] - p[i + 1],
+      bz = p[i + 8] - p[i + 2],
+      cx = bx - ax,
+      cy = by - ay,
+      cz = bz - az,
+      l = Math.max(ax * ax + ay * ay + az * az, bx * bx + by * by + bz * bz, cx * cx + cy * cy + cz * cz),
+      x = ay * bz - az * by,
+      y = az * bx - ax * bz,
+      z = ax * by - ay * bx,
+      h = l > 0 ? Math.sqrt((x * x + y * y + z * z) / l) : 0;
+    let k = 0;
+    while (k < 5 && h <= THICK[k]) k++;
+    B[t] = k;
+    c[k]++;
+  }
+  const at = [],
+    cut = [];
+  for (let k = 0, s = 0; k < 6; k++) {
+    at.push(s);
+    s += c[k];
+    cut.push(s * 3);
+  }
+  const O = new Uint32Array(N);
+  for (let t = 0; t < N; t++) O[t] = at[B[t]]++;
+  return {
+    cut,
+    // the same order applied to any of the mesh's arrays, w numbers to a corner
+    sort(a, w) {
+      const o = new a.constructor(n * w),
+        s = 3 * w;
+      for (let t = 0; t < N; t++) for (let j = 0, f = t * s, d = O[t] * s; j < s; j++) o[d + j] = a[f + j];
+      return o;
+    },
+  };
+}
+export const far = {
+  big: [],
+  small: [],
+  add(o, cut, end = 1e9) {
+    o.userData.cut = cut;
+    o.userData.end = end;
+    far.big.push(o);
+    return o;
+  },
+  // benches, signs and pots stop being drawn once a whole one is under a pixel or so
+  props(scene) {
+    const s = new THREE.Vector3(),
+      m = new THREE.Matrix4();
+    for (const o of scene.children) {
+      if (!o.isInstancedMesh || !o.count || o.instanceMatrix.usage === THREE.DynamicDrawUsage || o.material.userData?.dyn)
+        continue;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      o.computeBoundingSphere();
+      let k = 0;
+      for (let i = 0; i < Math.min(o.count, 12); i++) {
+        o.getMatrixAt(i, m);
+        k = Math.max(k, s.setFromMatrixScale(m).length() / 1.73);
+      }
+      const r = o.geometry.boundingSphere.radius * k;
+      if (r > 0 && r < 5) far.small.push([o, o.boundingSphere.clone(), r]);
+    }
+  },
+  tick(e, px) {
+    for (const o of far.big) {
+      const g = o.geometry,
+        b = g.boundingSphere,
+        { cut, end } = o.userData,
+        d = Math.max(
+          0,
+          Math.hypot(b.center.x + o.position.x - e.x, b.center.y + o.position.y - e.y, b.center.z + o.position.z - e.z) -
+            b.radius,
+        ),
+        t = Math.min(0.5 * d * px, d > 2500 ? 0.3 : 0.15);
+      let k = 5;
+      while (k > 0 && THICK[k - 1] <= t) k--;
+      g.setDrawRange(0, cut[k]);
+      if (d > end) o.layers.disable(0);
+      else o.layers.enable(0);
+    }
+    for (const [o, b, r] of far.small) {
+      if (b.distanceToPoint(e) * px < r * 1.6) o.layers.enable(0);
+      else o.layers.disable(0);
+    }
+  },
+};
+export function toGeometry(M, hold = 0, lod = 0) {
   const n = M.len,
     g = new THREE.BufferGeometry(),
+    L = lod && n > 6000 ? byThickness(M.p, n) : null,
     put = (k, a, w, nz) => {
-      const b = new THREE.BufferAttribute(a.slice(0, n * w), w, nz);
+      const b = new THREE.BufferAttribute(L ? L.sort(a, w) : a.slice(0, n * w), w, nz);
       if (!hold && k !== 'position') lose(b);
       g.setAttribute(k, b);
     };
@@ -337,14 +435,16 @@ export function toGeometry(M, hold = 0) {
   put('aUv', M.u, 2);
   put('aIB', M.i, 2);
   g.computeBoundingSphere();
+  if (L) g.userData.cut = L.cut;
   return g;
 }
 let dm = null;
 export function archMesh(M, cast = true) {
-  const o = new THREE.Mesh(toGeometry(M), archMaterial());
+  const o = new THREE.Mesh(toGeometry(M, 0, 1), archMaterial());
   o.castShadow = cast;
   o.receiveShadow = true;
   o.customDepthMaterial = dm = dm || archDepth();
+  if (o.geometry.userData.cut) far.add(o, o.geometry.userData.cut);
   return o;
 }
 export function inst(M, list, cast = true) {
@@ -1382,6 +1482,45 @@ export function foliage(T, D, gy, full, SP) {
     out.push(o);
   }
   for (const l of Object.values(C)) l.length = 0;
+  // Past 230 m every clump is down to its thinnest, so whole neighbourhoods of them are drawn in one go
+  const REG = new Map();
+  for (const o of out) {
+    const k = Math.floor(o.userData.c.x / 340) + ',' + Math.floor(o.userData.c.z / 340);
+    if (!REG.has(k)) REG.set(k, []);
+    REG.get(k).push(o);
+  }
+  const wide = [...REG.values()].map((L) => {
+    const Q = [],
+      A = { iP: 3, iN: 4, iS: 4, iR: 1, iT: 1 },
+      box = new THREE.Box3();
+    L.forEach((o, j) => {
+      const m = Math.ceil(o.userData.n * 0.13);
+      for (let i = 0; i < m; i++) Q.push([j, i, (i + 0.5) / m]);
+      box.expandByPoint(o.userData.c);
+    });
+    Q.sort((a, b) => a[2] - b[2]);
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', pos);
+    g.setAttribute('normal', nor);
+    g.setAttribute('uv', uva);
+    for (const k in A) {
+      const w = A[k],
+        a = new L[0].geometry.attributes[k].array.constructor(Q.length * w);
+      Q.forEach(([j, i], q) => {
+        const s = L[j].geometry.attributes[k].array;
+        for (let e = 0; e < w; e++) a[q * w + e] = s[i * w + e];
+      });
+      g.setAttribute(k, new THREE.InstancedBufferAttribute(a, w, k === 'iN'));
+    }
+    g.instanceCount = Q.length;
+    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    g.boundingSphere.radius += 48;
+    const o = new THREE.Mesh(g, m);
+    o.customDepthMaterial = d;
+    o.castShadow = o.receiveShadow = true;
+    o.userData = { n: Q.length, L, on: null };
+    return o;
+  });
   // Spanish moss, live oaks only
   const ma = [],
     mu = [];
@@ -1458,10 +1597,20 @@ export function foliage(T, D, gy, full, SP) {
     return o;
   });
   return {
-    leaves: out,
+    leaves: [...out, ...wide],
     moss,
     count,
     lod(e, dens) {
+      for (const o of wide) {
+        const b = o.geometry.boundingSphere,
+          on = b.center.distanceTo(e) - b.radius > (o.userData.on ? 236 : 250);
+        o.geometry.instanceCount = Math.ceil(o.userData.n * dens);
+        if (o.userData.on === on) continue;
+        o.userData.on = on;
+        if (on) o.layers.enable(0);
+        else o.layers.disable(0);
+        for (const c of o.userData.L) on ? c.layers.disable(0) : c.layers.enable(0);
+      }
       for (const o of out) {
         const d = Math.max(0, o.userData.c.distanceTo(e) - 44),
           k = Math.min(1, Math.max(0.13, 1.12 - (d - 40) / 190)) * dens;
@@ -1756,11 +1905,12 @@ export function wood(T) {
   if (globalThis.BAKE) BAKE.wood = parts.map((q) => ({ ...q }));
   for (const { k, th, P, N, K, I } of parts) {
     const [x, z] = k.split(',').map(Number),
-      g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(N, 3, true));
-    g.setAttribute('color', new THREE.BufferAttribute(K, 3, true));
-    g.setAttribute('aT', new THREE.BufferAttribute(I, 1));
+      g = new THREE.BufferGeometry(),
+      L = byThickness(P, P.length / 3);
+    g.setAttribute('position', new THREE.BufferAttribute(L.sort(P, 3), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(L.sort(N, 3), 3, true));
+    g.setAttribute('color', new THREE.BufferAttribute(L.sort(K, 3), 3, true));
+    g.setAttribute('aT', new THREE.BufferAttribute(L.sort(I, 1), 1));
     g.computeBoundingSphere();
     for (const a in g.attributes) lose(g.attributes[a]);
     const o = new THREE.Mesh(g, bm);
@@ -1768,6 +1918,7 @@ export function wood(T) {
     o.castShadow = !th;
     o.receiveShadow = true;
     o.userData = { thin: th, c: V3((x + 0.5) * S, 6, (z + 0.5) * S) };
+    far.add(o, L.cut, 1500);
     out.push(o);
   }
   parts.length = 0;

@@ -1118,6 +1118,8 @@ export function planes({ scene, cam, CO, gy, solids, P, C, st, snd, toast, input
     }
     const o = A.on;
     PF.step(dt, [wind[0], 0, wind[2]]);
+    // parked planes too far off to see
+    for (const p of L) p.g.visible = p === o || p.g.position.distanceToSquared(cam.position) < 7e6;
     for (const p of L)
       if (!p.lin && p !== o && p.M && (p.f.rpm > 5 || (p.f.n1 > 0.03 && p.k === 'jet' && p.f.run > 0.02))) {
         p.f.dead ||= 0;
